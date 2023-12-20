@@ -9,8 +9,17 @@ from deepface import DeepFace
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import ImageGrid
+from PIL import Image, ImageDraw, ImageFont
 
-
+font = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', 24)
+def txt_analyze(d): # create an image with the analysis results
+    image = Image.new('RGB', (250, 100), 'white')
+    draw = ImageDraw.Draw(image)
+    draw.text((30, 5), f"{d['dominant_gender'].lower()}, {d['age']}", font=font, fill='blue')
+    draw.text((30, 35), d['dominant_emotion'], font=font, fill='blue')
+    draw.text((30, 65), d['dominant_race'], font=font, fill='blue')
+    return np.array(image)
+  
 dataset = LFWPeople(root='./', download=True)
 # randomly copy about 20% of all pic files to image folder, for use by Deepface
 
@@ -44,6 +53,8 @@ for i in range(3):
   imgfile = dfs[0]['identity'][i]
   objs = DeepFace.analyze(img_path=imgfile, enforce_detection=False, silent=True)
   panel += [np.vstack((plt.imread(imgfile), txt_analyze(objs[0])))]
+  verified = DeepFace.verify(img1_path=imgfile,img2_path=imgfile)
+  print(f'Verified { verified}')
 
 
 fig = plt.figure(figsize=(10., 10.))
@@ -52,3 +63,7 @@ for ax, im in zip(grid, panel):
     ax.set_axis_off()
     ax.imshow(im)
 plt.show()
+
+
+
+

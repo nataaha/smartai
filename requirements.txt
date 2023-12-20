@@ -1,4 +1,8 @@
 deepface
 torchvision
 matplotlib
+pymilvus
+opencv-python
+picamera
+picamera[array]
 
