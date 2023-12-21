@@ -5,6 +5,7 @@ from pymilvus import connections, Collection, FieldSchema, DataType, CollectionS
 import picamera
 import picamera.array
 import os
+from deepface import DeepFace
 
 dimension = 512
 MILVUS_HOST = os.environ.get('MILVUS_HOST','localhost')
@@ -23,7 +24,10 @@ collection_param = {
     "auto_id": False
 }
 collection = Collection(collection_name, collection_param)
-  
+
+def verifyImage(refImage=None,testImage=None):
+  return DeepFace.verify(img1_path=refImage,img2_path=testImage)
+
 def getBGRImageVectors():
     with picamera.PiCamera() as camera:
         with picamera.array.PiArrayOutput(camera) as output:
@@ -32,7 +36,7 @@ def getBGRImageVectors():
                     output.array.shape[1], output.array.shape[0]))
             return output
             
-def extract_features(image_path):
+def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
     # For example, you can use a pre-trained deep learning model or a feature extraction method
     # Return a numpy array representing the features
@@ -42,15 +46,15 @@ def extract_features(image_path):
     return vectors.tolist()
 
 # Upload images to Milvus
-def upload_images(images_path_list):    
-    for image_path in images_path_list:
-        features = extract_features(image_path)
+def uploadImages(imagesPathList):    
+    for imagePath in imagesPathList:
+        features = extractFeatures(imagePath=imagePath)
         if features is not None:
             collection.insert([features])
 
 # Example usage
-image_paths = ['/path/to/image1.jpg', '/path/to/image2.jpg']
-upload_images(image_paths)
+imagePaths = ['/path/to/image1.jpg', '/path/to/image2.jpg']
+uploadImages(imagePaths)
 
 # Disconnect from Milvus server
 connections.disconnect()

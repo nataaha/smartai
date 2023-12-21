@@ -12,6 +12,8 @@ from mpl_toolkits.axes_grid1 import ImageGrid
 from PIL import Image, ImageDraw, ImageFont
 
 font = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', 24)
+
+
 def txt_analyze(d): # create an image with the analysis results
     image = Image.new('RGB', (250, 100), 'white')
     draw = ImageDraw.Draw(image)
