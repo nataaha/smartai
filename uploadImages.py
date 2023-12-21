@@ -2,8 +2,8 @@
 from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema
 import cv2
 #import numpy as np
-#import picamera
-#import picamera.array
+from picamera2 import Picamera2
+import time
 import os
 from deepface import DeepFace
 
@@ -29,12 +29,14 @@ def verifyImage(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)
 
 def getBGRImageVectors():
-    with picamera.PiCamera() as camera:
-        with picamera.array.PiArrayOutput(camera) as output:
-            camera.capture(output, 'bgr')
-            print('Captured %dx%d image' % (
-                    output.array.shape[1], output.array.shape[0]))
-            return output
+    camera = Picamera2()
+    camera.start()
+    time.sleep(2)
+    output =  camera.capture_array("main")
+   
+    print('Captured %dx%d image' % (
+            output))
+    return output
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
