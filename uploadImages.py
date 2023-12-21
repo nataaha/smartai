@@ -29,29 +29,12 @@ def verifyImage(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)
 
 def getBGRImageVectors():
-    #with picamera.PiCamera() as camera:
-    #    with picamera.array.PiArrayOutput(camera) as output:
-    #        camera.capture(output, 'bgr')
-    #        print('Captured %dx%d image' % (
-    #                output.array.shape[1], output.array.shape[0]))
-    #        return output
-    # Raspberry Pi camera setup
-    camera = cv2.VideoCapture(0)
-
-    # Capture image from camera
-    _, image = camera.read()
-
-    # TODO: Process the image and extract feature vectors
-    # For demonstration, use a placeholder vector
-    vector = [0.1] * dimension
-
-    # Display the captured image
-    cv2.imshow('Captured Image', image)
-
-    # Release the camera and close all OpenCV windows
-    camera.release()
-    cv2.destroyAllWindows()
-    return vector
+    with picamera.PiCamera() as camera:
+        with picamera.array.PiArrayOutput(camera) as output:
+            camera.capture(output, 'bgr')
+            print('Captured %dx%d image' % (
+                    output.array.shape[1], output.array.shape[0]))
+            return output
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
