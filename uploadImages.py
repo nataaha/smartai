@@ -10,9 +10,11 @@ from deepface import DeepFace
 dimension = 512
 MILVUS_HOST = os.environ.get('MILVUS_HOST','localhost')
 MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
+MILVUS_USER = os.environ.get('MILVUS_USER','user')
+MILVUS_PASSWORD = os.environ.get('MILVUS_PASSWORD','')
 MILVUS_STORE = os.environ.get('MILVUS_STORE','vectorStore')
 # Connect to Milvus server
-connections.connect(host=MILVUS_HOST, port=MILVUS_PORT)
+connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
 
 # Define Milvus collection schema
 collection_name = MILVUS_STORE
