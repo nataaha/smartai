@@ -24,11 +24,10 @@ else:
 collectionName = MILVUS_STORE
 collectionSchema = CollectionSchema(
     fields= [
-        FieldSchema(name="uid", dtype=DataType.INT64, is_primary=True, description="customized primary id"),
         FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
     ],
     segment_row_limit= 4096,
-    auto_id= False
+    auto_id= True
 )
 collection = Collection(name=collectionName, schema=collectionSchema)
 
