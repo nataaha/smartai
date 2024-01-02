@@ -16,7 +16,7 @@ MILVUS_STORE = os.environ.get('MILVUS_STORE','vectorStore')
 MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY',None)
 # Connect to Milvus server
 if MILVUS_API_KEY is not None:
-    connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,token=MILVUS_API_KEY)
+    connections.connect("default",uri=MILVUS_HOST,token=MILVUS_API_KEY)
 else:
     connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
 
