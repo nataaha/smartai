@@ -41,8 +41,7 @@ def getBGRImageVectors():
     time.sleep(2)
     output =  camera.capture_array("main")
    
-    print('Captured %dx%d image' % (
-            output))
+    print('Captured image',output)
     return output
             
 def extractFeatures(imagePath=None):
