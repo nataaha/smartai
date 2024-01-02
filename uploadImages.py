@@ -7,7 +7,7 @@ import time
 import os
 from deepface import DeepFace
 
-dimension = 768
+dimension = 640
 MILVUS_HOST = os.environ.get('MILVUS_HOST','localhost')
 MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
 MILVUS_USER = os.environ.get('MILVUS_USER','user')
