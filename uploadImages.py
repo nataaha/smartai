@@ -1,5 +1,5 @@
 # Import necessary libraries
-from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema
+from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema, utility
 import cv2
 #import numpy as np
 from picamera2 import Picamera2
@@ -7,7 +7,7 @@ import time
 import os
 from deepface import DeepFace
 
-dimension = 512
+dimension = 768
 MILVUS_HOST = os.environ.get('MILVUS_HOST','localhost')
 MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
 MILVUS_USER = os.environ.get('MILVUS_USER','user')
@@ -22,15 +22,19 @@ else:
 
 # Define Milvus collection schema
 collectionName = MILVUS_STORE
-collectionSchema = CollectionSchema(
-    fields= [
-        FieldSchema(name="uid", dtype=DataType.INT64, is_primary=True, description="customized primary id"),
-        FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
-    ],
-    segment_row_limit= 4096,
-    auto_id= True
-)
-collection = Collection(name=collectionName, schema=collectionSchema)
+check_collection = utility.has_collection(collectionName)
+if check_collection:
+    collection = Collection(name=collectionName)
+else:
+    collectionSchema = CollectionSchema(
+        fields= [
+            FieldSchema(name="uid", dtype=DataType.INT64, is_primary=True, description="customized primary id"),
+            FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
+        ],
+        segment_row_limit= 4096,
+        auto_id= True
+    )
+    collection = Collection(name=collectionName, schema=collectionSchema)
 
 def verifyImage(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)
