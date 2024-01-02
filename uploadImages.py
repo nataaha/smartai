@@ -13,9 +13,12 @@ MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
 MILVUS_USER = os.environ.get('MILVUS_USER','user')
 MILVUS_PASSWORD = os.environ.get('MILVUS_PASSWORD','')
 MILVUS_STORE = os.environ.get('MILVUS_STORE','vectorStore')
-MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY','')
+MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY',None)
 # Connect to Milvus server
-connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD,token=MILVUS_API_KEY)
+if MILVUS_API_KEY is not None:
+    connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,token=MILVUS_API_KEY)
+else:
+    connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
 
 # Define Milvus collection schema
 collectionName = MILVUS_STORE
