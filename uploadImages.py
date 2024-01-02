@@ -54,8 +54,8 @@ def getBGRImageVectors():
     output =  camera.capture_array("main")
    
     print('Captured image',output)
-    print('Captured image NP array',np.array(output))
-    return np.array(output)
+    print('Captured image NP array',np.array(output[0]))
+    return np.array(output[0])
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
