@@ -54,14 +54,14 @@ def getBGRImageVectors():
     output =  camera.capture_array("main")
    
     print('Captured image',output)
-    return output.tolist()
+    return output
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
     # For example, you can use a pre-trained deep learning model or a feature extraction method
     # Return a numpy array representing the features
     # Example vectors (replace with your own vectors)
-    vectors = np.random.rand(10, dimension).astype(np.float32)
+    vectors = np.random.rand(1, dimension).astype(np.float32)
     #vectors = getBGRImageVectors()
     return vectors.tolist()
 
