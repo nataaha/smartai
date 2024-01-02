@@ -62,7 +62,7 @@ def uploadImages(imagesPathList):
     for imagePath in imagesPathList:
         features = extractFeatures(imagePath=imagePath)
         if features is not None:
-            collection.insert({'vector':features})
+            collection.insert([{'vector':features}])
     return collection
 
 # Example usage
