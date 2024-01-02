@@ -32,9 +32,17 @@ else:
             FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
         ],
         segment_row_limit= 4096,
-        auto_id= True
+        auto_id= True,
+        enable_dynamic_field=True
     )
     collection = Collection(name=collectionName, schema=collectionSchema)
+    indexParams = {
+        "index_type": "AUTOINDEX",
+        "metric_type": "L2",
+        "params": {}
+    }
+    collection.create_index(field_name="vector", index_params=indexParams)
+collection.load()
 
 def verifyImage(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)
@@ -64,6 +72,7 @@ def uploadImages(imagesPathList):
         features = extractFeatures(imagePath=imagePath)
         if features is not None:
             collection.insert(data=[{'vector':features}])
+            collection.flush()
     return collection
 
 # Example usage
