@@ -59,6 +59,7 @@ def uploadImages(imagesPathList):
         features = extractFeatures(imagePath=imagePath)
         if features is not None:
             collection.insert([features])
+    return collection
 
 # Example usage
 imagePaths = ['/path/to/image1.jpg', '/path/to/image2.jpg']
