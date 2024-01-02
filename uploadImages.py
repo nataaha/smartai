@@ -18,7 +18,7 @@ MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY',None)
 if MILVUS_API_KEY is not None:
     connections.connect("default",uri=MILVUS_HOST,token=MILVUS_API_KEY)
 else:
-    connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
+    connections.connect("default",host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
 
 # Define Milvus collection schema
 collectionName = MILVUS_STORE
