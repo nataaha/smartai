@@ -54,10 +54,6 @@ def getBGRImageVectors():
     output =  camera.capture_array("main")
    
     print('Captured image',output)
-    print('Captured image2',output[0])
-    print('Captured image3',output.tolist())
-    print('Captured image4',output[0].flatten())
-    print('Captured image NP array',np.array(output[0]))
     return output.tolist()
             
 def extractFeatures(imagePath=None):
@@ -65,9 +61,9 @@ def extractFeatures(imagePath=None):
     # For example, you can use a pre-trained deep learning model or a feature extraction method
     # Return a numpy array representing the features
     # Example vectors (replace with your own vectors)
-    # vectors = np.random.rand(10, dimension).astype(np.float32)
-    vectors = getBGRImageVectors()
-    return vectors
+    vectors = np.random.rand(10, dimension).astype(np.float32)
+    #vectors = getBGRImageVectors()
+    return vectors.tolist()
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
