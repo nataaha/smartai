@@ -13,19 +13,20 @@ MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
 MILVUS_USER = os.environ.get('MILVUS_USER','user')
 MILVUS_PASSWORD = os.environ.get('MILVUS_PASSWORD','')
 MILVUS_STORE = os.environ.get('MILVUS_STORE','vectorStore')
+MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY','')
 # Connect to Milvus server
-connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD)
+connections.connect(host=MILVUS_HOST, port=MILVUS_PORT,user=MILVUS_USER,password=MILVUS_PASSWORD,token=MILVUS_API_KEY)
 
 # Define Milvus collection schema
-collection_name = MILVUS_STORE
-collection_param = {
-    "fields": [
+collectionName = MILVUS_STORE
+collectionSchema = CollectionSchema(
+    fields= [
         FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
     ],
-    "segment_row_limit": 4096,
-    "auto_id": False
-}
-collection = Collection(collection_name, collection_param)
+    segment_row_limit= 4096,
+    auto_id= False
+)
+collection = Collection(name=collectionName, schema=collectionSchema)
 
 def verifyImage(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)

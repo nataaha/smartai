@@ -3,5 +3,5 @@ torchvision
 matplotlib
 pymilvus
 opencv-python
-
+picamera2
 
