@@ -55,10 +55,10 @@ def getBGRImageVectors():
    
     print('Captured image',output)
     print('Captured image2',output[0])
-    print('Captured image3',output.flatten())
+    print('Captured image3',output.tolist())
     print('Captured image4',output[0].flatten())
     print('Captured image NP array',np.array(output[0]))
-    return output.flatten()
+    return output.tolist()
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
@@ -67,7 +67,7 @@ def extractFeatures(imagePath=None):
     # Example vectors (replace with your own vectors)
     # vectors = np.random.rand(10, dimension).astype(np.float32)
     vectors = getBGRImageVectors()
-    return vectors.tolist()
+    return vectors
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
