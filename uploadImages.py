@@ -61,14 +61,15 @@ def extractFeatures(imagePath=None):
     # For example, you can use a pre-trained deep learning model or a feature extraction method
     # Return a numpy array representing the features
     # Example vectors (replace with your own vectors)
-    vectors = np.random.rand(1, dimension).astype(np.float32)
-    #vectors = getBGRImageVectors()
-    return vectors.tolist()
+    #vectors = np.random.rand(1, dimension).astype(np.float32)
+    vectors = getBGRImageVectors()
+    return DeepFace.represent(img_path=vectors)
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
     for imagePath in imagesPathList:
         features = extractFeatures(imagePath=imagePath)
+        print('features:', features)
         if features is not None:
             collection.insert(data=[{'vector':features}])
             collection.flush()
