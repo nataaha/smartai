@@ -1,7 +1,7 @@
 # Import necessary libraries
 from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema, utility
 import cv2
-#import numpy as np
+import numpy as np
 from picamera2 import Picamera2
 import time
 import os
@@ -46,7 +46,8 @@ def getBGRImageVectors():
     output =  camera.capture_array("main")
    
     print('Captured image',output)
-    return output
+    print('Captured image NP array',np.array(output))
+    return np.array(output)
             
 def extractFeatures(imagePath=None):
     # Add your image processing code here to extract features (vectors) from the image
@@ -62,7 +63,7 @@ def uploadImages(imagesPathList):
     for imagePath in imagesPathList:
         features = extractFeatures(imagePath=imagePath)
         if features is not None:
-            collection.insert([{'vector':features}])
+            collection.insert(data=[{'vector':features}])
     return collection
 
 # Example usage
