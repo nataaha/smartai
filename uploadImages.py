@@ -52,15 +52,8 @@ def verifyImage(refImage=None,testImage=None):
 
 def getBGRImageVectors():
     camera = Picamera2()
-    #camera_config = camera.create_preview_configuration()
-    #camera.configure(camera_config)
-    #camera.start_preview(Preview.DRM)
-    camera.start()
-    time.sleep(2)
     output =  camera.capture_array("main")
-   
-    print('Captured image',output)
-    camera.capture_file("face.jpg")
+    camera.start_and_capture_file("face.jpg")
     return output
             
 def extractFeatures(imagePath=None):
