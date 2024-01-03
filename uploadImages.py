@@ -54,6 +54,7 @@ def getBGRImageVectors():
     camera = Picamera2()
     output =  camera.capture_array("main")
     camera.start_and_capture_file("face.jpg")
+    camera.stop()
     return output
             
 def extractFeatures(imagePath=None):
