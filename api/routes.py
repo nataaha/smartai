@@ -1,4 +1,4 @@
-from flask import Blueprint, request, Response
+from flask import Blueprint, request, Response, render_template
 import service
 
 blueprint = Blueprint("routes", __name__)
@@ -6,7 +6,8 @@ blueprint = Blueprint("routes", __name__)
 
 @blueprint.route("/")
 def home():
-    return "<h1>ALKIP Face Recognition API</h1>"
+    return render_template('index.html')
+
 
 
 @blueprint.route("/represent", methods=["POST"])
