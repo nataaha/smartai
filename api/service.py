@@ -1,5 +1,8 @@
 from deepface import DeepFace
-import cv2
+import io
+import time
+
+from picamera2 import Picamera2
 
 def represent(img_path, model_name, detector_backend, enforce_detection, align):
     result = {}
@@ -42,15 +45,23 @@ def analyze(img_path, actions, detector_backend, enforce_detection, align):
     return result
 
 
-camera = cv2.VideoCapture(0)
+
 
 def generate_frames():
-    while True:
-        success, frame = camera.read()
-        if not success:
-            break
-        else:
-            ret, buffer = cv2.imencode('.jpg', frame)
-            frame = buffer.tobytes()
-            yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    picam2 = Picamera2()
+    capture_config = picam2.create_still_configuration()
+    picam2.configure(picam2.create_preview_configuration())
+    picam2.start()
+
+    time.sleep(1)
+    data = io.BytesIO()
+    picam2.capture_file(data, format='jpeg')
+    print(data.getbuffer().nbytes)
+
+    time.sleep(1)
+    data = io.BytesIO()
+    picam2.switch_mode_and_capture_file(capture_config, data, format='jpeg')
+    frame = data.getbuffer().nbytes
+    print(data.getbuffer().nbytes)
+    yield (b'--frame\r\n'
+            b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
