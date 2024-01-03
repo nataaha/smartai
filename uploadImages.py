@@ -7,7 +7,8 @@ import time
 import os
 from deepface import DeepFace
 
-dimension = 640
+dimension = 2622
+DROP_COLLECTION = True
 MILVUS_HOST = os.environ.get('MILVUS_HOST','localhost')
 MILVUS_PORT = os.environ.get('MILVUS_PORT','19530')
 MILVUS_USER = os.environ.get('MILVUS_USER','user')
@@ -25,6 +26,8 @@ collectionName = MILVUS_STORE
 check_collection = utility.has_collection(collectionName)
 if check_collection:
     collection = Collection(name=collectionName)
+    if DROP_COLLECTION:
+        utility.drop_collection(collection_name=collectionName)
 else:
     collectionSchema = CollectionSchema(
         fields= [
