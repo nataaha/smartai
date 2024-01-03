@@ -44,24 +44,15 @@ def analyze(img_path, actions, detector_backend, enforce_detection, align):
     result["results"] = demographies
     return result
 
-
-
-
 def generate_frames():
     picam2 = Picamera2()
-    capture_config = picam2.create_still_configuration()
     picam2.configure(picam2.create_preview_configuration())
     picam2.start()
 
     time.sleep(1)
     data = io.BytesIO()
     picam2.capture_file(data, format='jpeg')
-    print(data.getbuffer().nbytes)
-
-    time.sleep(1)
-    data = io.BytesIO()
-    picam2.switch_mode_and_capture_file(capture_config, data, format='jpeg')
     frame = data.getbuffer().nbytes
     print(data.getbuffer().nbytes)
-    yield (b'--frame\r\n'
-            b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    picam2.stop()
+    yield (b'--FRAME\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
