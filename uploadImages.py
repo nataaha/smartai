@@ -78,8 +78,6 @@ def uploadImages(imagesPathList):
         if features is not None:
             collection.insert(data=[{'vector': embedding}])
             collection.flush()
-    print('features:', features)
-
     return collection
 
 # Example usage
@@ -87,4 +85,4 @@ imagePaths = ['/path/to/image1.jpg', '/path/to/image2.jpg']
 uploadImages(imagePaths)
 
 # Disconnect from Milvus server
-connections.disconnect()
+connections.disconnect("default")
