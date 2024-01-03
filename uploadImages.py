@@ -2,7 +2,7 @@
 from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema, utility
 import cv2
 import numpy as np
-from picamera2 import Picamera2
+from picamera2 import Picamera2,Preview
 import time
 import os
 from deepface import DeepFace
@@ -49,11 +49,15 @@ def verifyImage(refImage=None,testImage=None):
 
 def getBGRImageVectors():
     camera = Picamera2()
+    camera_config = camera.create_preview_configuration()
+    camera.configure(camera_config)
+    camera.start_preview(Preview.DRM)
     camera.start()
     time.sleep(2)
     output =  camera.capture_array("main")
    
     print('Captured image',output)
+    camera.capture_file("face.jpg")
     return output
             
 def extractFeatures(imagePath=None):
@@ -63,7 +67,7 @@ def extractFeatures(imagePath=None):
     # Example vectors (replace with your own vectors)
     #vectors = np.random.rand(1, dimension).astype(np.float32)
     vectors = getBGRImageVectors()
-    return DeepFace.represent(img_path=vectors)
+    return DeepFace.represent(img_path=vectors,enforce_detection=False)
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
