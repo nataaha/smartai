@@ -73,9 +73,9 @@ def extractFeatures(imagePath=None):
 def uploadImages(imagesPathList):    
     for imagePath in imagesPathList:
         features = extractFeatures(imagePath=imagePath)
-        print('features:', features)
+        print('features:', features[0].embedding)
         if features is not None:
-            collection.insert(data=[{'vector':features}])
+            collection.insert(data=[{'vector':features[0].embedding}])
             collection.flush()
     return collection
 
