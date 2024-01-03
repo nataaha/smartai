@@ -31,8 +31,10 @@ if check_collection:
 else:
     collectionSchema = CollectionSchema(
         fields= [
-            FieldSchema(name="uid", dtype=DataType.INT64, is_primary=True, description="customized primary id"),
-            FieldSchema(name="vector", dtype=DataType.FLOAT_VECTOR, dim=dimension)
+            FieldSchema(name="uid", dtype=DataType.INT64, is_primary=True, description="vector identifier"),
+            FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=dimension),
+            FieldSchema(name="facial_area", dtype=DataType.JSON),
+            FieldSchema(name="face_confidence", dtype=DataType.FLOAT)
         ],
         segment_row_limit= 4096,
         auto_id= True,
@@ -44,10 +46,10 @@ else:
         "metric_type": "L2",
         "params": {}
     }
-    collection.create_index(field_name="vector", index_params=indexParams)
+    collection.create_index(field_name="embedding", index_params=indexParams)
 collection.load()
 
-def verifyImage(refImage=None,testImage=None):
+def verifyFace(refImage=None,testImage=None):
   return DeepFace.verify(img1_path=refImage,img2_path=testImage)
 
 def getBGRImageVectors():
@@ -72,12 +74,12 @@ def extractFeatures(imagePath=None):
 def uploadImages(imagesPathList):    
     #for imagePath in imagesPathList:
     features = extractFeatures(imagePath=imagesPathList)
-    for embeddingObj in features:
-        embedding = embeddingObj["embedding"]
-        print(f"Function returned {len(embedding)} dimensional vector")
-        if features is not None:
-            collection.insert(data=[{'vector': embedding}])
-            collection.flush()
+    #for embeddingObj in features:
+    #    embedding = embeddingObj["embedding"]
+    #    print(f"Function returned {len(embedding)} dimensional vector")
+    if features is not None:
+        collection.insert(data=features)
+        collection.flush()
     return collection
 
 # Example usage
