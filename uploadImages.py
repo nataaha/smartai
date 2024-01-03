@@ -75,7 +75,7 @@ def uploadImages(imagesPathList):
         features = extractFeatures(imagePath=imagePath)
         for embeddingObj in features:
             embedding = embeddingObj["embedding"]
-            printf(f"Function returned {len(embedding)} dimensional vector")
+            print(f"Function returned {len(embedding)} dimensional vector")
             if features is not None:
                 collection.insert(data=[{'vector': embedding}])
                 collection.flush()
