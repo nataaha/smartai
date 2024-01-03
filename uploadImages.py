@@ -65,20 +65,20 @@ def extractFeatures(imagePath=None):
     # Return a numpy array representing the features
     # Example vectors (replace with your own vectors)
     #vectors = np.random.rand(1, dimension).astype(np.float32)
-    vectors = getBGRImageVectors()
+    getBGRImageVectors()
     return DeepFace.represent(img_path="face.jpg",enforce_detection=False)
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
-    for imagePath in imagesPathList:
-        features = extractFeatures(imagePath=imagePath)
-        for embeddingObj in features:
-            embedding = embeddingObj["embedding"]
-            print(f"Function returned {len(embedding)} dimensional vector")
-            if features is not None:
-                collection.insert(data=[{'vector': embedding}])
-                collection.flush()
-        print('features:', features)
+    #for imagePath in imagesPathList:
+    features = extractFeatures(imagePath=imagesPathList)
+    for embeddingObj in features:
+        embedding = embeddingObj["embedding"]
+        print(f"Function returned {len(embedding)} dimensional vector")
+        if features is not None:
+            collection.insert(data=[{'vector': embedding}])
+            collection.flush()
+    print('features:', features)
 
     return collection
 
