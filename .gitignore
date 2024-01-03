@@ -6,3 +6,5 @@ __pycache__/
 *.pyd
 images/
 lfw-py/
+*.jpg
+*.png

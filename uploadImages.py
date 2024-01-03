@@ -57,7 +57,7 @@ def getBGRImageVectors():
     output =  camera.capture_array("main")
    
     print('Captured image',output)
-    camera.capture_file("images/face.jpg")
+    camera.capture_file("face.jpg")
     return output
             
 def extractFeatures(imagePath=None):
@@ -67,7 +67,7 @@ def extractFeatures(imagePath=None):
     # Example vectors (replace with your own vectors)
     #vectors = np.random.rand(1, dimension).astype(np.float32)
     vectors = getBGRImageVectors()
-    return DeepFace.represent(img_path="images/jpg",enforce_detection=False)
+    return DeepFace.represent(img_path="face.jpg",enforce_detection=False)
 
 # Upload images to Milvus
 def uploadImages(imagesPathList):    
