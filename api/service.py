@@ -52,7 +52,7 @@ def generate_frames():
     time.sleep(1)
     data = io.BytesIO()
     picam2.capture_file(data, format='jpeg')
-    frame = data.getbuffer().nbytes
+    frame = data.getbuffer().tobytes()
     print(data.getbuffer().nbytes)
     picam2.stop()
-    yield (b'--FRAME\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
