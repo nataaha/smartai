@@ -2,7 +2,7 @@
 from pymilvus import connections, Collection, FieldSchema, DataType, CollectionSchema, utility
 import cv2
 import numpy as np
-from picamera2 import Picamera2,Preview
+#from picamera2 import Picamera2,Preview
 import time
 import os
 from deepface import DeepFace
@@ -50,15 +50,41 @@ else:
 collection.load()
 
 def verifyFace(refImage=None,testImage=None):
-  return DeepFace.verify(img1_path=refImage,img2_path=testImage)
+    try:
+        return DeepFace.verify(
+            img1_path=refImage,
+            img2_path=testImage,
+            detector_backend='retinaface'
+        )
+    except:
+        return None
+    
+def analyzeFace(refImage=None):
+    try:
+        return DeepFace.analyze(
+            img_path=refImage,
+            detector_backend='retinaface'
+        )
+    except:
+        return None
+    
+def extractFace(imagePath=None):
+    try:
+        return DeepFace.extract_faces(
+            img_path = imagePath, 
+            target_size = (224, 224), 
+            detector_backend = 'retinaface'
+        )
+    except:
+        return None
 
 def getBGRImageVectors():
-    camera = Picamera2()
-    camera.start()
-    time.sleep(2)
-    #output =  camera.capture_array("main")
-    camera.capture_file("face.jpg")
-    camera.stop()
+    #camera = Picamera2()
+    #camera.start()
+    #time.sleep(2)
+    ##output =  camera.capture_array("main")
+    #camera.capture_file("face.jpg")
+    #camera.stop()
     return None
             
 def extractFeatures(imagePath=None):
@@ -67,23 +93,45 @@ def extractFeatures(imagePath=None):
     # Return a numpy array representing the features
     # Example vectors (replace with your own vectors)
     #vectors = np.random.rand(1, dimension).astype(np.float32)
-    getBGRImageVectors()
-    return DeepFace.represent(img_path="face.jpg",enforce_detection=False)
+
+    #face detection and alignment
+    try:
+        return DeepFace.represent(
+            img_path=imagePath,
+            detector_backend = 'retinaface'
+        )
+    except:
+        return None
 
 # Upload images to Milvus
-def uploadImages(imagesPathList):    
+def uploadImages(imagePathList=None):    
     #for imagePath in imagesPathList:
-    features = extractFeatures(imagePath=imagesPathList)
-    #for embeddingObj in features:
-    #    embedding = embeddingObj["embedding"]
-    #    print(f"Function returned {len(embedding)} dimensional vector")
+    features = extractFeatures(imagePath=imagePathList)
     if features is not None:
+        # draw rectangle to main image
+        freezeImage = cv2.imread(imagePathList)
+        if 'facial_area' in features[0]:
+            facialArea = features[0]['facial_area']
+            if 'x' in facialArea and 'y' in facialArea:
+                x = facialArea['x']
+                y = facialArea['y']
+                w = facialArea['w']
+                h = facialArea['h']
+                
+                cv2.rectangle(
+                    freezeImage, (x, y), (x + w, y + h), (67, 67, 67), 1
+                )
+                cv2.imwrite('images/detected_face.jpg',freezeImage) 
+                cv2.imshow('Face',freezeImage) 
         collection.insert(data=features)
         collection.flush()
+    else:
+        print("No face detected")
     return collection
 
 # Example usage
-imagePaths = ['/path/to/image1.jpg', '/path/to/image2.jpg']
+imagePaths = "images/Benazir_Bhutto_0001.jpg"
+getBGRImageVectors()
 uploadImages(imagePaths)
 
 # Disconnect from Milvus server
