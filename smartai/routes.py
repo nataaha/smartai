@@ -1,5 +1,5 @@
 from flask import Blueprint, request, Response, render_template
-import service
+from .service import represent, analyze, verify, generate_frames
 
 blueprint = Blueprint("routes", __name__)
 
@@ -26,7 +26,7 @@ def represent():
     enforce_detection = input_args.get("enforce_detection", True)
     align = input_args.get("align", True)
 
-    obj = service.represent(
+    obj = represent(
         img_path=img_path,
         model_name=model_name,
         detector_backend=detector_backend,
@@ -59,7 +59,7 @@ def verify():
     distance_metric = input_args.get("distance_metric", "cosine")
     align = input_args.get("align", True)
 
-    verification = service.verify(
+    verification = verify(
         img1_path=img1_path,
         img2_path=img2_path,
         model_name=model_name,
@@ -90,7 +90,7 @@ def analyze():
     align = input_args.get("align", True)
     actions = input_args.get("actions", ["age", "gender", "emotion", "race"])
 
-    demographies = service.analyze(
+    demographies = analyze(
         img_path=img_path,
         actions=actions,
         detector_backend=detector_backend,
@@ -102,4 +102,4 @@ def analyze():
 
 @blueprint.route('/feed')
 def videoFeed():
-    return Response(service.generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')

@@ -88,12 +88,6 @@ def getBGRImageVectors():
     return None
             
 def extractFeatures(imagePath=None):
-    # Add your image processing code here to extract features (vectors) from the image
-    # For example, you can use a pre-trained deep learning model or a feature extraction method
-    # Return a numpy array representing the features
-    # Example vectors (replace with your own vectors)
-    #vectors = np.random.rand(1, dimension).astype(np.float32)
-
     #face detection and alignment
     try:
         return DeepFace.represent(
@@ -121,7 +115,7 @@ def uploadImages(imagePathList=None):
                 cv2.rectangle(
                     freezeImage, (x, y), (x + w, y + h), (67, 67, 67), 1
                 )
-                cv2.imwrite('images/detected_face.jpg',freezeImage) 
+                cv2.imwrite('../images/detected_face.jpg',freezeImage) 
                 cv2.imshow('Face',freezeImage) 
         collection.insert(data=features)
         collection.flush()
@@ -130,7 +124,7 @@ def uploadImages(imagePathList=None):
     return collection
 
 # Example usage
-imagePaths = "images/Benazir_Bhutto_0001.jpg"
+imagePaths = "../images/Benazir_Bhutto_0001.jpg"
 getBGRImageVectors()
 uploadImages(imagePaths)
 

@@ -1,0 +1,26 @@
+[tool.poetry]
+name = "smartai"
+version = "0.1.0"
+description = ""
+authors = ["Alex Tumwesigye <atumwesigye@gmail.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+pendulum = "^3.0.0"
+deepface = "^0.0.89"
+torchvision = "^0.17.2"
+pymilvus = "^2.4.0"
+matplotlib = "^3.8.3"
+opencv-python = "^4.9.0.80"
+tensorflow = "^2.16.1"
+tf-keras = "^2.16.0"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+web = "smartai.web:run"
+
