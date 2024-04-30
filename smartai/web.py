@@ -26,7 +26,7 @@ def run():
         "workers": multiprocessing.cpu_count(),
         #"worker_class": "uvicorn.workers.UvicornWorker",
     }
-    StandaloneApplication("api:deepface_app", options).run()
+    StandaloneApplication("api", options).run()
 
 if __name__ == "__main__":
     deepface_app = run()

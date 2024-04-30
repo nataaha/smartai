@@ -115,7 +115,7 @@ def uploadImages(imagePathList=None):
                 cv2.rectangle(
                     freezeImage, (x, y), (x + w, y + h), (67, 67, 67), 1
                 )
-                cv2.imwrite('../images/detected_face.jpg',freezeImage) 
+                cv2.imwrite('images/detected_face.jpg',freezeImage) 
                 cv2.imshow('Face',freezeImage) 
         collection.insert(data=features)
         collection.flush()
@@ -124,7 +124,7 @@ def uploadImages(imagePathList=None):
     return collection
 
 # Example usage
-imagePaths = "../images/Benazir_Bhutto_0001.jpg"
+imagePaths = "images/Benazir_Bhutto_0001.jpg"
 getBGRImageVectors()
 uploadImages(imagePaths)
 
