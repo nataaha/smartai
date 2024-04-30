@@ -1,8 +1,9 @@
 from deepface import DeepFace
 import io
 import time
-
 from picamera2 import Picamera2
+from picamera2.encoders import H264Encoder
+from picamera2.outputs import FfmpegOutput
 
 def represent(img_path, model_name, detector_backend, enforce_detection, align):
     result = {}
@@ -46,7 +47,7 @@ def analyze(img_path, actions, detector_backend, enforce_detection, align):
 
 def generate_frames():
     picam2 = Picamera2()
-    picam2.configure(picam2.create_preview_configuration())
+    #picam2.configure(picam2.create_preview_configuration())
     picam2.start()
 
     time.sleep(1)
@@ -56,3 +57,13 @@ def generate_frames():
     print(data.getbuffer().nbytes)
     picam2.stop()
     yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    
+def startStreaming():
+    size: any = (640, 480)
+    bitrate: int = 1000000
+    picam2 = Picamera2()
+    video_config = picam2.video_configuration({"size": size })
+    picam2.configure(video_config)
+    encoder = H264Encoder(bitrate=bitrate, repeat=True, iperiod=15)
+    output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8")
+    picam2.start_recording(encoder, output)   
