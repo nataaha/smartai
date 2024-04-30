@@ -1,3 +1,4 @@
+import argparse
 import multiprocessing
 
 from gunicorn.app.wsgiapp import WSGIApplication
@@ -25,4 +26,11 @@ def run():
         "workers": multiprocessing.cpu_count(),
         #"worker_class": "uvicorn.workers.UvicornWorker",
     }
-    StandaloneApplication("smartai.api:deepface_app", options).run()
+    StandaloneApplication("api:deepface_app", options).run()
+
+if __name__ == "__main__":
+    deepface_app = run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("-p", "--port", type=int, default=5000, help="Port of serving api")
+    args = parser.parse_args()
+    deepface_app.run(host="0.0.0.0", port=args.port)

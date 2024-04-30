@@ -1,5 +1,5 @@
 from flask import Blueprint, request, Response, render_template
-from .service import represent, analyze, verify, generate_frames
+from service import represent, analyze, verify, generate_frames
 
 blueprint = Blueprint("routes", __name__)
 

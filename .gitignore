@@ -8,3 +8,8 @@ images/
 lfw-py/
 *.jpg
 *.png
+bin/
+pyvenv.cfg
+lib/
+share/
+dist/
