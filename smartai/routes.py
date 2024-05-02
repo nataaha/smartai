@@ -1,5 +1,5 @@
 from flask import Blueprint, request, Response, render_template
-from service import represent, analyze, verify, generate_frames, startStreaming
+#from service import represent, analyze, verify, generate_frames, startStreaming
 
 blueprint = Blueprint("routes", __name__)
 
@@ -10,7 +10,7 @@ def home():
 
 
 
-@blueprint.route("/represent", methods=["POST"])
+""" @blueprint.route("/represent", methods=["POST"])
 def represent():
     input_args = request.get_json()
 
@@ -107,3 +107,4 @@ def videoFeed():
 @blueprint.route('/feed2')
 def videoFeed():
     return Response(startStreaming(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    """
