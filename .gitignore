@@ -14,3 +14,4 @@ lib/
 share/
 share/*
 dist/
+*.pt

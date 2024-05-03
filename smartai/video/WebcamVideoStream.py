@@ -7,8 +7,13 @@ class WebcamVideoStream:
 		# initialize the video camera stream and read the first frame
 		# from the stream
 		self.stream = cv2.VideoCapture(src)
-		(self.grabbed, self.frame) = self.stream.read()
-
+		isOpened = self.stream.isOpened()
+		if not isOpened:
+			return
+		else:
+			(self.grabbed, self.frame) = self.stream.read()
+			if not self.grabbed:
+				return
 		# initialize the thread name
 		self.name = name
 

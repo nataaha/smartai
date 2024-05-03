@@ -11,4 +11,5 @@ picam = VideoStream(usePiCamera=False).start()
 time.sleep(2.0)  # allow camera sensor to warm up
 while True:  # send images as stream until Ctrl-C
     image = picam.read()
+    print("I:",image)
     sender.send_image(rpi_name, image)
