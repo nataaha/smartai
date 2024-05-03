@@ -1,5 +1,6 @@
 # import the necessary packages
 from threading import Thread
+from time import sleep
 import cv2
 
 class WebcamVideoStream:
@@ -7,13 +8,15 @@ class WebcamVideoStream:
 		# initialize the video camera stream and read the first frame
 		# from the stream
 		self.stream = cv2.VideoCapture(src)
-		isOpened = self.stream.isOpened()
-		if not isOpened:
-			return
+		self.frame = None
+
+		self.isOpened = self.stream.isOpened()
+		if not self.isOpened:
+			sleep(2)
 		else:
 			(self.grabbed, self.frame) = self.stream.read()
 			if not self.grabbed:
-				return
+				sleep(2)
 		# initialize the thread name
 		self.name = name
 
