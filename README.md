@@ -1,3 +1,15 @@
+## New Libaries
+flama - for ML work
+ultralytics - object detection yolo8
+YOWO
+gluon-cv - cv.gluon.ai
+
+## Important Link
+github.com/jeffbass/imagezmq
+imutils
+
+
+
 # deepface
 
 <div align="center">

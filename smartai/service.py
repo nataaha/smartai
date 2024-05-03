@@ -4,7 +4,23 @@ import time
 #from picamera2 import Picamera2
 #from picamera2.encoders import H264Encoder
 #from picamera2.outputs import FfmpegOutput
+from ultralytics import YOLO
+import torch
 
+def streamFeed():
+    model = YOLO('yolov8n.pt')
+    source ="https://www.youtube.com/watch?v=J-LX5ArMP74&t=27s&pp=ygUFZGhpczI%3D"
+    # source = "rtsp://localhost/video.mp4"
+    #source = "path/to/list.streams"
+    detection = model(source,stream=True)
+    #trackers = model.track(source,show=True)
+    for i in detection:
+        print("Det:",i)
+    #print("track:",trackers)
+    return {
+      #  "detection": detection.tojson(),
+      #  "trackers": trackers.tojson()
+    }
 """def represent(img_path, model_name, detector_backend, enforce_detection, align):
     result = {}
     embedding_objs = DeepFace.represent(
