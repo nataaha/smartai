@@ -103,7 +103,7 @@ class ImageSender():
           A text reply from hub.
         """
         print("Image:",image)
-        if image.flags['C_CONTIGUOUS']:
+        if image is not None and image.flags['C_CONTIGUOUS']:
             # if image is already contiguous in memory just send it
             self.zmq_socket.send_array(image, msg, copy=False)
         else:
