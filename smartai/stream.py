@@ -4,7 +4,7 @@ import time
 from video.VideoStream import VideoStream
 from video.ImageZmq import ImageSender
 
-sender = ImageSender(connect_to='tcp://192.168.223.128:5555')
+sender = ImageSender(connect_to='tcp://192.168.1.68:5555')
 
 rpi_name = socket.gethostname() # send RPi hostname with each image
 picam = VideoStream(usePiCamera=False).start()
