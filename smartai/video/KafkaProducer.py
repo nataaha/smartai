@@ -40,7 +40,8 @@ def captureVideo():
 class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
-        #self.video = cv2.VideoCapture(0)
+        self.video = cv2.VideoCapture(0)
+        print("XXX:",self.video.isOpened())
     def publishFrame(self, videoSource=0):
         
         if videoSource == 1:
