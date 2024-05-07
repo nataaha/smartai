@@ -1,6 +1,7 @@
 import time
 import sys
 import os
+import json
 import logging
 import cv2
 from glob import glob
@@ -64,7 +65,7 @@ class ProducerThread:
             picam2.encoders = encoder
             picam2.start()
             picam2.start_encoder()
-            print("Encode:",encoder)
+            print("Encode:",json.loads(encoder))
             #self.video = cv2.VideoCapture(filename="stream.m3u8")
         while self.video.isOpened():
             result, frame = self.video.read()
