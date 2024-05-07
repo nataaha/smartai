@@ -32,6 +32,7 @@ class ProducerThread:
             video_config = picam2.video_configuration({"size": size })
             picam2.configure(video_config)
             encoder = H264Encoder(bitrate=bitrate, repeat=True, iperiod=15)
+            print("H1")
             output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
             #picam2.start_recording(encoder, output)
             #picam2.stop_recording()
