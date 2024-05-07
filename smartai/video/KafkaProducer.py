@@ -36,15 +36,26 @@ def captureVideo():
     picam2.start()
     picam2.start_encoder()
     
+def deliveryReport(err, msg):
+    if err:
+        logging.error("Failed to deliver message: {0}: {1}"
+              .format(msg.value(), err.str()))
+    else:
+        logging.info(f"msg produced. \n"
+                    f"Topic: {msg.topic()} \n" +
+                    f"Partition: {msg.partition()} \n" +
+                    f"Offset: {msg.offset()} \n" +
+                    f"Timestamp: {msg.timestamp()} \n")
+                        
 #@dataclass
 class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
-        print("XXX:",self.video.isOpened())
+        
     def publishFrame(self, videoSource=0):
         
-        if videoSource == 1:
+        """if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
             lsize = (320, 240)
@@ -59,7 +70,8 @@ class ProducerThread:
             picam2.stop_recording()
 
             #self.video = cv2.VideoCapture(filename="stream.m3u8")
-        """while self.video.isOpened():
+            """
+        while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
             if not result:
@@ -79,7 +91,6 @@ class ProducerThread:
             frame_no += 1
         self.video.release()
         return
-        """
         
     def start(self, vid_paths):
         
@@ -101,15 +112,5 @@ if __name__ == "__main__":
     #producer_thread.start(video_paths)
     producer_thread.start(1)
     
-def deliveryReport(err, msg):
-    if err:
-        logging.error("Failed to deliver message: {0}: {1}"
-              .format(msg.value(), err.str()))
-    else:
-        logging.info(f"msg produced. \n"
-                    f"Topic: {msg.topic()} \n" +
-                    f"Partition: {msg.partition()} \n" +
-                    f"Offset: {msg.offset()} \n" +
-                    f"Timestamp: {msg.timestamp()} \n")
-                    
+
 
