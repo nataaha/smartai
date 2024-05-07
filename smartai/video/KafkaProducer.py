@@ -81,6 +81,7 @@ class ProducerThread:
             #if not result:
             #    break
             #frameBytes = serializeImg(frame)
+            print("Test")
             self.producer.produce(
                 topic="multi-video-stream", 
                 #value=frameBytes,
