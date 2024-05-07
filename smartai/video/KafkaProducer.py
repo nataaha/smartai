@@ -17,6 +17,25 @@ from picamera2.outputs import FfmpegOutput, CircularOutput
 # logging.warning('This will get logged to a file')
 logging.basicConfig(level=logging.INFO, format='%(name)s - %(levelname)s - %(message)s')
 
+def serializeImg(img):
+    _, imgBufferArray = cv2.imencode(".jpg", img)
+    imgBytes = imgBufferArray.tobytes()
+    return imgBytes
+
+def captureVideo():
+    lsize = (320, 240)
+    picam2 = Picamera2()
+    video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
+                                                    lores={"size": lsize, "format": "YUV420"})
+    picam2.configure(video_config)
+    picam2.start_preview()
+    encoder = H264Encoder(1000000, repeat=True)
+    circ = CircularOutput()
+    encoder.output = [circ]
+    picam2.encoders = encoder
+    picam2.start()
+    picam2.start_encoder()
+    
 #@dataclass
 class ProducerThread:
     def __init__(self, config):
@@ -97,21 +116,4 @@ def deliveryReport(err, msg):
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
                     
-def serializeImg(img):
-    _, imgBufferArray = cv2.imencode(".jpg", img)
-    imgBytes = imgBufferArray.tobytes()
-    return imgBytes
 
-def captureVideo():
-    lsize = (320, 240)
-    picam2 = Picamera2()
-    video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
-                                                    lores={"size": lsize, "format": "YUV420"})
-    picam2.configure(video_config)
-    picam2.start_preview()
-    encoder = H264Encoder(1000000, repeat=True)
-    circ = CircularOutput()
-    encoder.output = [circ]
-    picam2.encoders = encoder
-    picam2.start()
-    picam2.start_encoder()
