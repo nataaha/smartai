@@ -70,10 +70,13 @@ class ProducerThread:
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
+            output.fileoutput = "stream.h264"
+            output.start()
+            time.sleep(10)
             
             print("output:",np.frombuffer(output, np.byte))
 
-            self.video = cv2.VideoCapture(streamOutput)
+            self.video = cv2.VideoCapture(output.fileoutput)
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
