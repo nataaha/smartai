@@ -23,5 +23,5 @@ ultralytics
 pyjwt
 imagezmq
 imutils
-kafka-python
+confluent-kafka
 

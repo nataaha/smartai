@@ -1,37 +1,91 @@
 import time
 import sys
+import os
+import logging
 import cv2
+from glob import glob
+import concurrent.futures
+from KakfaConfig import config as producerConfig
+from confluent_kafka import Producer
 
-from kafka import KafkaProducer
-from kafka.errors import KafkaError
+from picamera2 import Picamera2
+from picamera2.encoders import H264Encoder
+from picamera2.outputs import FfmpegOutput
+#from dataclasses import dataclass
 
-producer = KafkaProducer(bootstrap_servers='localhost:9092')
-topic = 'my-topic'
 
+# logging.warning('This will get logged to a file')
+logging.basicConfig(level=logging.INFO, format='%(name)s - %(levelname)s - %(message)s')
 
-def emit_video(path_to_video):
-    print('start')
+#@dataclass
+class ProducerThread:
+    def __init__(self, config):
+        self.producer = Producer(config)
+        self.video = cv2.VideoCapture(0)
+    def publishFrame(self, videoSource=0):
+        if videoSource == 1:
+            size: any = (640, 480)
+            bitrate: int = 1000000
+            picam2 = Picamera2()
+            video_config = picam2.video_configuration({"size": size })
+            picam2.configure(video_config)
+            encoder = H264Encoder(bitrate=bitrate, repeat=True, iperiod=15)
+            output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
+            #picam2.start_recording(encoder, output)
+            #picam2.stop_recording()
+            picam2.start_encoder(encoder,output)
+            picam2.start()
+            #picam2.stop()
+            #picam2.stop_encoder()
+            self.video = cv2.VideoCapture(filename="stream.m3u8")
+        while self.video.isOpened():
+            result, frame = self.video.read()
+            if not result:
+                break
+            frameBytes = serializeImg(frame)
+            self.producer.produce(
+                topic="multi-video-stream", 
+                value=frameBytes, 
+                on_delivery=deliveryReport,
+                timestamp=frame_no,
+                headers={
+                    #"video_name": str.encode(video_name)
+                }
+            )
+            self.producer.poll(0)
+            time.sleep(0.1)
+            frame_no += 1
+        self.video.release()
+        return
+        
+    def start(self, vid_paths):
+        # runs until the processes in all the threads are finished
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            executor.map(self.publishFrame, vid_paths)
 
-    video = cv2.VideoCapture(path_to_video)
+        self.producer.flush() # push all the remaining messages in the queue
+        print("Finished...")
 
-    while video.isOpened():
-        success, frame = video.read()
-        if not success:
-            break
-
-        # png might be too large to emit
-        data = cv2.imencode('.jpeg', frame)[1].tobytes()
-
-        future = producer.send(topic, data)
-        try:
-            future.get(timeout=10)
-        except KafkaError as e:
-            print(e)
-            break
-
-        print('.', end='', flush=True)
-
-emit_video(0)
-# zero is for open webcam or usb webcam
-# can play a video just add video file in emit_video function
-# rtsp camera stream add rtsp feed in emit_video function
+if __name__ == "__main__":
+    video_dir = "videos/"
+    video_paths = glob(video_dir + "*.webm") # change extension here accordingly
+ 
+    producer_thread = ProducerThread(producerConfig)
+    #producer_thread.start(video_paths)
+    producer_thread.start(1)
+    
+def deliveryReport(err, msg):
+    if err:
+        logging.error("Failed to deliver message: {0}: {1}"
+              .format(msg.value(), err.str()))
+    else:
+        logging.info(f"msg produced. \n"
+                    f"Topic: {msg.topic()} \n" +
+                    f"Partition: {msg.partition()} \n" +
+                    f"Offset: {msg.offset()} \n" +
+                    f"Timestamp: {msg.timestamp()} \n")
+                    
+def serializeImg(img):
+    _, imgBufferArray = cv2.imencode(".jpg", img)
+    imgBytes = imgBufferArray.tobytes()
+    return imgBytes

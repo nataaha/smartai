@@ -15,3 +15,4 @@ share/
 share/*
 dist/
 *.pt
+*.ini
