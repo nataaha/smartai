@@ -5,7 +5,7 @@ import logging
 import cv2
 from glob import glob
 import concurrent.futures
-from smartai.video.KafkaConfig import config as producerConfig
+from KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
 
 from picamera2 import Picamera2
@@ -23,7 +23,7 @@ class ProducerThread:
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
     def publishFrame(self, videoSource=0):
-        print("H")
+        print("H", videoSource)
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
@@ -37,6 +37,7 @@ class ProducerThread:
             picam2.start_encoder(encoder,output)
             x= picam2.start()
             print("resultx:",x)
+            print("resultx:",x.isOpened())
             #picam2.stop()
             #picam2.stop_encoder()
             self.video = cv2.VideoCapture(filename="stream.m3u8")
