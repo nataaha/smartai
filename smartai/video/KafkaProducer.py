@@ -29,7 +29,7 @@ class ProducerThread:
             bitrate: int = 1000000
             lsize = (320, 240)
             picam2 = Picamera2()
-            video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
+            video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "YUV420"},
                                                  lores={"size": lsize, "format": "YUV420"})
             picam2.configure(video_config)
             print("H01")
