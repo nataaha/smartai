@@ -30,7 +30,7 @@ class ProducerThread:
             picam2 = Picamera2()
             video_config = self.picam2.create_video_configuration()
             picam2.configure(video_config)
-            encoder = H264Encoder(bitrate=bitrate)
+            encoder = H264Encoder(bitrate)
             output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
             #picam2.start_recording(encoder, output)
             #time.sleep(10)
