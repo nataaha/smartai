@@ -73,8 +73,6 @@ class ProducerThread:
             output.fileoutput = "stream.h264"
             output.start()
             time.sleep(10)
-            
-            print("output:",np.frombuffer(output, np.byte))
 
             self.video = cv2.VideoCapture(output.fileoutput)
         while self.video.isOpened():
