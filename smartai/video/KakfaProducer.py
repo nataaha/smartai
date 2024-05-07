@@ -69,7 +69,7 @@ class ProducerThread:
 if __name__ == "__main__":
     video_dir = "videos/"
     video_paths = glob(video_dir + "*.webm") # change extension here accordingly
- 
+    print("config:",producerConfig)
     producer_thread = ProducerThread(producerConfig)
     #producer_thread.start(video_paths)
     producer_thread.start(1)
