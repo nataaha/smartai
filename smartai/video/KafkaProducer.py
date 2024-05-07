@@ -67,13 +67,15 @@ class ProducerThread:
         return
         
     def start(self, vid_paths):
+        
         # runs until the processes in all the threads are finished
-        with concurrent.futures.ThreadPoolExecutor() as executor:
+        """with concurrent.futures.ThreadPoolExecutor() as executor:
             #executor.map(self.publishFrame, [vid_paths])
             executor.submit(self.publishFrame, vid_paths)
+        """
+        captureVideo()
 
-
-        self.producer.flush() # push all the remaining messages in the queue
+        #self.producer.flush() # push all the remaining messages in the queue
         print("Finished...")
 
 if __name__ == "__main__":
@@ -82,7 +84,7 @@ if __name__ == "__main__":
 
     producer_thread = ProducerThread(producerConfig)
     #producer_thread.start(video_paths)
-    producer_thread.start(1)
+    #producer_thread.start(1)
     
 def deliveryReport(err, msg):
     if err:
@@ -99,3 +101,17 @@ def serializeImg(img):
     _, imgBufferArray = cv2.imencode(".jpg", img)
     imgBytes = imgBufferArray.tobytes()
     return imgBytes
+
+def captureVideo():
+    lsize = (320, 240)
+    picam2 = Picamera2()
+    video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
+                                                    lores={"size": lsize, "format": "YUV420"})
+    picam2.configure(video_config)
+    picam2.start_preview()
+    encoder = H264Encoder(1000000, repeat=True)
+    circ = CircularOutput()
+    encoder.output = [circ]
+    picam2.encoders = encoder
+    picam2.start()
+    picam2.start_encoder()
