@@ -65,7 +65,8 @@ class ProducerThread:
             picam2.encoders = encoder
             picam2.start()
             picam2.start_encoder()
-            print("Encode:",json.loads(encoder))
+            print("Encode:")
+            print("Encode:",json.dumps(encoder))
             #self.video = cv2.VideoCapture(filename="stream.m3u8")
         while self.video.isOpened():
             result, frame = self.video.read()
