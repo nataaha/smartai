@@ -5,7 +5,7 @@ import logging
 import cv2
 from glob import glob
 import concurrent.futures
-from KakfaConfig import config as producerConfig
+from smartai.video.KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
 
 from picamera2 import Picamera2
@@ -23,6 +23,7 @@ class ProducerThread:
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
     def publishFrame(self, videoSource=0):
+        print("H")
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
