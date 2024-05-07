@@ -84,7 +84,7 @@ if __name__ == "__main__":
 
     producer_thread = ProducerThread(producerConfig)
     #producer_thread.start(video_paths)
-    #producer_thread.start(1)
+    producer_thread.start(1)
     
 def deliveryReport(err, msg):
     if err:
