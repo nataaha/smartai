@@ -30,6 +30,7 @@ class ProducerThread:
             picam2 = Picamera2()
             
             video_config = picam2.video_configuration({"size": size })
+            print("H0x")
             picam2.configure(video_config)
             print("H0")
             encoder = H264Encoder(bitrate=bitrate, repeat=True, iperiod=15)
