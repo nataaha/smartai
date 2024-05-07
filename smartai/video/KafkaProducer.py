@@ -29,7 +29,7 @@ class ProducerThread:
             bitrate: int = 1000000
             picam2 = Picamera2()
             
-            video_config = picam2.video_configuration({"size": size })
+            video_config = picam2.video_configuration()
             print("H0x")
             picam2.configure(video_config)
             print("H0")
