@@ -35,6 +35,7 @@ class ProducerThread:
             #picam2.stop_recording()
             picam2.start_encoder(encoder,output)
             x= picam2.start()
+            print("resultx:",x)
             #picam2.stop()
             #picam2.stop_encoder()
             self.video = cv2.VideoCapture(filename="stream.m3u8")
