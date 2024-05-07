@@ -23,11 +23,12 @@ class ProducerThread:
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
     def publishFrame(self, videoSource=0):
-        print("H", videoSource == 1)
+        
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
             picam2 = Picamera2()
+            print("H", videoSource == 1)
             video_config = picam2.video_configuration({"size": size })
             picam2.configure(video_config)
             encoder = H264Encoder(bitrate=bitrate, repeat=True, iperiod=15)
