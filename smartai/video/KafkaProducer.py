@@ -22,21 +22,22 @@ class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
+        self.picam2 = None
     def publishFrame(self, videoSource=0):
         
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
-            picam2 = Picamera2()
+            self.picam2 = Picamera2()
             print("H0x1")
-            video_config = picam2.video_configuration()
+            video_config = self.picam2.video_configuration()
             print("H0x")
-            picam2.configure(video_config)
+            self.picam2.configure(video_config)
             print("H0")
             encoder = H264Encoder(bitrate=bitrate)
             print("H1")
             output = "stream.h264"
-            picam2.start_recording(encoder, output)
+            self.picam2.start_recording(encoder, output)
             #output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
             #picam2.start_recording(encoder, output)
             time.sleep(10)
