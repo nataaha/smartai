@@ -30,7 +30,7 @@ class ProducerThread:
             bitrate: int = 1000000
             self.picam2 = Picamera2()
             print("H0x1")
-            video_config = self.picam2.video_configuration()
+            video_config = self.picam2.create_video_configuration()
             print("H0x")
             self.picam2.configure(video_config)
             print("H0")
