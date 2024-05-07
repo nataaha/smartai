@@ -10,7 +10,7 @@ from confluent_kafka import Producer
 
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput
+from picamera2.outputs import FfmpegOutput, CircularOutput
 #from dataclasses import dataclass
 
 
@@ -33,15 +33,14 @@ class ProducerThread:
             picam2.configure(video_config)
             picam2.start_preview()
             encoder = H264Encoder(repeat=True)
-            output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
-            #picam2.start_recording(encoder, output)
-            #time.sleep(10)
-            #picam2.stop_recording()
+            #output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
+            circ = CircularOutput()
+            encoder.output = [circ]
+            picam2.encoders = encoder
             picam2.start()
-            print("H0")
-            picam2.start_encoder(encoder,output)
+            picam2.start_encoder()
             
-            #print("resultx:",x)
+            print("resultx:")
             #print("resultx:",x.isOpened())
             #picam2.stop()
             #picam2.stop_encoder()
