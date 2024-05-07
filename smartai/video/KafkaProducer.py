@@ -71,7 +71,7 @@ class ProducerThread:
             picam2.start()
             print("output:",output)
 
-            self.video = cv2.VideoCapture(output)
+            self.video = cv2.VideoCapture(streamOutput)
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
