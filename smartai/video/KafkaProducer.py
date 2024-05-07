@@ -23,7 +23,7 @@ class ProducerThread:
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
     def publishFrame(self, videoSource=0):
-        print("H", videoSource)
+        print("H", videoSource == 1)
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
