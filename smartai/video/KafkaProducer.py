@@ -51,26 +51,21 @@ def deliveryReport(err, msg):
 class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
-        self.video = cv2.VideoCapture(0)
-        
+        self.video = None
     def publishFrame(self, videoSource=0):
-        
-        """if videoSource == 1:
-            size: any = (640, 480)
-            bitrate: int = 1000000
-            lsize = (320, 240)
+        if videoSource == 1:
             picam2 = Picamera2()
             video_config = picam2.create_video_configuration()
             picam2.configure(video_config)
-
-            encoder = MJPEGEncoder(10000000)
-
-            picam2.start_recording(encoder, 'test.mjpeg')
-            time.sleep(10)
-            picam2.stop_recording()
-
+            encoder = H264Encoder(1000000, repeat=True)
+            print("Encode0:",encoder)
+            circ = CircularOutput()
+            encoder.output = [circ]
+            picam2.encoders = encoder
+            picam2.start()
+            picam2.start_encoder()
+            print("Encode:",encoder)
             #self.video = cv2.VideoCapture(filename="stream.m3u8")
-            """
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
@@ -96,11 +91,8 @@ class ProducerThread:
         
         # runs until the processes in all the threads are finished
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            #executor.map(self.publishFrame, [vid_paths])
-            executor.submit(self.publishFrame, vid_paths)
-        
-        #captureVideo()
-
+            executor.map(self.publishFrame, [vid_paths])
+            
         self.producer.flush() # push all the remaining messages in the queue
         print("Finished...")
 
