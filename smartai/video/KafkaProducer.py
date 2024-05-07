@@ -10,7 +10,7 @@ from confluent_kafka import Producer
 
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput, CircularOutput
+from picamera2.outputs import FfmpegOutput, CircularOutput, MJPEGEncoder
 #from dataclasses import dataclass
 
 
@@ -48,22 +48,16 @@ class ProducerThread:
             bitrate: int = 1000000
             lsize = (320, 240)
             picam2 = Picamera2()
-            video_config = picam2.create_video_configuration(main={"size": (1296, 972), "format": "YUV420"})
+            video_config = picam2.create_video_configuration()
             picam2.configure(video_config)
-            picam2.start_preview()
-            encoder = H264Encoder(repeat=True)
-            #output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
-            circ = CircularOutput()
-            encoder.output = [circ]
-            picam2.encoders = encoder
-            picam2.start()
-            picam2.start_encoder()
-            
-            print("resultx:")
-            #print("resultx:",x.isOpened())
-            #picam2.stop()
-            #picam2.stop_encoder()
-            self.video = cv2.VideoCapture(filename="stream.m3u8")
+
+            encoder = MJPEGEncoder(10000000)
+
+            picam2.start_recording(encoder, 'test.mjpeg')
+            time.sleep(10)
+            picam2.stop_recording()
+
+            #self.video = cv2.VideoCapture(filename="stream.m3u8")
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
@@ -88,13 +82,13 @@ class ProducerThread:
     def start(self, vid_paths):
         
         # runs until the processes in all the threads are finished
-        """with concurrent.futures.ThreadPoolExecutor() as executor:
+        with concurrent.futures.ThreadPoolExecutor() as executor:
             #executor.map(self.publishFrame, [vid_paths])
             executor.submit(self.publishFrame, vid_paths)
-        """
-        captureVideo()
+        
+        #captureVideo()
 
-        #self.producer.flush() # push all the remaining messages in the queue
+        self.producer.flush() # push all the remaining messages in the queue
         print("Finished...")
 
 if __name__ == "__main__":
