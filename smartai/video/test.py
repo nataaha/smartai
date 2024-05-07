@@ -10,9 +10,8 @@ video_config = picam2.create_video_configuration()
 picam2.configure(video_config)
 
 encoder = H264Encoder(10000000)
-print("Here")
 output = FfmpegOutput('test.mp4', audio=True)
-
+print("H")
 picam2.start_recording(encoder, output)
 time.sleep(10)
 picam2.stop_recording()
