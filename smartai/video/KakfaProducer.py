@@ -34,12 +34,13 @@ class ProducerThread:
             #picam2.start_recording(encoder, output)
             #picam2.stop_recording()
             picam2.start_encoder(encoder,output)
-            picam2.start()
+            x= picam2.start()
             #picam2.stop()
             #picam2.stop_encoder()
             self.video = cv2.VideoCapture(filename="stream.m3u8")
         while self.video.isOpened():
             result, frame = self.video.read()
+            print("result:",result,"frame:",frame)
             if not result:
                 break
             frameBytes = serializeImg(frame)
@@ -69,7 +70,7 @@ class ProducerThread:
 if __name__ == "__main__":
     video_dir = "videos/"
     video_paths = glob(video_dir + "*.webm") # change extension here accordingly
-    print("config:",producerConfig)
+
     producer_thread = ProducerThread(producerConfig)
     #producer_thread.start(video_paths)
     producer_thread.start(1)
