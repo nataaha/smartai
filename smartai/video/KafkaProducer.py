@@ -9,6 +9,7 @@ from glob import glob
 import concurrent.futures
 from KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
+import numpy as np
 
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder,MJPEGEncoder
@@ -69,7 +70,8 @@ class ProducerThread:
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
-            print("output:",output)
+            
+            print("output:",np.frombuffer(output, np.byte))
 
             self.video = cv2.VideoCapture(streamOutput)
         while self.video.isOpened():
