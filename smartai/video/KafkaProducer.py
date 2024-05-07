@@ -69,7 +69,9 @@ class ProducerThread:
     def start(self, vid_paths):
         # runs until the processes in all the threads are finished
         with concurrent.futures.ThreadPoolExecutor() as executor:
-            executor.map(self.publishFrame, [vid_paths])
+            #executor.map(self.publishFrame, [vid_paths])
+            executor.submit(self.publishFrame, vid_paths)
+
 
         self.producer.flush() # push all the remaining messages in the queue
         print("Finished...")
