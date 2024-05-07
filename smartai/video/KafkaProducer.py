@@ -2,6 +2,7 @@ import time
 import sys
 import os
 import json
+import socket
 import logging
 import cv2
 from glob import glob
@@ -17,6 +18,9 @@ from picamera2.outputs import FfmpegOutput, CircularOutput
 
 # logging.warning('This will get logged to a file')
 logging.basicConfig(level=logging.INFO, format='%(name)s - %(levelname)s - %(message)s')
+
+def getIpAddress():
+    return socket.gethostbyname(socket.gethostname())
 
 def serializeImg(img):
     _, imgBufferArray = cv2.imencode(".jpg", img)
@@ -58,16 +62,16 @@ class ProducerThread:
             picam2 = Picamera2()
             video_config = picam2.create_video_configuration()
             picam2.configure(video_config)
-            encoder = H264Encoder(1000000, repeat=True)
-            print("Encode0:",encoder)
-            circ = CircularOutput()
-            encoder.output = [circ]
+            encoder = H264Encoder(repeat=True)
+            streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
+            output = CircularOutput()
+            encoder.output = [output, streamOutput]
             picam2.encoders = encoder
-            picam2.start()
             picam2.start_encoder()
-            print("Encode:")
-            print("Encode:",encoder.keys())
-            #self.video = cv2.VideoCapture(filename="stream.m3u8")
+            picam2.start()
+            print("output:",output)
+
+            self.video = cv2.VideoCapture(output)
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
