@@ -9,8 +9,8 @@ from KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
 
 from picamera2 import Picamera2
-from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput, CircularOutput, MJPEGEncoder
+from picamera2.encoders import H264Encoder,MJPEGEncoder
+from picamera2.outputs import FfmpegOutput, CircularOutput
 #from dataclasses import dataclass
 
 
