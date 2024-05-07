@@ -22,34 +22,27 @@ class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
         self.video = cv2.VideoCapture(0)
-        self.picam2 = None
     def publishFrame(self, videoSource=0):
         
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
-            self.picam2 = Picamera2()
-            print("H0x1")
+            picam2 = Picamera2()
             video_config = self.picam2.create_video_configuration()
-            print("H0x")
-            self.picam2.configure(video_config)
-            print("H0")
+            picam2.configure(video_config)
             encoder = H264Encoder(bitrate=bitrate)
-            print("H1")
-            output = "stream.h264"
-            self.picam2.start_recording(encoder, output)
-            #output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
+            output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
             #picam2.start_recording(encoder, output)
-            time.sleep(10)
+            #time.sleep(10)
             #picam2.stop_recording()
             print("H", videoSource == 1)
-            #picam2.start_encoder(encoder,output)
-            #x= picam2.start()
-            #print("resultx:",x)
-            #print("resultx:",x.isOpened())
+            picam2.start_encoder(encoder,output)
+            x= picam2.start()
+            print("resultx:",x)
+            print("resultx:",x.isOpened())
             #picam2.stop()
             #picam2.stop_encoder()
-            self.video = cv2.VideoCapture(filename="stream.h264")
+            self.video = cv2.VideoCapture(filename="stream.m3u8")
         while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
