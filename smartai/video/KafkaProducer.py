@@ -40,7 +40,7 @@ def captureVideo():
 class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
-        self.video = cv2.VideoCapture(0)
+        #self.video = cv2.VideoCapture(0)
     def publishFrame(self, videoSource=0):
         
         if videoSource == 1:
@@ -58,7 +58,7 @@ class ProducerThread:
             picam2.stop_recording()
 
             #self.video = cv2.VideoCapture(filename="stream.m3u8")
-        while self.video.isOpened():
+        """while self.video.isOpened():
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
             if not result:
@@ -78,6 +78,7 @@ class ProducerThread:
             frame_no += 1
         self.video.release()
         return
+        """
         
     def start(self, vid_paths):
         
