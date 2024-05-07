@@ -75,7 +75,7 @@ class ProducerThread:
             time.sleep(10)
 
             self.video = cv2.VideoCapture(output.fileoutput)
-        while self.video.isOpened():
+        while True:
             result, frame = self.video.read()
             print("result:",result,"frame:",frame)
             if not result:
