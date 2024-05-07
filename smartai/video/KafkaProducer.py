@@ -76,14 +76,15 @@ class ProducerThread:
 
             self.video = cv2.VideoCapture(output.fileoutput)
         while True:
-            result, frame = self.video.read()
-            print("result:",result,"frame:",frame)
-            if not result:
-                break
-            frameBytes = serializeImg(frame)
+            #result, frame = self.video.read()
+            #print("result:",result,"frame:",frame)
+            #if not result:
+            #    break
+            #frameBytes = serializeImg(frame)
             self.producer.produce(
                 topic="multi-video-stream", 
-                value=frameBytes, 
+                #value=frameBytes,
+                value="Test", 
                 on_delivery=deliveryReport,
                 timestamp=frame_no,
                 headers={
