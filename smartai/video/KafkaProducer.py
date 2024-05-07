@@ -28,9 +28,10 @@ class ProducerThread:
             size: any = (640, 480)
             bitrate: int = 1000000
             picam2 = Picamera2()
-            video_config = self.picam2.create_video_configuration()
+            video_config = picam2.create_video_configuration()
             picam2.configure(video_config)
-            encoder = H264Encoder(bitrate)
+            print("H01")
+            encoder = H264Encoder(bitrate=bitrate)
             print("H0")
             output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8",audio=True)
             #picam2.start_recording(encoder, output)
