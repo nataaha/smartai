@@ -27,8 +27,10 @@ class ProducerThread:
         if videoSource == 1:
             size: any = (640, 480)
             bitrate: int = 1000000
+            lsize = (320, 240)
             picam2 = Picamera2()
-            video_config = picam2.create_video_configuration()
+            video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
+                                                 lores={"size": lsize, "format": "YUV420"})
             picam2.configure(video_config)
             print("H01")
             encoder = H264Encoder()
