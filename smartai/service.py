@@ -19,8 +19,8 @@ def streamFeed():
     # source = "rtsp://localhost/video.mp4"
     #source = "path/to/list.streams"
     source = "http://192.168.1.72:5000/video"
-    detection = model(source,stream=True)
-    trackers = model.track(source,show=True)
+    detection = model(source,stream=False)
+    trackers = model.track(source,show=False)
     for i in detection:
         print("Det:",i)
     #print("track:",trackers)
