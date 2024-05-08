@@ -91,6 +91,9 @@ def generate_frames_feed():
             with output.condition:
                 output.condition.wait()
                 frame = output.frame
+                model = YOLO('yolov8n.pt')
+                detection = model(frame,stream=True)
+                trackers = model.track(frame,show=True)
                 yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
     except Exception as e:
         logging.warning('Removed streaming client: %s',str(e))
