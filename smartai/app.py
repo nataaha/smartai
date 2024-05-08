@@ -12,10 +12,16 @@ import jwt
 
 from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_middleware
 import yaml
+
+
 with open('/opt/smartai/config.ini', 'r') as file:
     configuration = yaml.safe_load(file)
 
 auth = configuration['auth']
+excluded_routes = [
+    "/stream",
+    "/video.mjpg"
+]
 # Set up Keycloak
 keycloak_config = KeycloakConfiguration(
     url=auth['server'],
@@ -29,6 +35,7 @@ app = FastAPI()
 setup_keycloak_middleware(
     app,
     keycloak_configuration=keycloak_config,
+    exclude_patterns=excluded_routes
 )
 """def create_app():
     app = Flask(__name__)
