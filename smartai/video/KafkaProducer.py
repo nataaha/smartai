@@ -48,6 +48,12 @@ def deliveryReport(err, msg):
                     f"Partition: {msg.partition()} \n" +
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
+class StreamSocketOutput(FileOutput):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.connect(("0.0.0.0", 10001))
+        stream = sock.makefile("wb")
+        FileOutput(stream)
+        
 class StreamingOutput(io.BufferedIOBase):
     def __init__(self):
         self.frame = None
@@ -71,9 +77,11 @@ class ProducerThread:
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = CircularOutput(self.buffer)
-            out2 = StreamingOutput()
+            out1 = StreamingOutput()
+            out2 = StreamSocketOutput(self.buffer)
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
-            encoder.output = [ CircularOutput(out2),output, streamOutput]
+            #encoder.output = [ CircularOutput(out2),output, streamOutput]
+            encoder.output = [ out2,output, streamOutput]
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
@@ -89,9 +97,7 @@ class ProducerThread:
             with out2.condition:
                 out2.condition.wait()
                 frame = out2.frame
-                print("Frame:",frame)
             self.buffer.seek(0)
-            ##print("Readable:",self.buffer)
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
             print("Array:",array)
             frame = cv2.imdecode(array)
