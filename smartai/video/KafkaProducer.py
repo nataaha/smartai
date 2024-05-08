@@ -48,7 +48,7 @@ def deliveryReport(err, msg):
                     f"Partition: {msg.partition()} \n" +
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
-class FrameStreamOutput(CircularOutput):
+class FrameStreamOutput(Output):
     """
     Usage:
         c = Picamera()
