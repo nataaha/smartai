@@ -78,21 +78,17 @@ class ProducerThread:
             picam2.configure(video_config)
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
-            output = FileOutput(self.buffer)
             out2 = StreamingOutput()
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
             #encoder.output = [ CircularOutput(out2),output, streamOutput]
-            encoder.output = CircularOutput(out2)
-            picam2.encoders = encoder
-            picam2.start_encoder()
-            picam2.start()
-            #picam2.start_recording(encoder, CircularOutput(out2))
+            #encoder.output = CircularOutput(out2)
+            #picam2.encoders = encoder
+            #picam2.start_encoder()
+            #picam2.start()
+            picam2.start_recording(encoder, FileOutput(out2))
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
-            print("1:",picam2.streams)
-            for i in picam2.streams:
-                print( type(i))
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
@@ -102,32 +98,26 @@ class ProducerThread:
                 out2.condition.wait()
                 frame = out2.frame
                 self.frameBuffer = frame
-            self.buffer.seek(0)
+            #self.buffer.seek(0)
             #array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
             #print("Array:",array)
             #frame = cv2.imdecode(array)
-            print("X1",type(self.frameBuffer))
-            i = picam2.helpers.make_image(self.frameBuffer)
-            print("JJ:")
-            picam2.helpers.save('ppp')
-            # Load image from BytesIO
-            im = Image.open(io.BytesIO(self.frameBuffer))
-            im.save('test88')
-            #frameBytes = serializeImg(self.frameBuffer)
-            #print("Test",frameBytes)
-            self.producer.produce(
-                topic="multi-video-stream", 
-                #value=frameBytes,
-                value = self.frameBuffer,
-                on_delivery=deliveryReport,
-                timestamp=frame_no,
-                headers={
-                    #"video_name": str.encode(video_name)
-                }
-            )
-            self.producer.poll(0)
-            time.sleep(0.1)
-            frame_no += 1
+                print("X1",type(frame))
+                frameBytes = serializeImg(frame)
+                print("Test",frameBytes)
+                self.producer.produce(
+                    topic="multi-video-stream", 
+                    value=frameBytes,
+                    #value = self.frameBuffer,
+                    on_delivery=deliveryReport,
+                    timestamp=frame_no,
+                    headers={
+                        #"video_name": str.encode(video_name)
+                    }
+                )
+                self.producer.poll(0)
+                time.sleep(0.1)
+                frame_no += 1
         #self.video.release()
         """
             signal.signal(signal.SIGINT, signal_handler)
