@@ -81,7 +81,7 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            #self.buffer.seek(0)
+            self.buffer.seek(0)
             print("Readable:",self.buffer)
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
             print("Array:",array)
