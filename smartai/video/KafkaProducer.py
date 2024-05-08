@@ -9,7 +9,7 @@ import io
 from PIL import Image
 from glob import glob
 import concurrent.futures
-from KafkaConfig import config as producerConfig
+from .KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
 import numpy as np
 from threading import Condition
