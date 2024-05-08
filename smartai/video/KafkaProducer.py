@@ -6,6 +6,7 @@ import socket
 import logging
 import cv2
 import io
+from PIL import Image
 from glob import glob
 import concurrent.futures
 from KafkaConfig import config as producerConfig
@@ -102,11 +103,15 @@ class ProducerThread:
             #print("Array:",array)
             #frame = cv2.imdecode(array)
             print("X1",type(self.frameBuffer))
-            frameBytes = serializeImg(self.frameBuffer)
-            print("Test",frameBytes)
+            # Load image from BytesIO
+            im = Image.open(io.BytesIO(self.frameBuffer))
+            im.save('test88')
+            #frameBytes = serializeImg(self.frameBuffer)
+            #print("Test",frameBytes)
             self.producer.produce(
                 topic="multi-video-stream", 
-                value=frameBytes,
+                #value=frameBytes,
+                value = self.frameBuffer,
                 on_delivery=deliveryReport,
                 timestamp=frame_no,
                 headers={
