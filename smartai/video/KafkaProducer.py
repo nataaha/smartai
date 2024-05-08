@@ -92,7 +92,7 @@ class ProducerThread:
             #picam2.encoders = encoder
             #picam2.start_encoder()
             #picam2.start()
-            picam2.start_recording(encoder, FileOutput(out2))
+            picam2.start_recording(encoder, FileOutput(out1))
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
