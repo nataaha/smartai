@@ -79,13 +79,13 @@ class ProducerThread:
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             out2 = StreamingOutput()
-            #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
+            picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
             #encoder.output = [ CircularOutput(out2),output, streamOutput]
             #encoder.output = CircularOutput(out2)
             #picam2.encoders = encoder
             #picam2.start_encoder()
             #picam2.start()
-            picam2.start_recording(encoder, FileOutput(out2))
+            #picam2.start_recording(encoder, FileOutput(out2))
             #output.fileoutput = "stream.h264"
             #output.start()
             with out2.condition:

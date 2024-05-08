@@ -5,7 +5,7 @@ import time
 from fastapi import Response
 from fastapi.responses import StreamingResponse
 from picamera2 import Picamera2
-from picamera2.encoders import H264Encoder
+from picamera2.encoders import H264Encoder, MJPEGEncoder
 from picamera2.outputs import FfmpegOutput, FileOutput
 from ultralytics import YOLO
 import torch
@@ -85,11 +85,10 @@ def generate_frames_feed():
     picam2.configure(video_config)
     encoder = H264Encoder(repeat=True)
     output = StreamingOutput()
-    picam2.start_recording(encoder, FileOutput(output))
+    picam2.start_recording(MJPEGEncoder(), FileOutput(output))
     with output.condition:
         output.condition.wait()
         frame = output.frame
-        print("Frame:",frame)
         yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
       
 def startStreaming():

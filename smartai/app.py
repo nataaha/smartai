@@ -1,4 +1,5 @@
 # 3rd parth dependencies
+from fastapi.responses import HTMLResponse, StreamingResponse
 from flask import Flask
 from .routes import blueprint
 from .service import streamFeed, VideoFeed
@@ -6,9 +7,6 @@ from typing import Union, Annotated
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2AuthorizationCodeBearer
-
-from jwt import PyJWKClient
-import jwt
 
 from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_middleware
 import yaml
@@ -56,7 +54,20 @@ def get_public():
 def getStream():
     return streamFeed()
 
-@app.get("/video")
+@app.get("/video",response_class=StreamingResponse)
 def streamVideo():
     return VideoFeed()
+
+@app.get("/protected", response_class=HTMLResponse)
+async def getAuthPage():
+    return """
+        <html>
+            <head>
+                <title>Some HTML in here</title>
+            </head>
+            <body>
+                <h1>Look ma! HTML!</h1>
+            </body>
+        </html>
+        """
         
