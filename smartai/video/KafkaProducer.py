@@ -89,7 +89,7 @@ class ProducerThread:
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
-            print("1:",picam2.frames)
+            print("1:",picam2.streams)
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
