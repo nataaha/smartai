@@ -14,13 +14,14 @@ from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_mi
 import yaml
 with open('/opt/smartai/config.ini', 'r') as file:
     configuration = yaml.safe_load(file)
-    
+
+auth = configuration['auth']
 # Set up Keycloak
 keycloak_config = KeycloakConfiguration(
-    url=configuration['server'],
-    realm=configuration['real_name'],
-    client_id=configuration['client_id'],
-    client_secret=configuration['client_secret'],
+    url=auth['server'],
+    realm=auth['real_name'],
+    client_id=auth['client_id'],
+    client_secret=auth['client_secret'],
 )
 app = FastAPI()
 
