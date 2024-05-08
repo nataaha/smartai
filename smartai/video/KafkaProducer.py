@@ -81,12 +81,12 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            #self.buffer.seek(0)
+            self.buffer.seek(1)
             print("Readable:",self.buffer.readable())
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
             print("Array:",array)
             frame = cv2.imdecode(array)
-            print("X1")
+            print("X1",frame)
             frameBytes = serializeImg(frame)
             print("Test")
             self.producer.produce(
