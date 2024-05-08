@@ -106,6 +106,9 @@ class ProducerThread:
             #print("Array:",array)
             #frame = cv2.imdecode(array)
             print("X1",type(self.frameBuffer))
+            i = picam2.helpers.make_image(self.frameBuffer)
+            print("JJ:")
+            picam2.helpers.save('ppp')
             # Load image from BytesIO
             im = Image.open(io.BytesIO(self.frameBuffer))
             im.save('test88')
