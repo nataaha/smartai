@@ -20,7 +20,7 @@ with open('/opt/smartai/config.ini', 'r') as file:
 auth = configuration['auth']
 excluded_routes = [
     "/stream",
-    "/video.mjpg"
+    "/video"
 ]
 # Set up Keycloak
 keycloak_config = KeycloakConfiguration(
@@ -56,7 +56,7 @@ def get_public():
 def getStream():
     return streamFeed()
 
-@app.get("/video.mjpg")
+@app.get("/video")
 def streamVideo():
     return VideoFeed()
         
