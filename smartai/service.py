@@ -101,4 +101,4 @@ def startStreaming():
     picam2.start_recording(encoder, output)  
 
 def VideoFeed():
-		return Response(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')
+    return Response(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')
