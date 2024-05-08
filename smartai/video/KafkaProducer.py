@@ -76,11 +76,11 @@ class ProducerThread:
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = CircularOutput(self.buffer)
-            encoder.output = [output, streamOutput]
+            out1 = FrameStreamOutput()
+            encoder.output = [out1,output, streamOutput]
             picam2.encoders = encoder
-            
-            picam2.start()
             picam2.start_encoder()
+            picam2.start()
             output.fileoutput = "stream.h264"
             output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
