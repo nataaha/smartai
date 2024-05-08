@@ -79,7 +79,6 @@ class ProducerThread:
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = FileOutput(self.buffer)
             out2 = StreamingOutput()
-            out1 = StreamSocketOutput(self.buffer)
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
             encoder.output = [ CircularOutput(out2),output, streamOutput]
             picam2.encoders = encoder
@@ -102,7 +101,7 @@ class ProducerThread:
             #array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
             #print("Array:",array)
             #frame = cv2.imdecode(array)
-            #print("X1",self.frameBuffer)
+            print("X1",self.frameBuffer.tobytes())
             frameBytes = serializeImg(self.frameBuffer)
             print("Test",frameBytes)
             self.producer.produce(
