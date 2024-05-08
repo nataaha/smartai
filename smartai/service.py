@@ -15,11 +15,12 @@ from smartai.video.KafkaProducer import StreamingOutput
 
 def streamFeed():
     model = YOLO('yolov8n.pt')
-    source ="https://www.youtube.com/watch?v=J-LX5ArMP74&t=27s&pp=ygUFZGhpczI%3D"
+    #source ="https://www.youtube.com/watch?v=J-LX5ArMP74&t=27s&pp=ygUFZGhpczI%3D"
     # source = "rtsp://localhost/video.mp4"
     #source = "path/to/list.streams"
+    source = "http://192.168.1.72:5000/video"
     detection = model(source,stream=True)
-    #trackers = model.track(source,show=True)
+    trackers = model.track(source,show=True)
     for i in detection:
         print("Det:",i)
     #print("track:",trackers)
@@ -91,9 +92,6 @@ def generate_frames_feed():
             with output.condition:
                 output.condition.wait()
                 frame = output.frame
-                model = YOLO('yolov8n.pt')
-                detection = model(frame,stream=True)
-                trackers = model.track(frame,show=True)
                 yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
     except Exception as e:
         logging.warning('Removed streaming client: %s',str(e))
