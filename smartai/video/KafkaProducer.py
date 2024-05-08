@@ -69,6 +69,7 @@ class ProducerThread:
         self.producer = Producer(config)
         self.video = None
         self.buffer = io.BytesIO()
+        self.frameBuffer = None
     def publishFrame(self, videoSource=0):
         if videoSource == 1:
             picam2 = Picamera2()
@@ -93,16 +94,16 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            print("X:",self.buffer.getvalue())
             with out2.condition:
                 out2.condition.wait()
                 frame = out2.frame
+                self.frameBuffer = frame
             self.buffer.seek(0)
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
             print("Array:",array)
-            frame = cv2.imdecode(array)
-            print("X1",frame)
-            frameBytes = serializeImg(frame)
+            #frame = cv2.imdecode(array)
+            print("X1",self.frameBuffer)
+            frameBytes = serializeImg(self.frameBuffer)
             print("Test")
             self.producer.produce(
                 topic="multi-video-stream", 
