@@ -1,7 +1,7 @@
 # 3rd parth dependencies
 from flask import Flask
 from .routes import blueprint
-from .service import streamFeed
+from .service import streamFeed, VideoFeed
 from typing import Union, Annotated
 
 from fastapi import FastAPI, Depends, HTTPException
@@ -91,4 +91,8 @@ def get_private():
 @app.get("/stream")
 def getStream():
     return streamFeed()
+
+@app.get("/video.mjpeg")
+def streamVideo():
+    return VideoFeed()
         

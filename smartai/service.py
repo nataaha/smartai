@@ -5,9 +5,11 @@ import time
 from fastapi import Response
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput
+from picamera2.outputs import FfmpegOutput, FileOutput
 from ultralytics import YOLO
 import torch
+
+from smartai.video.KafkaProducer import StreamingOutput
 
 def streamFeed():
     model = YOLO('yolov8n.pt')
@@ -76,6 +78,18 @@ def generate_frames():
     picam2.stop()
     yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
     
+def generate_frames_feed():
+    picam2 = Picamera2()
+    video_config = picam2.create_video_configuration()
+    picam2.configure(video_config)
+    encoder = H264Encoder(repeat=True)
+    output = StreamingOutput()
+    picam2.start_recording(encoder, FileOutput(output))
+    with output.condition:
+        output.condition.wait()
+        frame = output.frame
+    yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+      
 def startStreaming():
     size: any = (640, 480)
     bitrate: int = 1000000
@@ -86,5 +100,5 @@ def startStreaming():
     output = FfmpegOutput("-f hls -hls_time 4 -hls_list_size 5 -hls_flags delete_segments -hls_allow_cache 0 stream.m3u8")
     picam2.start_recording(encoder, output)  
 
-def VideoFeed(Resource):
-		return Response(generate_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+def VideoFeed():
+		return Response(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')

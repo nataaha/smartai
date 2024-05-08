@@ -71,7 +71,7 @@ class ProducerThread:
         self.video = None
         self.buffer = io.BytesIO()
         self.frameBuffer = None
-    def publishFrame(self, videoSource=0):
+    def createFrame(self, videoSource=0):
         if videoSource == 1:
             picam2 = Picamera2()
             video_config = picam2.create_video_configuration()
@@ -88,45 +88,35 @@ class ProducerThread:
             picam2.start_recording(encoder, FileOutput(out2))
             #output.fileoutput = "stream.h264"
             #output.start()
-            #self.video = cv2.VideoCapture(output.fileoutput)
-        while True:
-            #result, frame = self.video.read()
-            #print("result:",result,"frame:",frame)
-            #if not result:
-            #    break
             with out2.condition:
                 out2.condition.wait()
                 frame = out2.frame
                 self.frameBuffer = frame
-            #self.buffer.seek(0)
-            #array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
-            #print("Array:",array)
-            #frame = cv2.imdecode(array)
-                print("X1",type(frame))
-                frameBytes = serializeImg(frame)
-                print("Test",frameBytes)
-                self.producer.produce(
-                    topic="multi-video-stream", 
-                    value=frameBytes,
-                    #value = self.frameBuffer,
-                    on_delivery=deliveryReport,
-                    timestamp=frame_no,
-                    headers={
-                        #"video_name": str.encode(video_name)
-                    }
-                )
-                self.producer.poll(0)
-                time.sleep(0.1)
-                frame_no += 1
-        #self.video.release()
+                #frame_no += 1
         """
             signal.signal(signal.SIGINT, signal_handler)
             signal.signal(signal.SIGTERM, signal_handler)
             signal.pause()
 
         """
-        return
-        
+        return self.frameBuffer
+    
+    def publishFrame(self,source=0):
+        frame = self.createFrame(source)
+        frameBytes = serializeImg(frame)
+        self.producer.produce(
+            topic="multi-video-stream", 
+            value=frameBytes,
+            #value = self.frameBuffer,
+            on_delivery=deliveryReport,
+            #timestamp=frame_no,
+            headers={
+                #"video_name": str.encode(video_name)
+            }
+        )
+        self.producer.poll(0)
+        time.sleep(0.1)
+         
     def start(self, vid_paths):
         
         # runs until the processes in all the threads are finished
