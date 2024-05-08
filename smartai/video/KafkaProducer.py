@@ -94,7 +94,7 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            print("X:",self.buffer)
+            print("X:",self.buffer.getvalue())
             with out2.condition:
                 out2.condition.wait()
                 frame = out2.frame
