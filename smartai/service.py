@@ -1,3 +1,4 @@
+import logging
 from deepface import DeepFace
 import io
 import time
@@ -86,10 +87,14 @@ def generate_frames_feed():
     encoder = H264Encoder(repeat=True)
     output = StreamingOutput()
     picam2.start_recording(MJPEGEncoder(), FileOutput(output))
-    with output.condition:
-        output.condition.wait()
-        frame = output.frame
-        yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    try:
+        while True:
+            with output.condition:
+                output.condition.wait()
+                frame = output.frame
+                yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+    except Exception as e:
+        logging.warning('Removed streaming client: %s',str(e))
       
 def startStreaming():
     size: any = (640, 480)
@@ -102,5 +107,4 @@ def startStreaming():
     picam2.start_recording(encoder, output)  
 
 def VideoFeed():
-    print("Playing video")
     return StreamingResponse(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')

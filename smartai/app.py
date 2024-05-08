@@ -63,10 +63,11 @@ async def getAuthPage():
     return """
         <html>
             <head>
-                <title>Some HTML in here</title>
+                <title>ALKUIP Platform Detection</title>
             </head>
             <body>
-                <h1>Look ma! HTML!</h1>
+                <h1>Streaming Tracker Analysis</h1>
+                <img src="stream.mjpg" width="640" height="480" />
             </body>
         </html>
         """
