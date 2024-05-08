@@ -48,20 +48,6 @@ def deliveryReport(err, msg):
                     f"Partition: {msg.partition()} \n" +
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
-class FrameStreamOutput(Output):
-    """
-    Usage:
-        c = Picamera()
-        e = Encoder()
-        o = DummyOutput()
-        c.start_encoder(
-            encoder=e,
-            output=o,
-            name="lores"
-        )
-    """
-    def outputframe(self, frame, keyframe=True, timestamp=None):
-        print(f"Got frame: {frame}")
 class StreamingOutput(io.BufferedIOBase):
     def __init__(self):
         self.frame = None
@@ -85,14 +71,13 @@ class ProducerThread:
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = CircularOutput(self.buffer)
-            out2 = FrameStreamOutput()
-            out1 = StreamingOutput()
+            out2 = StreamingOutput()
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
             #encoder.output = [out2,output, streamOutput]
             #picam2.encoders = encoder
             #picam2.start_encoder()
             #picam2.start()
-            picam2.start_recording(encoder, FileOutput(out2))
+            picam2.start_recording(encoder, CircularOutput(out2))
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
