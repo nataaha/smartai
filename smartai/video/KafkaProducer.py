@@ -82,7 +82,7 @@ class ProducerThread:
             #if not result:
             #    break
             #self.buffer.seek(0)
-            print("Readable:",bytearray(self.buffer.read()))
+            print("Readable:",self.buffer)
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
             print("Array:",array)
             frame = cv2.imdecode(array)
