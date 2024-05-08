@@ -81,7 +81,7 @@ class ProducerThread:
             out2 = StreamSocketOutput(self.buffer)
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
             #encoder.output = [ CircularOutput(out2),output, streamOutput]
-            encoder.output = [ out2,output, streamOutput]
+            encoder.output = out2
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
