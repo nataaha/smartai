@@ -3,6 +3,7 @@ import io
 import time
 
 from fastapi import Response
+from fastapi.responses import StreamingResponse
 from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
 from picamera2.outputs import FfmpegOutput, FileOutput
@@ -103,4 +104,4 @@ def startStreaming():
 
 def VideoFeed():
     print("Playing video")
-    return Response(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')
+    return StreamingResponse(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')
