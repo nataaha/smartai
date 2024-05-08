@@ -90,6 +90,8 @@ class ProducerThread:
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
             print("1:",picam2.streams)
+            for i in picam2.streams:
+                print( type(i))
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
