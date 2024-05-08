@@ -16,6 +16,7 @@ from picamera2 import Picamera2
 from picamera2.encoders import H264Encoder
 from picamera2.outputs import FfmpegOutput, CircularOutput, Output
 #from dataclasses import dataclass
+import signal
 
 
 # logging.warning('This will get logged to a file')
@@ -28,6 +29,12 @@ def serializeImg(img):
     _, imgBufferArray = cv2.imencode(".jpg", img)
     imgBytes = imgBufferArray.tobytes()
     return imgBytes
+
+def signal_handler(sig, frame, cam):
+    print('Received CTRL+C, exiting...')
+    cam.stop_encoder()
+    cam.stop()
+    sys.exit(0)
 
     
 def deliveryReport(err, msg):
@@ -71,8 +78,9 @@ class ProducerThread:
             output = CircularOutput(self.buffer)
             encoder.output = [output, streamOutput]
             picam2.encoders = encoder
-            picam2.start_encoder()
+            
             picam2.start()
+            picam2.start_encoder()
             output.fileoutput = "stream.h264"
             output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
@@ -102,6 +110,12 @@ class ProducerThread:
             time.sleep(0.1)
             frame_no += 1
         #self.video.release()
+        """
+            signal.signal(signal.SIGINT, signal_handler)
+            signal.signal(signal.SIGTERM, signal_handler)
+            signal.pause()
+
+        """
         return
         
     def start(self, vid_paths):
