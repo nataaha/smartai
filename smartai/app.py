@@ -32,11 +32,11 @@ keycloak_config = KeycloakConfiguration(
 app = FastAPI()
 
 # Add middleware with basic config
-setup_keycloak_middleware(
+"""setup_keycloak_middleware(
     app,
     keycloak_configuration=keycloak_config,
     exclude_patterns=excluded_routes
-)
+)"""
 """def create_app():
     app = Flask(__name__)
     app.register_blueprint(blueprint)
