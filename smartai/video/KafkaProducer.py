@@ -76,12 +76,11 @@ class ProducerThread:
             picam2.configure(video_config)
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
-            output = CircularOutput(self.buffer)
-            out1 = StreamingOutput()
-            out2 = StreamSocketOutput(self.buffer)
+            output = FileOutput(self.buffer)
+            out2 = StreamingOutput()
+            out1 = StreamSocketOutput(self.buffer)
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
-            #encoder.output = [ CircularOutput(out2),output, streamOutput]
-            encoder.output = out2
+            encoder.output = [ CircularOutput(out2),output, streamOutput]
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
