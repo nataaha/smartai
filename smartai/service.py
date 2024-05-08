@@ -88,7 +88,8 @@ def generate_frames_feed():
     with output.condition:
         output.condition.wait()
         frame = output.frame
-    yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
+        print("Frame:",frame)
+        yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
       
 def startStreaming():
     size: any = (640, 480)
@@ -101,4 +102,5 @@ def startStreaming():
     picam2.start_recording(encoder, output)  
 
 def VideoFeed():
+    print("Playing video")
     return Response(generate_frames_feed(), media_type='multipart/x-mixed-replace; boundary=frame')
