@@ -73,8 +73,8 @@ class ProducerThread:
             output.fileoutput = "stream.h264"
             output.start()
             time.sleep(10)
-            print("frame:",output.frame)
-            self.video = cv2.VideoCapture(output.fileoutput)
+            print("frame:",output.getvalue())
+            #self.video = cv2.VideoCapture(output.fileoutput)
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
@@ -95,7 +95,7 @@ class ProducerThread:
             self.producer.poll(0)
             time.sleep(0.1)
             frame_no += 1
-        self.video.release()
+        #self.video.release()
         return
         
     def start(self, vid_paths):
