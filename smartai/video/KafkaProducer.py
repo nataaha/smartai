@@ -73,6 +73,7 @@ class ProducerThread:
             picam2.encoders = encoder
             picam2.start_encoder()
             picam2.start()
+            print("X")
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
@@ -81,9 +82,13 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
+            print("X0")
             self.buffer.seek(0)
+            print("X01")
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
+            print("X02")
             frame = cv2.imdecode(array, cv2.IMREAD_COLOR)
+            print("X1")
             frameBytes = serializeImg(frame)
             print("Test")
             self.producer.produce(
