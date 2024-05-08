@@ -5,6 +5,7 @@ import json
 import socket
 import logging
 import cv2
+import io
 from glob import glob
 import concurrent.futures
 from KafkaConfig import config as producerConfig
@@ -12,8 +13,8 @@ from confluent_kafka import Producer
 import numpy as np
 
 from picamera2 import Picamera2
-from picamera2.encoders import H264Encoder,MJPEGEncoder
-from picamera2.outputs import FfmpegOutput, CircularOutput
+from picamera2.encoders import H264Encoder
+from picamera2.outputs import FfmpegOutput, CircularOutput, Output
 #from dataclasses import dataclass
 
 
@@ -52,12 +53,27 @@ def deliveryReport(err, msg):
                     f"Partition: {msg.partition()} \n" +
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
-                        
+class FrameStreamOutput(CircularOutput):
+    """
+    Usage:
+        c = Picamera()
+        e = Encoder()
+        o = DummyOutput()
+        c.start_encoder(
+            encoder=e,
+            output=o,
+            name="lores"
+        )
+    """
+    def outputframe(self, frame, keyframe=True, timestamp=None):
+        print(f"Got frame: {frame}")
+                                
 #@dataclass
 class ProducerThread:
     def __init__(self, config):
         self.producer = Producer(config)
         self.video = None
+        self.buffer = io.BytesIO()
     def publishFrame(self, videoSource=0):
         if videoSource == 1:
             picam2 = Picamera2()
@@ -65,7 +81,7 @@ class ProducerThread:
             picam2.configure(video_config)
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
-            output = CircularOutput()
+            output = CircularOutput(self.buffer)
             encoder.output = [output, streamOutput]
             picam2.encoders = encoder
             picam2.start_encoder()
@@ -80,12 +96,13 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            #frameBytes = serializeImg(frame)
+            frame = self.buffer.read()
+            frameBytes = serializeImg(frame)
             print("Test")
             self.producer.produce(
                 topic="multi-video-stream", 
-                #value=frameBytes,
-                value="Test", 
+                value=frameBytes,
+                #value="Test", 
                 on_delivery=deliveryReport,
                 timestamp=frame_no,
                 headers={
