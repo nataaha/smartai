@@ -88,10 +88,11 @@ class ProducerThread:
             out1 = FrameStreamOutput()
             out2 = StreamingOutput()
             #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
-            encoder.output = [out2,output, streamOutput]
-            picam2.encoders = encoder
-            picam2.start_encoder()
-            picam2.start()
+            #encoder.output = [out2,output, streamOutput]
+            #picam2.encoders = encoder
+            #picam2.start_encoder()
+            #picam2.start()
+            picam2.start_recording(encoder, FileOutput(out2))
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
