@@ -99,12 +99,12 @@ class ProducerThread:
                 frame = out2.frame
                 self.frameBuffer = frame
             self.buffer.seek(0)
-            array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
-            print("Array:",array)
+            #array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
+            #print("Array:",array)
             #frame = cv2.imdecode(array)
-            print("X1",self.frameBuffer)
+            #print("X1",self.frameBuffer)
             frameBytes = serializeImg(self.frameBuffer)
-            print("Test")
+            print("Test",frameBytes)
             self.producer.produce(
                 topic="multi-video-stream", 
                 value=frameBytes,
