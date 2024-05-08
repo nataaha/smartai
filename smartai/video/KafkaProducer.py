@@ -86,12 +86,12 @@ class ProducerThread:
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = CircularOutput(self.buffer)
             out1 = FrameStreamOutput()
-            output = StreamingOutput()
-            picam2.start_recording(MJPEGEncoder(), FileOutput(output))
-            #encoder.output = [out1,output, streamOutput]
-            #picam2.encoders = encoder
-            #picam2.start_encoder()
-            #picam2.start()
+            out2 = StreamingOutput()
+            #picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
+            encoder.output = [out2,output, streamOutput]
+            picam2.encoders = encoder
+            picam2.start_encoder()
+            picam2.start()
             #output.fileoutput = "stream.h264"
             #output.start()
             #self.video = cv2.VideoCapture(output.fileoutput)
@@ -100,9 +100,9 @@ class ProducerThread:
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            with output.condition:
-                output.condition.wait()
-                frame = output.frame
+            with out2.condition:
+                out2.condition.wait()
+                frame = out2.frame
                 print("Frame:",frame)
             self.buffer.seek(0)
             ##print("Readable:",self.buffer)
