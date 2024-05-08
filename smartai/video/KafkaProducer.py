@@ -101,7 +101,7 @@ class ProducerThread:
             #array = np.asarray(bytearray(self.frameBuffer), dtype=np.uint8)
             #print("Array:",array)
             #frame = cv2.imdecode(array)
-            print("X1",self.frameBuffer.nbytes())
+            print("X1",type(self.frameBuffer))
             frameBytes = serializeImg(self.frameBuffer)
             print("Test",frameBytes)
             self.producer.produce(
