@@ -84,7 +84,6 @@ def generate_frames_feed():
     picam2 = Picamera2()
     video_config = picam2.create_video_configuration()
     picam2.configure(video_config)
-    encoder = H264Encoder(repeat=True)
     output = StreamingOutput()
     picam2.start_recording(MJPEGEncoder(), FileOutput(output))
     try:

@@ -92,6 +92,7 @@ class ProducerThread:
                 out2.condition.wait()
                 frame = out2.frame
                 self.frameBuffer = frame
+                print("type:",type(frame))
                 #frame_no += 1
         """
             signal.signal(signal.SIGINT, signal_handler)
