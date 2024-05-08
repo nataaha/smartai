@@ -29,19 +29,6 @@ def serializeImg(img):
     imgBytes = imgBufferArray.tobytes()
     return imgBytes
 
-def captureVideo():
-    lsize = (320, 240)
-    picam2 = Picamera2()
-    video_config = picam2.create_video_configuration(main={"size": (1280, 720), "format": "RGB888"},
-                                                    lores={"size": lsize, "format": "YUV420"})
-    picam2.configure(video_config)
-    picam2.start_preview()
-    encoder = H264Encoder(1000000, repeat=True)
-    circ = CircularOutput()
-    encoder.output = [circ]
-    picam2.encoders = encoder
-    picam2.start()
-    picam2.start_encoder()
     
 def deliveryReport(err, msg):
     if err:
@@ -88,21 +75,20 @@ class ProducerThread:
             picam2.start()
             #output.fileoutput = "stream.h264"
             #output.start()
-            time.sleep(10)
-            print("frame:",self.buffer.getvalue())
             #self.video = cv2.VideoCapture(output.fileoutput)
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
-            frame = self.buffer.read()
+            self.buffer.seek(0)
+            array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
+            frame = cv2.imdecode(array, cv2.IMREAD_COLOR)
             frameBytes = serializeImg(frame)
             print("Test")
             self.producer.produce(
                 topic="multi-video-stream", 
                 value=frameBytes,
-                #value="Test", 
                 on_delivery=deliveryReport,
                 timestamp=frame_no,
                 headers={
