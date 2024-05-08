@@ -11,10 +11,11 @@ import concurrent.futures
 from KafkaConfig import config as producerConfig
 from confluent_kafka import Producer
 import numpy as np
+from threading import Condition
 
 from picamera2 import Picamera2
-from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput, CircularOutput, Output
+from picamera2.encoders import H264Encoder,MJPEGEncoder
+from picamera2.outputs import FfmpegOutput, CircularOutput, Output, FileOutput
 #from dataclasses import dataclass
 import signal
 
@@ -61,7 +62,15 @@ class FrameStreamOutput(CircularOutput):
     """
     def outputframe(self, frame, keyframe=True, timestamp=None):
         print(f"Got frame: {frame}")
-                                
+class StreamingOutput(io.BufferedIOBase):
+    def __init__(self):
+        self.frame = None
+        self.condition = Condition()
+
+    def write(self, buf):
+        with self.condition:
+            self.frame = buf
+            self.condition.notify_all()                                
 #@dataclass
 class ProducerThread:
     def __init__(self, config):
@@ -77,18 +86,24 @@ class ProducerThread:
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             output = CircularOutput(self.buffer)
             out1 = FrameStreamOutput()
-            encoder.output = [out1,output, streamOutput]
-            picam2.encoders = encoder
-            picam2.start_encoder()
-            picam2.start()
-            output.fileoutput = "stream.h264"
-            output.start()
-            self.video = cv2.VideoCapture(output.fileoutput)
+            output = StreamingOutput()
+            picam2.start_recording(MJPEGEncoder(), FileOutput(output))
+            #encoder.output = [out1,output, streamOutput]
+            #picam2.encoders = encoder
+            #picam2.start_encoder()
+            #picam2.start()
+            #output.fileoutput = "stream.h264"
+            #output.start()
+            #self.video = cv2.VideoCapture(output.fileoutput)
         while True:
             #result, frame = self.video.read()
             #print("result:",result,"frame:",frame)
             #if not result:
             #    break
+            with output.condition:
+                output.condition.wait()
+                frame = output.frame
+                print("Frame:",frame)
             self.buffer.seek(0)
             print("Readable:",self.buffer)
             array = np.asarray(bytearray(self.buffer.read()), dtype=np.uint8)
