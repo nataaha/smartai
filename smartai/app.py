@@ -1,21 +1,51 @@
-# 3rd parth dependencies
-from fastapi.responses import HTMLResponse, StreamingResponse
-from flask import Flask
-from .routes import blueprint
-from .service import streamFeed, VideoFeed
-from typing import Union, Annotated
+from contextlib import asynccontextmanager
+import os
+from typing import Any, AsyncGenerator, Generator, LiteralString
 
-from fastapi import FastAPI, Depends, HTTPException
-from fastapi.security import OAuth2AuthorizationCodeBearer
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+import httpx
 
+from smartai.api.searchVector import SearchVector
+from smartai.api.detect import detect_feed
+from smartai.auth.userModel import User
+from smartai.auth.utils import get_current_user, get_user_from_session
+from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
+from smartai.database.redis import RedisConnection
+from smartai.server.schemas.router import router as SchemasRouter
+from smartai.server.uischemas.router import router as UiSchemasRouter
+from smartai.server.metadata.router import router as MetadataRouter
+from smartai.server.alkuistore.router import router as AlkuistoreRouter
+from smartai.server.integration.router import router as IntegrationRouter
+from smartai.server.uploads.router import router as UploadsRouter
+from smartai.auth.router import router as UsersRouter
+
+from smartai.video.KafkaProducer import streamVideoConsumer
+from smartai.video.KafkaConfig import consumerConfig
+from smartai.auth.config import Config
+from smartai.utils.query import AuthApiRequest
+from smartai.utils.config import init_config
+
+#from .service import streamFeed
+
+from fastapi import FastAPI, Depends, Form, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_middleware
+
+from starlette.middleware.sessions import SessionMiddleware
+
+from casdoor import AsyncCasdoorSDK
+
+from weasyprint import HTML
 import yaml
 
 
 with open('/opt/smartai/config.ini', 'r') as file:
     configuration = yaml.safe_load(file)
 
-auth = configuration['auth']
+# Authentication Settings
+auth = configuration.get('auth')
+auth_type="KEYCLOAK"
+
 excluded_routes = [
     "/stream",
     "/video"
@@ -27,7 +57,68 @@ keycloak_config = KeycloakConfiguration(
     client_id=auth['client_id'],
     client_secret=auth['client_secret'],
 )
-app = FastAPI()
+const_model ={}
+origins = configuration.get('origins',[])
+      
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        app.db_conn = await init_mongodb(app=app)
+        app.vectordb = await init_vector_db()
+        const_model['vectordb'] = app.vectordb
+        sdk_config = Config()
+        redis_conn = RedisConnection()
+        auth_config = await sdk_config.get_auth_config()
+        app.CASDOOR_SDK = auth_config.get('sdk')
+        app.oauth2_scheme = auth_config.get('oauth2_scheme')
+        app.REDIRECT_URI = auth_config.get('redirect_uri')
+        app.SECRET_TYPE = auth_config.get('secret_type')
+        const_model['secret_key'] = auth_config.get('secret_key')
+        app.http_client = httpx.AsyncClient()
+        app.redis_client = await redis_conn.get_conn()
+        yield
+    finally:
+        # Disconnent
+        if(app.get('db_conn')):
+            try:
+                app.db_conn.get('db').close()
+            finally:
+                print("The database was not connected.")
+        if app.vectordb.get('client'):
+            try:
+                app.vectordb.get('client').disconnect() 
+            finally:
+                print("The Vector database was not connected.") 
+        await app.http_client.aclose() 
+    
+app = FastAPI(lifespan=lifespan)
+# app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.urandom(24),
+    session_cookie="fastapi-session",
+    max_age = 86400
+)
+
+app.include_router(UsersRouter)
+app.include_router(SchemasRouter)
+app.include_router(UiSchemasRouter)
+app.include_router(MetadataRouter)
+app.include_router(AlkuistoreRouter)
+app.include_router(IntegrationRouter)
+app.include_router(UploadsRouter)
+#app.router.redirect_slashes = False
+
 
 # Add middleware with basic config
 """setup_keycloak_middleware(
@@ -35,10 +126,6 @@ app = FastAPI()
     keycloak_configuration=keycloak_config,
     exclude_patterns=excluded_routes
 )"""
-"""def create_app():
-    app = Flask(__name__)
-    app.register_blueprint(blueprint)
-    return app"""
 
 @app.get("/")
 async def index():
@@ -50,16 +137,102 @@ async def index():
 def get_public():
     return {"message": "Public Endpoint"}
 
-@app.get("/stream")
-def getStream():
-    return streamFeed()
+@app.get("/dashboard")
+async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
+    return {"message": "Welcome!", "user": currentUser}
+
+@app.post("/generate-pdf")
+async def generate_pdf(html_content: str = Form(...)):
+    try:
+        pdf = HTML(string=html_content).write_pdf()
+        return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
+    
+@app.get("/login")
+async def login()  -> RedirectResponse:
+    sdk = app.CASDOOR_SDK
+    login_url = await sdk.get_auth_link(redirect_uri=app.REDIRECT_URI)
+    return RedirectResponse(url=login_url)
+
+@app.post("/callback", response_class=JSONResponse)
+async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse:
+    code_req: str =  params.code
+    state_req: str = params.state
+    
+    sdk = request.app.CASDOOR_SDK
+    token = await sdk.get_oauth_token(code_req)
+    access_token = token.get("access_token")
+    user = sdk.parse_jwt_token(access_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid token")
+    request.session["casdoorUser"] = user
+    """
+    user_info = await casdoor_sdk.get_user_info(token["access_token"])
+
+    session_id = user_info["id"]
+    await redis.set(session_id, token["access_token"])
+
+    response = JSONResponse(content={"message": "Login successful"})
+    response.set_cookie(key="session_id", value=session_id)
+    return response
+    
+    try:
+    # Check user in local database
+        in_user = User.objects.get(username=user.get('name'))
+    except:
+    # Save user to local database
+        in_user = User.objects.create_user(user.get('name'), user.get('email'), user.get('password'))
+        in_user.save()"""
+    response = JSONResponse(content={ "status":"ok", "token": token })
+    response.set_cookie(key="fastapi-session", value=token.get("access_token"))
+    return response
+
+@app.post("/signout", response_class=JSONResponse)
+async def post_sign_out(request: Request) -> dict[str, str]:
+    #print("Set cookie:",request.cookies.get("fastapi-session"))
+    """
+    session_id = request.cookies.get("session_id")
+    if session_id:
+        await redis.delete(session_id)
+    response = JSONResponse(content={"message": "Logged out successfully"})
+    response.delete_cookie(key="session_id")
+    return response
+    """
+    if request.session.get("casdoorUser") is not None:
+        del request.session["casdoorUser"]
+    return await to_login(request=request)
+
+@app.get("/toLogin", response_class=JSONResponse)
+async def to_login(request: Request):
+    sdk: AsyncCasdoorSDK = request.app.CASDOOR_SDK
+    redirect_url = await sdk.get_auth_link(redirect_uri=request.app.REDIRECT_URI)
+    return { 
+        'login_url': redirect_url
+    }
+    #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
+    
+@app.get("/account", response_class=JSONResponse)
+async def get_account(request: Request, user: User =Depends(get_current_user)):
+    sdk = request.app.CASDOOR_SDK
+    return {"status": "ok", "data": await sdk.get_user(user.name)}
+
+@app.get("/stream",response_class=StreamingResponse)
+async def get_stream(req: Request)-> StreamingResponse:
+    collection: None | Any =  await create_vector_db(vector_client=req.app.vectordb)
+    return StreamingResponse(detect_feed(client=collection), media_type='multipart/x-mixed-replace; boundary=frame')
 
 @app.get("/video",response_class=StreamingResponse)
-def streamVideo():
-    return VideoFeed()
+async def stream_video() -> StreamingResponse:
+    async def videoFeed() -> AsyncGenerator[Any, Any, None]:
+        stream_consumer = streamVideoConsumer(consumerConfig)
+        for message in stream_consumer.consumeStream():
+            yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + message + b'\r\n')
+            
+    return StreamingResponse(videoFeed(), media_type='multipart/x-mixed-replace; boundary=frame')
 
 @app.get("/protected", response_class=HTMLResponse)
-async def getAuthPage():
+async def get_auth_page() -> HTMLResponse:
     return """
         <html>
             <head>
@@ -71,4 +244,7 @@ async def getAuthPage():
             </body>
         </html>
         """
-        
+@app.get("/search")
+async def search_results(req:Request, q: str | None =None) -> Any:
+    #return search.search(query=q)
+    return req.app.vectordb.client.search_db_index(q=q)

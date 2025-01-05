@@ -1,14 +1,14 @@
-from picamera2.encoders import H264Encoder
-from picamera2.outputs import FfmpegOutput
-from picamera2 import Picamera2
-from dataclasses import dataclass
+from docarray import BaseDoc
 
-@dataclass
-class StreamVideo:
+class StreamVideo(BaseDoc):
     size: any = (640, 480)
     bitrate: int = 1000000
     
     def getStream(self):
+        from picamera2.encoders import H264Encoder
+        from picamera2.outputs import FfmpegOutput
+        from picamera2 import Picamera2
+        
         picam2 = Picamera2()
         video_config = picam2.video_configuration({"size": self.size })
         picam2.configure(video_config)

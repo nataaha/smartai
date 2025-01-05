@@ -16,3 +16,16 @@ share/*
 dist/
 *.pt
 *.ini
+ideas.txt
+*.ts
+*.m3u8
+*.mp4
+*.torchscript
+*.env
+.env
+yolo*/
+etc/
+~/
+data.yaml
+coco.yaml
+runs/

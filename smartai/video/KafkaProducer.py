@@ -1,29 +1,26 @@
+from dataclasses import dataclass
 import time
 import sys
-import os
-import json
 import socket
 import logging
 import cv2
 import io
-from PIL import Image
 from glob import glob
 import concurrent.futures
-from .KafkaConfig import config as producerConfig
-from confluent_kafka import Producer
-import numpy as np
+from .KafkaConfig import config as producerConfig, KafkaProducerConfig, KafkaConsumerConfig
+from confluent_kafka import Producer, Consumer, KafkaException, KafkaError
 from threading import Condition
+from pydantic import BaseModel
 
-from picamera2 import Picamera2
-from picamera2.encoders import H264Encoder,MJPEGEncoder
-from picamera2.outputs import FfmpegOutput, CircularOutput, Output, FileOutput
+#from picamera2 import Picamera2
+#from picamera2.encoders import H264Encoder,MJPEGEncoder
+#from picamera2.outputs import FfmpegOutput, CircularOutput, Output, FileOutput
 #from dataclasses import dataclass
-import signal
 
 
 # logging.warning('This will get logged to a file')
 logging.basicConfig(level=logging.INFO, format='%(name)s - %(levelname)s - %(message)s')
-
+    
 def getIpAddress():
     return socket.gethostbyname(socket.gethostname())
 
@@ -49,11 +46,11 @@ def deliveryReport(err, msg):
                     f"Partition: {msg.partition()} \n" +
                     f"Offset: {msg.offset()} \n" +
                     f"Timestamp: {msg.timestamp()} \n")
-class StreamSocketOutput(FileOutput):
+"""class StreamSocketOutput(FileOutput):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.connect(("0.0.0.0", 10001))
         stream = sock.makefile("wb")
-        FileOutput(stream)
+        FileOutput(stream)"""
         
 class StreamingOutput(io.BufferedIOBase):
     def __init__(self):
@@ -63,9 +60,51 @@ class StreamingOutput(io.BufferedIOBase):
     def write(self, buf):
         with self.condition:
             self.frame = buf
-            self.condition.notify_all()                                
+            self.condition.notify_all()
+            
+class streamVideoProducer(Producer):
+    config: KafkaProducerConfig
+    def __post_init__(self):        
+        producerConfig = {k: v for k, v in self.config.items() if v is not None}
+        super().__init__(producerConfig)
+        
+    def produceStream(self,frameBytes=None,topic="multi-video-stream"):
+        self.produce(
+            topic=topic, 
+            value=frameBytes,
+            on_delivery=deliveryReport,
+        )
+        self.poll(0)
+        self.flush()
+class streamVideoConsumer(Consumer):
+    config: KafkaConsumerConfig
+    def __post_init__(self):    
+        consumerConfig =  {k: v for k, v in self.config.items() if v is not None}
+        super().__init__(consumerConfig)
+        
+    def consumeStream(self,topic="multi-video-stream"):
+        self.subscribe([topic])
+        try:
+            while True:
+                msg = self.poll(timeout=1.0)
+                if msg is None:
+                    print("Waiting...")
+                elif msg.error():
+                    if msg.error().code() == KafkaError._PARTITION_EOF:
+                        continue
+                    else:
+                        raise KafkaException(msg.error())
+                else:
+                    pass
+                yield msg.value()
+                #self.commit()
+        except:
+            pass
+        finally:
+            self.close()
+                                        
 #@dataclass
-class ProducerThread:
+class ProducerThread(Producer):
     def __init__(self, config):
         self.producer = Producer(config)
         self.video = None
@@ -73,13 +112,17 @@ class ProducerThread:
         self.frameBuffer = None
     def createFrame(self, videoSource=0):
         if videoSource == 1:
-            picam2 = Picamera2()
+            from picamera2 import Picamera2
+            from picamera2.encoders import H264Encoder,MJPEGEncoder
+            from picamera2.outputs import FfmpegOutput, CircularOutput, Output, FileOutput
+            """picam2 = Picamera2()
             video_config = picam2.create_video_configuration()
             picam2.configure(video_config)
             encoder = H264Encoder(repeat=True)
             streamOutput = FfmpegOutput("-f mpegts udp://"+ getIpAddress() +":10500")
             out2 = StreamingOutput()
-            picam2.start_recording(MJPEGEncoder(), FileOutput(out2))
+            picam2.start_recording(MJPEGEncoder(), FileOutput(out2))"""
+            out2=None
             #encoder.output = [ CircularOutput(out2),output, streamOutput]
             #encoder.output = CircularOutput(out2)
             #picam2.encoders = encoder

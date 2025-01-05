@@ -1,0 +1,14 @@
+services:
+  redis:
+    image: redis/redis-stack:latest
+    restart: always
+    environment:
+      # ALLOW_EMPTY_PASSWORD is recommended only for development.
+      #- ALLOW_EMPTY_PASSWORD=yes
+      #- REDIS_DISABLE_COMMANDS=FLUSHDB,FLUSHALL
+      - REDIS_ARGS="--save 60 1000 --appendonly yes --requirepass redis-stack"
+    ports:
+      - '6379:6379'
+      - '8001:8001'
+    volumes: 
+      - ./data:/data

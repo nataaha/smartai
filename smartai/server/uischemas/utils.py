@@ -1,0 +1,261 @@
+
+from enum import Enum
+from typing import Any, Callable, Dict, ForwardRef, List, Optional, Union
+from beanie import PydanticObjectId as ObjectId
+from odmantic import ObjectId
+from pydantic import BaseModel, Field
+
+
+class UserGroupAccess(BaseModel):
+    code: Optional[str] = None
+    name: Optional[str] = None
+    id: str
+
+    """
+    * Represents a condition to be evaluated.
+    """
+class Condition(BaseModel):
+    """
+     * The type of condition.
+    """
+    type: Optional[str] = None
+    
+    class Config:
+        frozen = False
+        
+    """
+        The different rule effects.
+    """
+class RuleEffect(Enum):
+    """
+     * Effect that hides the associated element.
+    """
+    HIDE = 'HIDE'
+    """
+     * Effect that shows the associated element.
+    """
+    SHOW = 'SHOW'
+    """
+     * Effect that enables the associated element.
+    """
+    ENABLE = 'ENABLE'
+    """
+     * Effect that disables the associated element.
+    """
+    DISABLE = 'DISABLE'
+
+
+"""
+A rule that may be attached to any UI schema element.
+"""
+class Rule(BaseModel):
+    """
+     * The effect of the rule
+    """
+    effect: RuleEffect
+  
+    """
+     * The condition of the rule that must evaluate to true in order
+     * to trigger the effect.
+    """
+    condition: Condition
+  
+
+"""
+ * Common base interface for any UI schema element.
+"""
+class UISchemaElement(BaseModel):
+    """
+     * The type of this UI schema element.
+    """
+    type: str = Field(default='VerticalLayout')
+  
+    """
+     * An optional rule.
+    """
+    rule: Optional[Rule] =None
+  
+    """
+     * Any additional options.
+    """
+    options: Optional[Dict[str,Any]] = Field(default_factory=dict)
+    
+    class Config:
+        arbitrary_types_allowed = True
+
+UISchemaPageElement = ForwardRef('UISchemaPageElement')  
+"""
+    Page UI Schema
+"""
+class UISchemaPageElement(BaseModel):
+    id: Optional[Union[ObjectId,str, int]] = Field(None)
+    """
+     * The type of this UI schema Page element.
+    """
+    type: str = None
+    title: Optional[str] = None
+    label: Optional[str] = None
+    action: Optional[str] = None
+    appName: str = None
+    appId: str = None 
+    description: Optional[str] = None
+    version: Optional[str] = None
+    href: Optional[str] = None
+    icon: Optional[str] = None
+    isMenu: Optional[bool] = False
+    enabled: Optional[bool] = False
+    access: Optional[Dict[str,Any]] = Field(default_factory=dict)
+    path: Optional[str] = None
+    """
+     * Any additional options.
+    """
+    options: Optional[Dict[str,Any]] = Field(default_factory=dict)
+    uischema: UISchemaElement =  Field(default_factory=dict)
+    schema: Optional[str] = Field(default="add")
+    subMenu: Optional[List[UISchemaPageElement]] = []
+    class Config:
+        arbitrary_types_allowed = True
+
+UISchemaPageElement.model_rebuild(_parent_namespace_depth=30)
+
+Layout = ForwardRef('Layout')
+"""
+* Represents a layout element which can order its children
+* in a specific way.
+"""
+class Layout(UISchemaElement):
+    """
+     * The child elements of this layout.
+    """
+    elements: List[Union[UISchemaElement, Layout]] = Field(default_factory=list)
+    
+    class Config:
+        arbitrary_types_allowed = True
+    
+Layout.model_rebuild(_parent_namespace_depth=30)    
+
+IterateCallback = Callable[[Union[UISchemaElement, Layout]], Union[UISchemaElement, Layout]]
+
+def is_layout(uischema: Union[UISchemaElement, Layout]) -> bool:
+    return True if 'elements' in uischema else False
+
+def set_readonly_property_value(value: bool) -> IterateCallback:
+    def callback(child: Union[UISchemaElement, Layout]) -> Union[UISchemaElement, Layout]:
+        if 'options' not in child.model_fields_set:
+            child['options'] = {}
+        child['options']['readonly'] = value
+        return child
+    return callback
+    
+def iterate_schema(uischema: Union[UISchemaElement, Layout], to_apply: IterateCallback) -> Union[UISchemaElement, Layout]:
+    if not uischema:
+        return uischema
+    
+    if is_layout(uischema):
+        for child in uischema.get('elements'):
+            iterate_schema(child, to_apply)
+        return uischema
+    
+    return to_apply(uischema)
+
+def set_readonly(uischema: Union[UISchemaElement, Layout]) -> None:
+    iterate_schema(uischema, set_readonly_property_value(True))
+
+def unset_readonly(uischema: Union[UISchemaElement, Layout]) -> None:
+    iterate_schema(uischema, set_readonly_property_value(False))
+
+def has_access_rule(uischema: Union[UISchemaElement, Layout], type: str = 'canView') -> bool:
+    if uischema.get('options') and uischema.get('options').get('access') and type != 'source':
+        return type in uischema.get('options')['access']
+    return False
+
+def evaluate_access(uischema: Union[UISchemaElement, Layout], user_groups: List[Any], type: str = 'canView') -> bool:
+    """Evaluate if the user has access to the UISchemaElement based on their groups and the specified type."""
+    if has_access_rule(uischema, type) and isinstance(uischema.get('options').get('access', {}).get(type, []), list):
+        return any(acc['code'] in user_groups for acc in uischema.get('options')['access'][type])
+    return False
+
+def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[dict]] = None) -> bool:
+    if not user_groups:
+        user_groups = []
+    check_permission = [acc.get('code') in [ug.get('code') for ug in user_groups] for acc in uischema_access]
+    return any(check_permission )
+
+def set_property_value(value: bool, property: str = 'readonly') -> IterateCallback:
+    def callback(child: Union[UISchemaElement, Layout]) -> Union[UISchemaElement, Layout]:
+        if child and child.get('options'):
+            child['options'] = {
+                **(child.get('options') or {}),
+                property: value
+            }
+        return child
+    return callback
+
+def apply_access(uischema: Union[UISchemaElement, Layout], user_groups: Optional[List[UserGroupAccess]]) -> Union[UISchemaElement, Layout]:
+    if uischema and uischema.get('options') and uischema.get('options').get('access'):
+        options = {}
+        for access_rule, value in uischema.get('options').get('access').items():
+            if not isinstance(value, bool) and access_rule != 'source':
+                granted = evaluate_access_group(value, user_groups)
+                options[access_rule] = granted
+        
+        uischema['options'] = {
+            **uischema.get('options'),
+            **options
+        }
+    
+    return uischema
+"""
+ * Add to UI schemas access to options
+ * @param userGroups 
+ * @returns 
+"""
+def set_access_property_value(uischema: UISchemaElement, user_groups: Optional[List[UserGroupAccess]]) -> UISchemaElement:
+    if not uischema:
+        return uischema
+    
+    if is_layout(uischema):
+        uischema['elements'] = [set_access_property_value(child, user_groups) for child in uischema['elements']]
+        uischema = apply_access(uischema, user_groups)
+    else:
+        uischema = apply_access(uischema, user_groups)
+    
+    return uischema
+
+
+"""
+ * Set access for UIschema by User Groups
+ * @param uischema 
+ * @param userGroups
+ * @returns 
+"""
+def set_access(uischema: UISchemaElement = UISchemaElement(), user_groups: Optional[List['UserGroupAccess']] = None) -> UISchemaElement:
+    return set_access_property_value(uischema, user_groups)
+
+"""
+ * Filter the accessible menu items by user
+"""
+def set_menu_access(page: UISchemaPageElement = UISchemaPageElement(), user_groups: Optional[List['UserGroupAccess']] = None) -> UISchemaPageElement:    
+    if page and page.get('access'):
+        if 'canView' in page.get('access'):
+            granted = evaluate_access_group(page.get('access')['canView'], user_groups)
+            page['enabled'] = granted
+    else:
+        page['enabled'] = False
+    
+    return page
+
+def process_result_data(data: Optional[List[dict]], user: Optional[dict]) -> List[dict]:
+    if not data:
+        return []
+    
+    # Simulating user object with userGroups field
+    user_groups = user.get('userGroups') if user else None
+    
+    return [
+        {
+            **set_menu_access(d, user_groups),
+            'uischema': set_access(d.get('uischema', {}), user_groups)
+        }
+        for d in data
+    ]

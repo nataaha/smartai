@@ -1,0 +1,29 @@
+from typing import Any, Optional
+from beanie import Document
+from pydantic import ConfigDict
+import pymongo
+
+
+class SchemasModel(Document):
+    appName: Optional[str] = None
+    appId: Optional[str] = None
+    name: Optional[str] = None
+    type: str
+    label: str
+    action: str = "add"
+    version: str ="1.0"
+    description: Optional[str] = None
+    schema: dict[str,Any]
+    
+    model_config = ConfigDict(
+        parse_doc_with_default_factories= True,
+        extra='allow'
+    )
+    class Settings:
+        name = "schemas"
+        indexes = [
+            [
+                ("appId",pymongo.TEXT),
+                ("appName",pymongo.DESCENDING)
+            ]
+        ]
