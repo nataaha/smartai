@@ -10,7 +10,7 @@ RUN mkdir /app/smartai
 # Copy required files from repo into image
 COPY ./smartai/ /app/smartai
 COPY ./package_info.json /app/
-COPY ./service.sh /app/
+COPY ./bootstrap.sh /app/
 COPY ./requirements.txt /app/
 COPY ./setup.py /app/
 COPY ./README.md /app/
@@ -41,4 +41,4 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 5000
 # CMD ["gunicorn", "--workers=1", "--timeout=3600", "--bind=0.0.0.0:5000", "smartai.app:create_app()"]
 
-ENTRYPOINT ["/app/services.sh"]
+ENTRYPOINT ["/app/bootstrap.sh"]
