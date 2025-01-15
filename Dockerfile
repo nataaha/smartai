@@ -14,6 +14,7 @@ COPY ./service.sh /app/
 COPY ./requirements.txt /app/
 COPY ./setup.py /app/
 COPY ./README.md /app/
+COPY ./Dockerfile /app/
 
 # -----------------------------------
 # switch to application directory
