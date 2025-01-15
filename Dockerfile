@@ -22,7 +22,6 @@ WORKDIR /app
 # -----------------------------------
 # update image os
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
-RUN apt-get install ffmpeg
 
 # -----------------------------------
 # if you plan to use a GPU, you should install the 'tensorflow-gpu' package
