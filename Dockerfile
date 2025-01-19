@@ -36,4 +36,4 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 5000
 # CMD ["gunicorn", "--workers=1", "--timeout=3600", "--bind=0.0.0.0:5000", "smartai.app:create_app()"]
 
-ENTRYPOINT ["pip install -r requirements.txt && pip cache purge && /app/bootstrap.sh"]
+ENTRYPOINT ["/bin/sh", "-c", "pip install -r requirements.txt && pip cache purge && /app/bootstrap.sh"]
