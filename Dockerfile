@@ -22,7 +22,7 @@ WORKDIR /app
 # -----------------------------------
 # update image os
 RUN apt-get update && apt-get upgrade -y
-RUN apt-get install libgl1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get install -y libgl1 && rm -rf /var/lib/apt/lists/*
 
 # -----------------------------------
 # if you plan to use a GPU, you should install the 'tensorflow-gpu' package
