@@ -5,6 +5,7 @@ FROM python:3.12
 # create required folder
 RUN mkdir /app
 RUN mkdir /app/smartai
+RUN mkdir /opt/smartai
 
 # -----------------------------------
 # Copy required files from repo into image
@@ -14,6 +15,8 @@ COPY ./bootstrap.sh /app/
 COPY ./requirements.txt /app/
 COPY ./setup.py /app/
 COPY ./README.md /app/
+COPY ./docker/config.conf /opt/smartai/config.ini
+RUN touch /opt/smartai/cert_public.pem
 
 # -----------------------------------
 # switch to application directory
