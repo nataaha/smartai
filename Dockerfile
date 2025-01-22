@@ -15,7 +15,7 @@ COPY ./bootstrap.sh /app/
 COPY ./requirements.txt /app/
 COPY ./setup.py /app/
 COPY ./README.md /app/
-COPY ./docker/config.conf /opt/smartai/config.ini.template
+COPY ./docker/config.conf /opt/smartai/config.ini
 RUN touch /opt/smartai/cert_public.pem
 
 # -----------------------------------

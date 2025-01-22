@@ -34,5 +34,6 @@ aiofiles
 odmantic
 python-multipart
 weasyprint
+pem
 
 
