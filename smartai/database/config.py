@@ -69,12 +69,12 @@ async def get_config_mongodb():
     )
     database = db_client[db_name]
     await init_beanie(database=database, document_models=[SchemasModel, UiSchemasModel, MetadataModel, AlkuistoreModel, UploadModel])
-    return db_client
+    return db_client, database
 
 async def init_mongodb(app: FastAPI):
     model = {}
-    model['db'] = await get_config_mongodb()
-    default_db = model['db'].db_name
+    mongodb_client, default_db = await get_config_mongodb()
+    model['db'] = mongodb_client 
     model['fs'] = AsyncIOMotorGridFSBucket(default_db)
     ping_response = await default_db.command("ping")
     if int(ping_response["ok"]) != 1:

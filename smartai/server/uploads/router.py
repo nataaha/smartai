@@ -1,8 +1,6 @@
-
-#import aiofiles
 from io import BytesIO
 from typing import Any
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, UploadFile
 from fastapi.datastructures import QueryParams
 from fastapi.responses import JSONResponse, StreamingResponse
 from beanie import PydanticObjectId as ObjectId
@@ -15,40 +13,41 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
-@router.post("",response_model=UploadModel)
-@router.post("/",response_model=UploadModel)
+@router.post("", response_model=UploadModel)
+@router.post("/", response_model=UploadModel)
 async def upload_file(
-    file: UploadFile = File(...),
-    req: Request = None,
-    description: str = None
-) -> dict[str, Any]:
-  print(f"File request:",req)
-  #print(f"File :",file)
-  file = req.file
-  try:
-    # Save file to disk
-    #file_path = f"uploads/{file.filename}"
-    #async with aiofiles.open(file_path, "wb") as out_file:
-    #    content = await file.read()
-    #    await out_file.write(content)
-    fs: Any = req.app.db_conn.get('fs')
-    print(f"F:{ fs }")
-    file_id: Any = await fs.upload_from_stream(file.filename, file.file, metadata={"contentType": file.content_type})
-    # Save file metadata to the database
-    file_metadata = UploadModel(
-        filename=file.filename,
-        content_type=file.content_type,
-        description=description,
-    )
-    await file_metadata.insert()
+    file: UploadFile | None = None,
+    request: Request = None,
+    description: str = None,
+) -> UploadModel:
+    """Uploads a file to GridFS and saves the file metadata to the database.
 
-    return {
-      "message": "File uploaded successfully", 
-      "file_id": str(file_metadata.id), 
-      "filename": file.filename
-    }
-  except Exception as e:
-    raise HTTPException(status_code=500, detail=str(e))
+    Args:
+        file (UploadFile): The file to upload.
+        request (Request, optional): The request object. Defaults to None.
+        description (str, optional): A description of the file. Defaults to None.
+
+    Returns:
+        UploadModel: A dictionary containing the message, file_id, and filename.
+    """
+    
+    try:
+        file_system = request.app.db_conn.get("fs")
+        file_id = await file_system.upload_from_stream(
+            filename=file.filename, 
+            source = file.file,
+            metadata={"contentType": file.content_type}
+        )
+        file_metadata = UploadModel(
+            filename=file.filename,
+            content_type=file.content_type,
+            description=description,
+            upload_id= file_id
+        )
+        await file_metadata.insert()
+        return file_metadata
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.put("", response_model=UploadModel)
 @router.put("/", response_model=UploadModel)
@@ -125,32 +124,47 @@ async def get_upload_by_id(id: ObjectId):
     data = await UploadModel.find_one(UploadModel.id == id)
     
     if data is None:
-        raise HTTPException(404)
+        raise HTTPException(status_code=404, detail="Upload not found")
     return data
 
     #file_path = f"uploads/{data.filename}"
     #return FileResponse(file_path, media_type=data.content_type)
 
 @router.get("/{id}/download")
-async def get_file(file_id: str,req: Request):
+async def get_file(id: str ,req: Request):
     try:
-        file_oid = ObjectId(file_id)
+        file_oid = ObjectId(id)
         fs = req.app.db_conn.get('fs')
-        print(f"F:{ fs }")
-
         # Check if file exists
         file_meta = await UploadModel.get(file_oid)
-        print(f"FMeta:{ file_meta }")
         if not file_meta:
             raise HTTPException(status_code=404, detail="File not found")
 
         # Create a stream to download the file
         stream = BytesIO()
-        await fs.download_to_stream(file_oid, stream)
+        await fs.download_to_stream(file_meta.upload_id, stream)
         stream.seek(0)
 
         return StreamingResponse(stream, media_type=file_meta.content_type, headers={"Content-Disposition": f"attachment; filename={file_meta.filename}"})
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="File download failed")
+    
+@router.delete("/{id}")
+async def delete_upload(id: ObjectId, req: Request):
+    file_oid = ObjectId(id)
+    data = await UploadModel.get(file_oid)
+    if data is None:
+        raise HTTPException(status_code=404, detail="File not found")
+    try:
+        fs = req.app.db_conn.get('fs')
+        await fs.delete(data.upload_id)
+        await data.delete()
+        return {
+            "id": file_oid,
+            "action":"deleted",
+            "message": "File deleted successfully"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="File not deleted")
 
