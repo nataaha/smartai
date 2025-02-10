@@ -1,13 +1,11 @@
-
-from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
+from fastapi import APIRouter, HTTPException, Request, Query
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
+from smartai.auth.utils import get_dhis2_auth_session
 from smartai.server.integration.schemas import IntegrationModel
-from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
+from smartai.utils.encoders import mongo_json_encoder_decorator
 from smartai.utils.query import AppIntegrationQueryRequest
-from smartai.utils.config import init_config
-import httpx
 
 router = APIRouter(
     prefix="/integration",
@@ -22,27 +20,32 @@ async def create_integration(document: IntegrationModel):
     await data.save()
     return data
 
-@router.post("",response_class=JSONResponse)
-@router.post("/",response_class=JSONResponse)
-async def get_integration(params: AppIntegrationQueryRequest, req: Request):
-    config = await init_config()
-    dhis2_config = config.get('dhis2')
-    if(params.source == 'dhis2'):
-      url = dhis2_config.get('url')
-      username = dhis2_config.get('username')
-      secret = dhis2_config.get('password')
-      auth = httpx.BasicAuth(username=username, password=secret)
-      query_params = { key: value for key,value in params if key not in ['source','resource'] }
-      res = await req.app.http_client.get(
-        f'{url}/api/{params.resource}',
-        params= query_params,
-        auth = auth  
-      )   
-      return res.json()
+@router.post("", response_class=JSONResponse)
+@router.post("/", response_class=JSONResponse)
+async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()]):
+    """Fetch data from DHIS2"""
+    print(f"Post Params:",params)
+    query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
+    query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
+    session, url = await get_dhis2_auth_session(params=params.dict())
+    if params.resource and session :
+        response = session.get(f"{url}/api/{params.resource}", params=query_params)
+        return response.json()
     else:
-      return {
-        'data':[]
-      }
+        return []
+
+
+@router.get("", response_class=JSONResponse)
+@router.get("/", response_class=JSONResponse)
+async def get_integration(params: Annotated[AppIntegrationQueryRequest, Query()]):
+    print(f"Params:",params)
+    query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
+    session, url = await get_dhis2_auth_session(params=params.dict())
+    if params.resource and session :
+        response = session.get(f"{url}/api/{params.resource}", params=query_params)
+        return response.json()
+    else:
+        return []
     
 @router.get("/count", response_model=int)
 async def get_integration_count():

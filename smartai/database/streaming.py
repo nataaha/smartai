@@ -44,6 +44,7 @@ def kafka_stream_bytewax(msg,client=None,stream=True):
     kop.output("kafka-out", processed, brokers=brokers, topic="out-topic")
     #bytewax.run(kafka_flow)
     run_main(kafka_flow)
+    
       
 
 class RedisPubSubPartition(StatefulSourcePartition):

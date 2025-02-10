@@ -1,15 +1,73 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Iterable, Tuple
 from fastapi import HTTPException, Request, Depends
 
 from smartai.auth.config import Config
 from smartai.auth.userModel import User
+from smartai.utils.config import init_config
 from starlette.status import HTTP_401_UNAUTHORIZED
 from fastapi.security.utils import get_authorization_scheme_param
+from httpx import BasicAuth, Client, Auth
+from pydantic import BaseModel
 
-config = Config()
 
+#config = Config()
 
+class BearerAuth(Auth, BaseModel):
+    token: str
 
+    def auth_flow(self, request: Request) -> Iterable[Request]:
+        """
+        Adds the token to the request headers and yields the modified request.
+
+        Args:
+            request: The incoming request.
+
+        Yields:
+            The request with the Authorization header set.
+        """
+        request.headers["Authorization"] = f"Bearer {self.token}"
+        yield request
+
+def get_session(
+        username : str = None,
+        password: str = None,
+        api_key: str = None ,
+        api_key_name: str = "X-API-Key",
+        token: str = None, 
+        oauth_token: str = None
+    ):
+    session = Client()
+    if token:
+        session.headers.update({"Authorization": token })
+    elif api_key:
+        session = Client(headers={ api_key_name: api_key })
+    elif oauth_token:
+        session = Client(auth=BearerAuth(oauth_token))
+    else:
+        session.auth = (username, password)
+    return session
+
+async def get_dhis2_auth_session(params: Dict[str, str]) -> Optional[Tuple[Client, str]]:
+    """Get DHIS2 auth session
+
+    Args:
+        params (Dict[str, str]): Dictionary with source as key and value as dhis2
+            Also contains other parameters
+
+    Returns:
+        Optional[Tuple[Client, str]]: Authenticated client and the URL
+    """
+    config = await init_config()
+    dhis2_config = config.get("dhis2")
+    if params.get("source") == "dhis2" and dhis2_config:
+        url = dhis2_config["url"]
+        username = dhis2_config["username"]
+        password = dhis2_config["password"]
+        if not password or not username:
+            raise ValueError("dhis2 username and password are required")
+        return get_session(username=username, password=password), url
+    return None, None
+    
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
 
