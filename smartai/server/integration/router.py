@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Request, Query
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
-from smartai.auth.utils import get_dhis2_auth_session
+from smartai.auth.utils import ApiClient
 from smartai.server.integration.schemas import IntegrationModel
 from smartai.utils.encoders import mongo_json_encoder_decorator
 from smartai.utils.query import AppIntegrationQueryRequest
@@ -12,6 +12,8 @@ router = APIRouter(
     tags =["integration"],
     # dependencies=[Depends(getCurrentUser)]
 )
+
+api_client =ApiClient()
 
 @router.put("", response_model=IntegrationModel)
 @router.put("/", response_model=IntegrationModel)
@@ -27,7 +29,7 @@ async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()
     print(f"Post Params:",params)
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
-    session, url = await get_dhis2_auth_session(params=params.dict())
+    session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
         response = session.get(f"{url}/api/{params.resource}", params=query_params)
         return response.json()
@@ -40,7 +42,7 @@ async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()
 async def get_integration(params: Annotated[AppIntegrationQueryRequest, Query()]):
     print(f"Params:",params)
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
-    session, url = await get_dhis2_auth_session(params=params.dict())
+    session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
         response = session.get(f"{url}/api/{params.resource}", params=query_params)
         return response.json()

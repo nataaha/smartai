@@ -1,15 +1,21 @@
-
+import asyncio
+from datetime import timedelta
+import json
+import uuid
+import time
 import os
+from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union, AsyncIterable
 import redis
-from bytewax.inputs import FixedPartitionedSource, StatefulSourcePartition
+from bytewax.inputs import FixedPartitionedSource, StatefulSourcePartition, batch_async
 from bytewax.connectors.kafka import operators as kop, KafkaSinkMessage
-from bytewax import operators as op
+from bytewax import operators as op, run
 from bytewax.dataflow import Dataflow
 from bytewax.testing import TestingSource, run_main
+
 import logging
 
 from bytewax.outputs import DynamicSink, StatelessSinkPartition
-
+from pydantic import BaseModel, Field
 from itertools import chain
 
 from pymilvus import (
@@ -18,34 +24,121 @@ from pymilvus import (
     FieldSchema, CollectionSchema, DataType,
     Collection,
 )
+import quixstreams as qst
+#from quixstreams.kafka import Producer
+from quixstreams import Application
 
 from smartai.api.analytics import postEmbedding
+from smartai.database.duckdb_sink import DuckDBSink
+from smartai.database.opensearch_sink import OpenSearchSink
+from smartai.database.opensearch_source import OpenSearchSource
+from smartai.utils.query import AppIntegrationQueryRequest
 
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-brokers = ["localhost:29092,localhost:39092,localhost:49092"]
+brokers = "localhost:9092"
+
+# Define the consumer application and settings
+class StreamingTaskApp(BaseModel):
+    kafka_brokers: str = brokers
+    consumer_group: str = "stream_demo"
+    app: Any = Application(
+        broker_address=kafka_brokers,
+        consumer_group=consumer_group,
+        auto_offset_reset="earliest",
+        #on_message_processed=on_message_processed,
+        consumer_extra_config={"allow.auto.create.topics": "true"},
+    )
+    def get_app(self):
+        return self.app
+    def get_topic(self):
+        return self.app.topic.name
+    def set_topic(self,topic="demo",**kwargs):
+        return self.app.topic(topic, **kwargs)
+
+async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
+    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
+    stream_app = app.get_app()
+    topic = app.set_topic(f"dhis2-stream-{resource}")
+    print(f"Sending events to topic: {topic.name}")
+    with stream_app.get_producer() as producer:
+    
+        async for d in data:
+            for index, event in d: 
+                doc_id = index
+                doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
+                doc_uuid = str(uuid.uuid4())
+                value = {
+                    "timestamp": time.time_ns(),
+                    "doc_id": doc_id,
+                    "doc_uuid": doc_uuid,
+                    "doc_event": event,
+                    **event
+                }
+                producer.produce(
+                    topic= topic.name, 
+                    headers=[("uuid", doc_uuid)],
+                    key=doc_key,
+                    value=json.dumps(value),
+                )
+
+def sink_kafka_duckdb(resource: str = 'dataValues'):
+    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_stream_demo")
+    from pathlib import Path
+    db_path = Path("~/dhis2_data_v1.db").expanduser()
+    duckdb_sink = DuckDBSink(
+        database_path=db_path,
+        table_name="dhis2_metadata",
+        batch_size=50,
+
+        schema={
+            "timestamp": "TIMESTAMP",
+            "doc_id": "TEXT",
+            "doc_event": "TEXT",
+            "doc_uuid": "TEXT"
+        }
+    )
+    s_app = app.get_app()
+    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    sdf = s_app.dataframe(topic=input_topic)
+    sdf = sdf.update(lambda row: ingest_vectors(row))
+    sdf.sink(duckdb_sink)
+    s_app.run()
+
+def sink_opensearch(data: Union[Iterable[Any], AsyncIterable[Any]], resource: str = 'dataValues'):
+    opensearch_sink = OpenSearchSink(
+        index_name="dhis2_metadata_dataelement",
+        batch_size=50,
+    )
+    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
+    s_app = app.get_app()
+    input_topic = s_app.topic(f"dhis2-stream-{resource}", value_deserializer="json")
+    sdf = s_app.dataframe(topic=input_topic)
+    try:
+        sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
+    except Exception as e:
+        logger.error(f"Exception occurred while writing to opensearch: {e}")
+    finally:
+        opensearch_sink.close()
+    
+    #sdf.sink(opensearch_sink)
+    s_app.run()
+
+def ingest_vectors(row:Any):    
+    print("row:",row)
+    return row
+
 
 def message(msg):
+    print(f"Message: {msg}")
     return KafkaSinkMessage(f'{msg.get("key")}_{msg.get("date")}',msg.get("value"))
 
 def input_source(msg,client=None,stream=True):
     if(stream):
         postEmbedding(client=client,embedding=msg)
-    yield msg
-    
-
-def kafka_stream_bytewax(msg,client=None,stream=True):
-    src = input_source(msg=msg,client=client,stream=stream)
-    kafka_flow = Dataflow('VideoStream')
-    kinp = op.input("kafka-in", kafka_flow, TestingSource(src))
-    processed = op.map("map", kinp, message )
-    kop.output("kafka-out", processed, brokers=brokers, topic="out-topic")
-    #bytewax.run(kafka_flow)
-    run_main(kafka_flow)
-    
-      
+    yield msg      
 
 class RedisPubSubPartition(StatefulSourcePartition):
     def __init__(self, redis_host, redis_port, redis_pass, channel):
@@ -110,8 +203,8 @@ class _MilvusSink(StatelessSinkPartition):
 
     def close(self) -> None:
         self.collection.release()
-        self.collection.drop_index()
-        self.collection.drop()
+        #self.collection.drop_index()
+        #self.collection.drop()
         return super().close()
 
 

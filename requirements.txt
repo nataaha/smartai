@@ -36,5 +36,7 @@ weasyprint
 pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
-
-
+celery
+quixstreams[duckdb]
+duckdb
+opensearch-py[async]

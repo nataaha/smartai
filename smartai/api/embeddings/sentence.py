@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 from pymilvus.model.hybrid import BGEM3EmbeddingFunction
 
-
 class DocumentEmbedding(BaseModel):
     model_name: str = 'BAAI/bge-m3'
     device: str = 'cpu'

@@ -9,7 +9,7 @@ from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.metadata.schemas import MetadataModel
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uploads.schemas import UploadModel
-from smartai.utils.config import init_config
+from smartai.utils.config import init_config, sync_init_config
 from smartai.server.schemas.schemas import SchemasModel
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
@@ -87,3 +87,19 @@ async def create_vector_db(vector_client=None):
     if vector_client is None:
         return None
     return vector_client.get('client').create_vector_db(vector_client.get('store')) 
+
+def sync_init_opensearch():
+    config = sync_init_config()
+    opensearch_conf = config.get('opensearch')
+    if opensearch_conf is None:
+        return None
+    host = opensearch_conf.get('host') or 'localhost'
+    port = opensearch_conf.get('port') or 9200
+    username = opensearch_conf.get('username') or 'admin'
+    password = opensearch_conf.get('password') or ''
+    return {
+        'host': host,
+        'port': port,
+        'username': username,
+        "password": password
+    }

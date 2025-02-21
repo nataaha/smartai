@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import os
 from typing import Any, AsyncGenerator, Generator, LiteralString
@@ -11,6 +12,8 @@ from smartai.auth.userModel import User
 from smartai.auth.utils import get_current_user, get_user_from_session
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
+from smartai.database.stream_dhis2 import run_flow_main
+from smartai.scheduler.tasks import run_bytewax_flow
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -76,7 +79,18 @@ async def lifespan(app: FastAPI):
         const_model['secret_key'] = auth_config.get('secret_key')
         app.http_client = httpx.AsyncClient()
         app.redis_client = await redis_conn.get_conn()
+        # Run scheduler tasks
+        print(f"Start scheduling tasks")
+        #task_result= run_bytewax_flow.delay()
+        # Get result later
+        #print(task_result.get(timeout=30))
+        task = asyncio.create_task(run_flow_main())
         yield
+        task.cancel()
+        try:
+            await task  # Ensure proper cleanup
+        except asyncio.CancelledError:
+            print("Task cancelled successfully.")
     finally:
         # Disconnent
         if(app.get('db_conn')):
@@ -126,6 +140,8 @@ app.include_router(UploadsRouter)
     keycloak_configuration=keycloak_config,
     exclude_patterns=excluded_routes
 )"""
+
+# Start Routines
 
 @app.get("/")
 async def index():

@@ -1,18 +1,19 @@
-from typing import Any, Dict, Optional, Iterable, Tuple
+from typing import Any, AsyncGenerator, Dict, List, Optional, Iterable, Tuple
 from fastapi import HTTPException, Request, Depends
 
 from smartai.auth.config import Config
 from smartai.auth.userModel import User
 from smartai.utils.config import init_config
+from smartai.utils.query import AppIntegrationQueryRequest
 from starlette.status import HTTP_401_UNAUTHORIZED
 from fastapi.security.utils import get_authorization_scheme_param
-from httpx import BasicAuth, Client, Auth
-from pydantic import BaseModel
+from httpx import AsyncClient, Auth
+from pydantic import BaseModel, ConfigDict
 
 
 #config = Config()
 
-class BearerAuth(Auth, BaseModel):
+class BearerAuth(BaseModel, Auth):
     token: str
 
     def auth_flow(self, request: Request) -> Iterable[Request]:
@@ -28,46 +29,81 @@ class BearerAuth(Auth, BaseModel):
         request.headers["Authorization"] = f"Bearer {self.token}"
         yield request
 
-def get_session(
-        username : str = None,
-        password: str = None,
-        api_key: str = None ,
-        api_key_name: str = "X-API-Key",
-        token: str = None, 
-        oauth_token: str = None
-    ):
-    session = Client()
-    if token:
-        session.headers.update({"Authorization": token })
-    elif api_key:
-        session = Client(headers={ api_key_name: api_key })
-    elif oauth_token:
-        session = Client(auth=BearerAuth(oauth_token))
-    else:
-        session.auth = (username, password)
-    return session
+class ApiClient(BaseModel):
+    url: str = None
+    username : str = None
+    password: str = None
+    api_key: str = None
+    api_key_name: str = "X-API-Key"
+    token: str = None 
+    oauth_token: str = None
+    client: Optional[Any] = AsyncClient()
+    model_config = ConfigDict(
+        extra = 'allow'
+    )
+    def get_session(self):
+        if self.token:
+            self.client.headers.update({"Authorization": self.token })
+        elif self.api_key:
+            self.client.headers.update({ [self.api_key_name]: self.api_key })
+        elif self.oauth_token:
+            self.client.auth=BearerAuth(self.oauth_token)
+        else:
+            self.client.auth = (self.username, self.password)
+        return self.client
 
-async def get_dhis2_auth_session(params: Dict[str, str]) -> Optional[Tuple[Client, str]]:
-    """Get DHIS2 auth session
+    async def get_dhis2_auth_session(self,params: Dict[str, str]) -> Optional[Tuple[AsyncClient, str]]:
+        """Get DHIS2 auth session
 
-    Args:
-        params (Dict[str, str]): Dictionary with source as key and value as dhis2
-            Also contains other parameters
+        Args:
+            params (Dict[str, str]): Dictionary with source as key and value as dhis2
+                Also contains other parameters
 
-    Returns:
-        Optional[Tuple[Client, str]]: Authenticated client and the URL
-    """
-    config = await init_config()
-    dhis2_config = config.get("dhis2")
-    if params.get("source") == "dhis2" and dhis2_config:
-        url = dhis2_config["url"]
-        username = dhis2_config["username"]
-        password = dhis2_config["password"]
-        if not password or not username:
-            raise ValueError("dhis2 username and password are required")
-        return get_session(username=username, password=password), url
-    return None, None
-    
+        Returns:
+            Optional[Tuple[Client, str]]: Authenticated client and the URL
+        """
+        config = await init_config()
+        dhis2_config = config.get("dhis2")
+        if params.get("source") == "dhis2" and dhis2_config:
+            self.url = dhis2_config["url"]
+            self.username = dhis2_config["username"]
+            self.password = dhis2_config["password"]
+            if not self.password or not self.username:
+                raise ValueError("dhis2 username and password are required")
+            return self.get_session(), self.url
+        return None, None
+    async def fetch_dhis2_stream(
+        self,
+        params: AppIntegrationQueryRequest,
+    ) -> AsyncGenerator[List[Dict[str, Any]], None]:
+        """Fetch tracked entity instances from a DHIS2 server.
+
+        Args:
+            params (AppIntegrationQueryRequest): The parameters for the request.
+                The source and resource are required, and the query parameters
+                will be passed to the DHIS2 API.
+
+        Returns:
+            List[Dict[str, Any]]: A list of dictionaries, each representing a
+                tracked entity instance. The structure of the dictionaries is
+                determined by the DHIS2 API.
+        """
+        query_params = {key: value for key, value in params.items() if key not in ["source", "resource"]}
+        try:
+            session, url = await self.get_dhis2_auth_session(params=params)
+            response = await session.get(
+                f"{url}/api/{params.get("resource")}", params=query_params
+            )
+            if response.status_code == 200:
+                data = response.json().get(f"{params.get("resource")}", [])
+                yield [(post["id"], post) for post in data] 
+            else:
+                yield []
+        finally:
+            await self.close()
+
+    async def close(self):
+        self.client.aclose()
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
 

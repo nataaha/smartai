@@ -78,8 +78,3 @@ class VectorStoreDB(MilvusClient):
         # Disconnect from Milvus server
         connections.disconnect("default")
         
-
-
-
-
-

@@ -6,7 +6,7 @@ from ultralytics.utils.plotting import Annotator, colors
 import cv2
 import numpy as np
 from smartai.api.analytics import postEmbedding, representFace
-from smartai.database.streaming import kafka_stream_bytewax
+
 from smartai.video.KafkaProducer import streamVideoProducer, streamVideoConsumer
 
 from smartai.video.KafkaConfig import config as producerConfig, consumerConfig
@@ -67,7 +67,7 @@ async def detect_feed(client=None):
         source = "path/to/list.streams"
         source = "http://192.168.1.72:5000/video"
     """
-    from vidgear.gears import VideoGear
+    #from vidgear.gears import VideoGear
     
     source = "faces.mp4"
     stream_mode= False
@@ -110,9 +110,9 @@ async def detect_feed(client=None):
         if detectedFace is not None:
             embedding = detectedFace['results'] 
             sys.getsizeof(embedding)
-            kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': embedding})
+            #kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': embedding})
         #streamProducer.produceStream(frameBytes=frame)
-        kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': frame})
+        #kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': frame})
         frame_pos = frame_pos + 1 
             
           

@@ -1,0 +1,16 @@
+from celery import Celery
+
+scheduler = Celery('smartai_scheduler',
+    broker="redis://localhost:6379/0",
+    backend="redis://localhost:6379/0",
+    include=['smartai.scheduler.tasks'],
+    broker_connection_retry_on_startup = True
+)
+
+# Optional configuration, see the application user guide.
+scheduler.conf.update(
+    result_expires=3600,
+)
+
+if __name__ == '__main__':
+    scheduler.start()
