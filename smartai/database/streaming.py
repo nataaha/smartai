@@ -107,7 +107,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     sdf.sink(duckdb_sink)
     s_app.run()
 
-def sink_opensearch(data: Union[Iterable[Any], AsyncIterable[Any]], resource: str = 'dataValues'):
+def sink_opensearch(resource: str = 'dataValues'):
     opensearch_sink = OpenSearchSink(
         index_name="dhis2_metadata_dataelement",
         batch_size=50,
@@ -117,6 +117,7 @@ def sink_opensearch(data: Union[Iterable[Any], AsyncIterable[Any]], resource: st
     input_topic = s_app.topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = s_app.dataframe(topic=input_topic)
     try:
+        print("Writing to opensearch")
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")

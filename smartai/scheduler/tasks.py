@@ -1,8 +1,7 @@
 import asyncio
-import bytewax
 from smartai.database.streaming import sink_kafka_duckdb
 from smartai.scheduler.celery import scheduler
-from smartai.database.stream_dhis2 import run_flow
+from smartai.database.stream_dhis2 import run_flow_http_opensearch
 
 @scheduler.task
 def run_bytewax_flow():
@@ -12,10 +11,6 @@ def run_bytewax_flow():
 
     asyncio.run(run_bytewax())  # Run Bytewax in an event loop
 
-@scheduler.task
-def run_bytewax_flow2():
-    """Celery task to run Bytewax inside an async event loop."""
-    async def run_bytewax():
-        await asyncio.to_thread(bytewax.run, run_flow())
-
-    asyncio.run(run_bytewax())  # Run Bytewax in an event loop
+@scheduler.task(name="Streaming HTTP to Search Sink")
+def run_pipeline_http_opesearch():
+    run_flow_http_opensearch()

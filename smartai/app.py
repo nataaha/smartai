@@ -100,7 +100,7 @@ async def lifespan(app: FastAPI):
                 print("The database was not connected.")
         if app.vectordb.get('client'):
             try:
-                app.vectordb.get('client').disconnect() 
+                app.vectordb.get('client').disconnect()
             finally:
                 print("The Vector database was not connected.") 
         await app.http_client.aclose() 

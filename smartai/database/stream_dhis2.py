@@ -19,9 +19,14 @@ async def run_flow_main():
             'resource': 'dataElements'
     })
     await SinkKafka(data=data, resource="dataElements")
-    sink_opensearch(data=data, resource="dataElements")
     print("Processed successfully.")
         
+def run_flow_http_opensearch():
+    print("Streaming HTTP to Kafka Sink")
+    sink_opensearch(resource="dataElements")
+    print("Streaming HTTP to OpenSearch Sink")
+        
+
 def run_flow():
     print("Scheduled task.")
 
