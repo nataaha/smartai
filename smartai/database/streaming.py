@@ -8,9 +8,7 @@ from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union, A
 import redis
 from bytewax.inputs import FixedPartitionedSource, StatefulSourcePartition, batch_async
 from bytewax.connectors.kafka import operators as kop, KafkaSinkMessage
-from bytewax import operators as op, run
-from bytewax.dataflow import Dataflow
-from bytewax.testing import TestingSource, run_main
+
 
 import logging
 
@@ -35,7 +33,7 @@ from smartai.database.opensearch_source import OpenSearchSource
 from smartai.utils.query import AppIntegrationQueryRequest
 
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.WARN)
 logger = logging.getLogger(__name__)
 
 brokers = "localhost:9092"
@@ -85,6 +83,7 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
                 )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
+    print("starting duckdb sink")
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_stream_demo")
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()

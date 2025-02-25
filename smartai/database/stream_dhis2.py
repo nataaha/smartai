@@ -23,6 +23,16 @@ async def run_flow_main():
     return None
         
 def run_flow_http_opensearch():
+    """
+    Streams data from DHIS2's HTTP API to Kafka and OpenSearch.
+
+    This function is a scheduled task which runs periodically and streams data
+    from the DHIS2 HTTP API to Kafka and OpenSearch. The data is fetched from
+    the API using the `ApiClient` and then written to Kafka and OpenSearch using
+    the `SinkKafka` and `sink_opensearch` functions respectively.
+
+    :return: None
+    """
     print("Streaming HTTP to Kafka Sink")
     sink_opensearch(resource="dataElements")
     print("Streaming HTTP to OpenSearch Sink")
@@ -33,5 +43,5 @@ def run_flow():
     print("Scheduled task.")
     return None
 
-if __name__ == "__main__":
-    asyncio.run(run_flow_main())
+#if __name__ == "__main__":
+#    asyncio.run(run_flow_main())
