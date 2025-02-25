@@ -15,4 +15,4 @@ celery -A smartai.scheduler worker --loglevel=info &
 echo "##################"
 echo "Starting the application"
 echo "====================================="
-gunicorn --proxy-protocol --forwarded-allow-ips=* --workers=1 --timeout=3600 --bind=0.0.0.0:5000 --worker-class=uvicorn.workers.UvicornWorker "smartai.app:app"
+nohup gunicorn --proxy-protocol --forwarded-allow-ips=* --workers=1 --timeout=3600 --bind=0.0.0.0:5000 --worker-class=uvicorn.workers.UvicornWorker "smartai.app:app" > /var/log/gunicorn-smartai.log 2>&1 &
