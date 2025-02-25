@@ -88,7 +88,7 @@ async def lifespan(app: FastAPI):
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
         tasks = [
             asyncio.create_task(run_flow_main()),
-            asyncio.create_task(run_pipeline_http_opensearch(verify_ssl=False))
+            asyncio.create_task(run_pipeline_http_opensearch(verify_certs=False))
         ]       
         yield
         for task in tasks:
