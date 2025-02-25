@@ -40,3 +40,4 @@ celery
 quixstreams[duckdb]
 duckdb
 opensearch-py[async]
+eventlet
