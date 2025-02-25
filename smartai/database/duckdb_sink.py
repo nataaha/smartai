@@ -29,6 +29,7 @@ class DuckDBSink(BaseModel,BatchingSink):
         with self.conn.cursor() as cur:
             columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])
             create_table_query = f"CREATE TABLE IF NOT EXISTS {self.table_name} ({columns})"
+            print("Here")
             return cur.execute(create_table_query)
 
 
@@ -40,7 +41,9 @@ class DuckDBSink(BaseModel,BatchingSink):
         :type batch: SinkBatch
         """
         try:
+            print("Start of table creation")
             self._create_db_table()
+            print("End of table creation")
             self.conn.execute("BEGIN TRANSACTION")
             columns = ", ".join(self.schema.keys())
             placeholders = ", ".join(['?' for _ in self.schema.keys()])

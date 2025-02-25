@@ -101,6 +101,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         }
     )
     s_app = app.get_app()
+    print("Getting here")
     input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
     sdf = s_app.dataframe(topic=input_topic)
     sdf = sdf.update(lambda row: ingest_vectors(row))
@@ -115,7 +116,9 @@ def sink_opensearch(resource: str = 'dataValues'):
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     s_app = app.get_app()
+    print("Topic started")
     input_topic = s_app.topic(f"dhis2-stream-{resource}", value_deserializer="json")
+    print("Topic started 2")
     sdf = s_app.dataframe(topic=input_topic)
     try:
         print("Writing to opensearch")
@@ -127,15 +130,14 @@ def sink_opensearch(resource: str = 'dataValues'):
     
     #sdf.sink(opensearch_sink)
     s_app.run()
+    print("Topic started 556")
     return None
 
 def ingest_vectors(row:Any):    
-    print("row:",row)
     return row
 
 
 def message(msg):
-    print(f"Message: {msg}")
     return KafkaSinkMessage(f'{msg.get("key")}_{msg.get("date")}',msg.get("value"))
 
 def input_source(msg,client=None,stream=True):
