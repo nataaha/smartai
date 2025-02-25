@@ -13,7 +13,7 @@ except ImportError as exc:
 from quixstreams.sinks.base import BatchingSink, SinkBatch
 
 # Configure logging
-logging.basicConfig(level=logging.info)
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
