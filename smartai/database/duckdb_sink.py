@@ -13,7 +13,7 @@ except ImportError as exc:
 from quixstreams.sinks.base import BatchingSink, SinkBatch
 
 # Configure logging
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.info)
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +24,7 @@ class DuckDBSink(BaseModel,BatchingSink):
     batch_size: int = 1000
     buffer: list = []
     conn: Any = duckdb.connect(database_path)
-    logger.debug("Connecting to DuckDBSink with database_path=%s, table_name=%s", database_path,table_name)
+    logger.info("Connecting to DuckDBSink with database_path=%s, table_name=%s", database_path,table_name)
     def _create_db_table(self):
         with self.conn.cursor() as cur:
             columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])

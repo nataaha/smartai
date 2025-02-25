@@ -10,7 +10,10 @@ scheduler = Celery('smartai_scheduler',
 # Optional configuration, see the application user guide.
 scheduler.conf.update(
     result_expires=3600,
+    worker_send_task_events = True,
+    task_send_sent_event = True
 )
+
 
 if __name__ == '__main__':
     scheduler.start()
