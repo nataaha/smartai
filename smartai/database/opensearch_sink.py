@@ -11,6 +11,7 @@ class OpenSearchClient(BaseModel):
     port: int = 9200
     auth: str = None
     client: Any = None
+    verify_certs: bool = True
     def connect(self):
         try:
             conn = sync_init_opensearch()
@@ -27,7 +28,7 @@ class OpenSearchClient(BaseModel):
                     hosts=[{'host': self.host, 'port': self.port}],
                     http_auth=self.auth,
                     use_ssl=True,
-                    verify_certs=True,
+                    verify_certs=self.verify_certs,
                 )
             return self.client
         except Exception as e:

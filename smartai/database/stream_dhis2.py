@@ -22,7 +22,7 @@ async def run_flow_main():
     print("Processed successfully.")
     return None
         
-def run_flow_http_opensearch():
+def run_flow_http_opensearch(verify_certs: bool=True):
     """
     Streams data from DHIS2's HTTP API to Kafka and OpenSearch.
 
@@ -34,7 +34,7 @@ def run_flow_http_opensearch():
     :return: None
     """
     print("Streaming HTTP to Kafka Sink")
-    sink_opensearch(resource="dataElements")
+    sink_opensearch(resource="dataElements",verify_certs=verify_certs)
     print("Streaming HTTP to OpenSearch Sink")
     return None
         

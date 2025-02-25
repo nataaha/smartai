@@ -81,20 +81,21 @@ async def lifespan(app: FastAPI):
         app.http_client = httpx.AsyncClient()
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
-        print(f"Start scheduling tasks")
-        task = asyncio.create_task(run_flow_main())
+      
         print("🔄 Starting Celery Worker...")
         celery_process = await start_celery_worker()
         print("✅ Celery Worker Started")
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
-
+        tasks = [
+            asyncio.create_task(run_flow_main()),
+            asyncio.create_task(run_pipeline_http_opensearch(verify_ssl=False))
+        ]       
         yield
-        task.cancel()
+        for task in tasks:
+            task.cancel()
         try:
-            tasks = [run_pipeline_http_opensearch()]
-            taskResult = await asyncio.gather(*tasks)
-            print(taskResult)
             await task  # Ensure proper cleanup
+            await asyncio.gather(*tasks, return_exceptions=True)
         except asyncio.CancelledError:
             print("Task cancelled successfully.")
     finally:

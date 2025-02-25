@@ -108,10 +108,11 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     s_app.run()
     return None
 
-def sink_opensearch(resource: str = 'dataValues'):
+def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(
         index_name="dhis2_metadata_dataelement",
         batch_size=50,
+        verify_certs=verify_certs
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     s_app = app.get_app()
