@@ -20,15 +20,18 @@ async def run_flow_main():
     })
     await SinkKafka(data=data, resource="dataElements")
     print("Processed successfully.")
+    return None
         
 def run_flow_http_opensearch():
     print("Streaming HTTP to Kafka Sink")
     sink_opensearch(resource="dataElements")
     print("Streaming HTTP to OpenSearch Sink")
+    return None
         
 
 def run_flow():
     print("Scheduled task.")
+    return None
 
 if __name__ == "__main__":
     asyncio.run(run_flow_main())

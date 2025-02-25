@@ -29,7 +29,8 @@ class DuckDBSink(BaseModel,BatchingSink):
         with self.conn.cursor() as cur:
             columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])
             create_table_query = f"CREATE TABLE IF NOT EXISTS {self.table_name} ({columns})"
-            cur.execute(create_table_query)
+            return cur.execute(create_table_query)
+
 
     def write(self, batch: SinkBatch):
         """
@@ -61,5 +62,6 @@ class DuckDBSink(BaseModel,BatchingSink):
             raise
         finally:
             self.close()
+        return None
     def close(self):
-        self.conn.close()
+        return self.conn.close()

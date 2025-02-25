@@ -46,7 +46,8 @@ class OpenSearchClient(BaseModel):
 
     def close(self):
         if self.client:
-            self.client.close()
+            return self.client.close()
+        return None
 
 class OpenSearchSink(OpenSearchClient, BatchingSink):
     batch_size: int = 1000
@@ -58,6 +59,7 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
     
     def set_index_name(self, index_name: str):
         self.index_name = index_name
+        return self.index_name
 
     def get_info(self):
         return self.client.info()
@@ -71,10 +73,11 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
     
     def create_index(self, index_name: str, index_body: Any):
         if not self.check_index_exists(index_name=index_name):
-            self.client.indices.create(
+            return self.client.indices.create(
                 index_name, 
                 body=index_body
             )
+        return None
     def delete_index(self, index_name: str):
         if self.check_index_exists(index_name=index_name):
             return self.client.indices.delete(index=index_name)
@@ -146,3 +149,4 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
             self.post_bulk(data=values)
         finally:
             print(f"Closing connection after streaming to database")
+        return None

@@ -5,7 +5,9 @@ from smartai.database.stream_dhis2 import run_flow_http_opensearch
 
 @scheduler.task(name="Streaming HTTP to Search Sink")
 def run_pipeline_http_opensearch():
+    print("Start Streaming HTTP to OpenSearch Sink")
     run_flow_http_opensearch()
+    print("End Streaming HTTP to OpenSearch Sink")
 
 @scheduler.task(name="Streaming to DuckDB Sink")
 def run_pipeline_duckdb():

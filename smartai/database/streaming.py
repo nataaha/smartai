@@ -106,6 +106,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
     s_app.run()
+    return None
 
 def sink_opensearch(resource: str = 'dataValues'):
     opensearch_sink = OpenSearchSink(
@@ -126,6 +127,7 @@ def sink_opensearch(resource: str = 'dataValues'):
     
     #sdf.sink(opensearch_sink)
     s_app.run()
+    return None
 
 def ingest_vectors(row:Any):    
     print("row:",row)
