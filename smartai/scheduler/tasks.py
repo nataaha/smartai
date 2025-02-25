@@ -9,6 +9,7 @@ def run_pipeline_http_opensearch():
     run_flow_http_opensearch()
     print("End Streaming HTTP to OpenSearch Sink")
 
+"""
 @scheduler.task(name="Streaming to DuckDB Sink")
 def run_pipeline_duckdb():
     """Celery task to run Bytewax inside an async event loop."""
@@ -16,3 +17,4 @@ def run_pipeline_duckdb():
         await asyncio.create_task(sink_kafka_duckdb(resource='dataElements'))
 
     asyncio.run(run_duckdb_sink_flow())
+"""

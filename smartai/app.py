@@ -56,6 +56,13 @@ keycloak_config = KeycloakConfiguration(
 )
 const_model ={}
 origins = configuration.get('origins',[])
+
+async def start_celery_worker():
+    """Start Celery worker asynchronously."""
+    process = await asyncio.create_subprocess_exec(
+        "celery", "-A", "smartai.scheduler", "worker", "--loglevel=info"
+    )
+    return process
       
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -76,6 +83,9 @@ async def lifespan(app: FastAPI):
         # Run scheduler tasks
         print(f"Start scheduling tasks")
         task = asyncio.create_task(run_flow_main())
+        print("🔄 Starting Celery Worker...")
+        celery_process = await start_celery_worker()
+        print("✅ Celery Worker Started")
         yield
         task.cancel()
         try:
@@ -94,7 +104,11 @@ async def lifespan(app: FastAPI):
                 app.vectordb.get('client').disconnect()
             finally:
                 print("The Vector database was not connected.") 
-        await app.http_client.aclose() 
+        await app.http_client.aclose()
+        print("🛑 Stopping Celery Worker...")
+        celery_process.terminate()
+        await celery_process.wait()
+        print("✅ Celery Worker Stopped") 
     
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
