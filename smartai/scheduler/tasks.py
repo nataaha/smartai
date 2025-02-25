@@ -5,7 +5,7 @@ from smartai.database.stream_dhis2 import run_flow_http_opensearch
 
 @scheduler.task(name="Streaming HTTP to Search Sink")
 def run_pipeline_http_opensearch(verify_certs:bool = True):
-    return asyncio.create_task(run_flow_http_opensearch(verify_certs=verify_certs))
+    asyncio.create_task(run_flow_http_opensearch(verify_certs=verify_certs))
 
 
 #@scheduler.task(name="Streaming to DuckDB Sink")
