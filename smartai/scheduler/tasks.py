@@ -1,5 +1,5 @@
 import asyncio
-from smartai.database.streaming import sink_kafka_duckdb
+#from smartai.database.streaming import sink_kafka_duckdb
 from smartai.scheduler.celery import scheduler
 from smartai.database.stream_dhis2 import run_flow_http_opensearch
 
