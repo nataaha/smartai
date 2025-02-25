@@ -21,7 +21,7 @@ async def run_flow_main():
     await SinkKafka(data=data, resource="dataElements")
     print("Processed successfully.")
         
-async def run_flow_http_opensearch(verify_certs: bool=True):
+def run_flow_http_opensearch(verify_certs: bool=True):
     """
     Streams data from DHIS2's HTTP API to Kafka and OpenSearch.
 
@@ -32,7 +32,7 @@ async def run_flow_http_opensearch(verify_certs: bool=True):
 
     :return: None
     """
-    await asyncio.create_task(sink_opensearch(resource="dataElements",verify_certs=verify_certs))
+    sink_opensearch(resource="dataElements",verify_certs=verify_certs)
         
 
 def run_flow():
