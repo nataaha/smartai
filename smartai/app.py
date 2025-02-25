@@ -60,7 +60,7 @@ origins = configuration.get('origins',[])
 async def start_celery_worker():
     """Start Celery worker asynchronously."""
     process = await asyncio.create_subprocess_exec(
-        "celery", "-A", "smartai.scheduler", "worker", "--loglevel=info"
+        "celery", "-A", "smartai.scheduler", "worker", "--loglevel=info", "--pool=eventlet"
     )
     return process
       
@@ -86,9 +86,14 @@ async def lifespan(app: FastAPI):
         print("🔄 Starting Celery Worker...")
         celery_process = await start_celery_worker()
         print("✅ Celery Worker Started")
+        from smartai.scheduler.tasks import run_pipeline_http_opensearch
+
         yield
         task.cancel()
         try:
+            tasks = [run_pipeline_http_opensearch()]
+            taskResult = await asyncio.gather(*tasks)
+            print(taskResult)
             await task  # Ensure proper cleanup
         except asyncio.CancelledError:
             print("Task cancelled successfully.")
