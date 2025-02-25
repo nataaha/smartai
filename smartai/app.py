@@ -86,9 +86,10 @@ async def lifespan(app: FastAPI):
         #celery_process = await start_celery_worker()
         #print("✅ Celery Worker Started")
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
+        run_pipeline_http_opensearch.apply_async(kwargs=dict(verify_certs=False))
         tasks = [
             asyncio.create_task(run_flow_main()),
-            run_pipeline_http_opensearch(verify_certs=False)
+            
         ]       
         yield
         for task in tasks:
