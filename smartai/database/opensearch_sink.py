@@ -150,4 +150,3 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
             self.post_bulk(data=values)
         finally:
             print(f"Closing connection after streaming to database")
-        return None

@@ -82,9 +82,9 @@ async def lifespan(app: FastAPI):
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
       
-        print("🔄 Starting Celery Worker...")
-        celery_process = await start_celery_worker()
-        print("✅ Celery Worker Started")
+        #print("🔄 Starting Celery Worker...")
+        #celery_process = await start_celery_worker()
+        #print("✅ Celery Worker Started")
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
         tasks = [
             asyncio.create_task(run_flow_main()),
@@ -93,11 +93,11 @@ async def lifespan(app: FastAPI):
         yield
         for task in tasks:
             task.cancel()
-        try:
-            await task  # Ensure proper cleanup
-            await asyncio.gather(*tasks, return_exceptions=True)
-        except asyncio.CancelledError:
-            print("Task cancelled successfully.")
+        #try:
+            #await task  # Ensure proper cleanup
+        await asyncio.gather(*tasks, return_exceptions=True)
+        #except asyncio.CancelledError:
+        print("Task cancelled successfully.")
     finally:
         # Disconnent
         if(app.get('db_conn')):
@@ -111,10 +111,10 @@ async def lifespan(app: FastAPI):
             finally:
                 print("The Vector database was not connected.") 
         await app.http_client.aclose()
-        print("🛑 Stopping Celery Worker...")
-        celery_process.terminate()
-        await celery_process.wait()
-        print("✅ Celery Worker Stopped") 
+        #print("🛑 Stopping Celery Worker...")
+        #celery_process.terminate()
+        #await celery_process.wait()
+        #print("✅ Celery Worker Stopped") 
     
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")

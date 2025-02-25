@@ -116,12 +116,9 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     s_app = app.get_app()
-    print("Topic started")
     input_topic = s_app.topic(f"dhis2-stream-{resource}", value_deserializer="json")
-    print("Topic started 2")
     sdf = s_app.dataframe(topic=input_topic)
     try:
-        print("Writing to opensearch")
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
@@ -130,8 +127,6 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     
     #sdf.sink(opensearch_sink)
     s_app.run()
-    print("Topic started 556")
-    return None
 
 def ingest_vectors(row:Any):    
     return row

@@ -1,8 +1,7 @@
-import json
 from typing import Any, Dict, List
 from smartai.auth.utils import ApiClient
 from smartai.database.streaming import SinkKafka, sink_opensearch
-import asyncio
+
 
 def deduplicate(state, item):
     tracked_id = item["trackedEntityInstance"]
@@ -20,7 +19,6 @@ async def run_flow_main():
     })
     await SinkKafka(data=data, resource="dataElements")
     print("Processed successfully.")
-    return None
         
 def run_flow_http_opensearch(verify_certs: bool=True):
     """
@@ -33,10 +31,7 @@ def run_flow_http_opensearch(verify_certs: bool=True):
 
     :return: None
     """
-    print("Streaming HTTP to Kafka Sink")
     sink_opensearch(resource="dataElements",verify_certs=verify_certs)
-    print("Streaming HTTP to OpenSearch Sink")
-    return None
         
 
 def run_flow():
