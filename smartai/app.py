@@ -13,7 +13,6 @@ from smartai.auth.utils import get_current_user, get_user_from_session
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
-from smartai.scheduler.tasks import run_bytewax_flow
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -26,7 +25,7 @@ from smartai.video.KafkaProducer import streamVideoConsumer
 from smartai.video.KafkaConfig import consumerConfig
 from smartai.auth.config import Config
 from smartai.utils.query import AuthApiRequest
-from smartai.utils.config import init_config
+from smartai.utils.config import sync_init_config
 
 #from .service import streamFeed
 
@@ -38,12 +37,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from casdoor import AsyncCasdoorSDK
 
-from weasyprint import HTML
-import yaml
-
-
-with open('/opt/smartai/config.ini', 'r') as file:
-    configuration = yaml.safe_load(file)
+configuration = sync_init_config()
 
 # Authentication Settings
 auth = configuration.get('auth')
@@ -81,9 +75,6 @@ async def lifespan(app: FastAPI):
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
         print(f"Start scheduling tasks")
-        #task_result= run_bytewax_flow.delay()
-        # Get result later
-        #print(task_result.get(timeout=30))
         task = asyncio.create_task(run_flow_main())
         yield
         task.cancel()
@@ -159,6 +150,7 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
 
 @app.post("/generate-pdf")
 async def generate_pdf(html_content: str = Form(...)):
+    from weasyprint import HTML
     try:
         pdf = HTML(string=html_content).write_pdf()
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
