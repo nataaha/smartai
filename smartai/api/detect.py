@@ -26,7 +26,7 @@ basemodel = YOLO(model='yolo11n.pt',task='detect')
 
 from tritonclient.http import InferenceServerClient
 
-print("Connecting to Triton Inference Server")
+print("Connecting to AI Inference Server")
 # Wait for the Triton server to start
 triton_client = InferenceServerClient(url="localhost:8110", verbose=True, ssl=False)
 

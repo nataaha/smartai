@@ -61,7 +61,33 @@ class StreamingTaskApp(BaseModel, Application):
         return self.app.topic.name
     def set_topic(self,topic="demo",**kwargs):
         return self.app.topic(topic, **kwargs)
-    def _run(self):
+    
+    def df_run(self):
+        """
+        Start processing data from Kafka using provided `StreamingDataFrame`
+
+        Once started, it can be safely terminated with a `SIGTERM` signal
+        (like Kubernetes does) or a typical `KeyboardInterrupt` (`Ctrl+C`).
+
+
+        Example Snippet:
+
+        ```python
+        from quixstreams import Application
+
+        # Set up an `app = Application` and  `sdf = StreamingDataFrame`;
+        # add some operations to `sdf` and then run everything.
+
+        app = Application(broker_address='localhost:9092', consumer_group='group')
+        topic = app.topic('test-topic')
+        df = app.dataframe(topic)
+        df.apply(lambda value, context: print('New message', value)
+
+        app.df_run()
+        ```
+        """
+        self._df_run()
+    def _df_run(self):
         print(f"Stuck here")
         self._setup_signal_handlers()
         print(f"Stuck out here")
@@ -165,7 +191,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     try:
         print("Start")
 
-        s_app.run()
+        s_app.df_run()
         print("End")
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
