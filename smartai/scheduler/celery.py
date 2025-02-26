@@ -4,7 +4,10 @@ scheduler = Celery('smartai_scheduler',
     broker="redis://localhost:6379/0",
     backend="redis://localhost:6379/0",
     include=['smartai.scheduler.tasks'],
-    broker_connection_retry_on_startup = True
+    broker_connection_retry_on_startup = True,
+    task_serializer="json",
+    result_serializer="json",
+    accept_content=["json"],
 )
 
 # Optional configuration, see the application user guide.
