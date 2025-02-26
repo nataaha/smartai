@@ -83,17 +83,16 @@ async def lifespan(app: FastAPI):
         # Run scheduler tasks
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
         run_pipeline_http_opensearch.delay(verify_certs=False)
-        tasks = [
-            asyncio.create_task(run_flow_main()),
-        ]       
+        #tasks = [
+        #    asyncio.create_task(run_flow_main()),
+        #]       
         yield
-        for task in tasks:
-            task.cancel()
-        try:
-            await task  # Ensure proper cleanup
-        #await asyncio.gather(*tasks, return_exceptions=True)
-        except asyncio.CancelledError:
-            print("Task cancelled successfully.")
+        #for task in tasks:
+        #    task.cancel()
+        #try:
+        #    await task  # Ensure proper cleanup
+        #except asyncio.CancelledError:
+        #    print("Task cancelled successfully.")
     finally:
         # Disconnent
         if(app.get('db_conn')):
