@@ -87,8 +87,10 @@ class StreamingTaskApp(Application):
         )
         if self.is_quix_app:
             self._quix_runtime_init()
-        print("Start polling0")
-        #self.setup_topics()
+        try:
+            self.setup_topics()
+        except Exception as e:
+            logger.error(f"Error when setting up topics: {e}")
         print("Start polling1")
         exit_stack = contextlib.ExitStack()
         exit_stack.enter_context(self._processing_context)
@@ -96,14 +98,11 @@ class StreamingTaskApp(Application):
         exit_stack.enter_context(self._consumer)
         exit_stack.enter_context(self._source_manager)
         exit_stack.push(self._exception_handler)
-        print("Start polling2")
         with exit_stack:
             # Subscribe to topics in Kafka and start polling
             if self._dataframe_registry.consumer_topics:
-                print("Start polling")
                 self._run_dataframe()
             else:
-                print("Start pollingX")
                 self._run_sources()
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
@@ -132,7 +131,7 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
                 )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
-    app = StreamingTaskApp(kafka_brokers=brokers,broker_address=brokers, consumer_group="sink_stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers,broker_address=brokers, consumer_group="stream_demo")
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
     duckdb_sink = DuckDBSink(
@@ -159,13 +158,13 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         batch_size=50,
         verify_certs=verify_certs
     )
-    app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="sink_opensearch_stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="stream_demo")
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
 
     try:
-        sdf = sdf.update(lambda row: ingest_vectors(row))
-        #sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
+        #sdf = sdf.update(lambda row: ingest_vectors(row))
+        sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
     finally:
