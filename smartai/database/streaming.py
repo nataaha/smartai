@@ -126,8 +126,9 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         opensearch_sink.close()
     
     #sdf.sink(opensearch_sink)
-    print("Tasker running")
+    
     s_app.run()
+    print("Tasker running")
 
 def ingest_vectors(row:Any):    
     return row

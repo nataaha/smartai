@@ -47,8 +47,7 @@ class OpenSearchClient(BaseModel):
 
     def close(self):
         if self.client:
-            return self.client.close()
-        return None
+            self.client.close()
 
 class OpenSearchSink(OpenSearchClient, BatchingSink):
     batch_size: int = 1000
