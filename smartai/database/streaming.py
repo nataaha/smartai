@@ -127,7 +127,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     
     #sdf.sink(opensearch_sink)
     try:
-        s_app.run()
+        s_app.run(sdf)
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
     print("Tasker running")
