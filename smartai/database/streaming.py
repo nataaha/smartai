@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 from datetime import timedelta
 import json
 import uuid
@@ -13,7 +14,6 @@ from bytewax.connectors.kafka import operators as kop, KafkaSinkMessage
 import logging
 
 from bytewax.outputs import DynamicSink, StatelessSinkPartition
-from pydantic import BaseModel, Field
 from itertools import chain
 
 from pymilvus import (
@@ -23,7 +23,7 @@ from pymilvus import (
     Collection,
 )
 import quixstreams as qst
-#from quixstreams.kafka import Producer
+from quixstreams.kafka import ConnectionConfig
 from quixstreams import Application
 
 from smartai.api.analytics import postEmbedding
@@ -39,28 +39,12 @@ logger = logging.getLogger(__name__)
 brokers = "localhost:9092"
 
 # Define the consumer application and settings
-class StreamingTaskApp(BaseModel, Application):
-    kafka_brokers: str = brokers
-    consumer_group: str = "stream_demo"
-    app: Any = None
-    def get_app(self):
-        try:
-            if not self.app:
-                self.app = Application(
-                    broker_address=self.kafka_brokers,
-                    consumer_group=self.consumer_group,
-                    auto_offset_reset="earliest",
-                    #on_message_processed=on_message_processed,
-                    consumer_extra_config={"allow.auto.create.topics": "true"},
-                )
-            return self.app
-        except Exception as e:
-            print(f"Error when creating application: {e}")
-            return None
-    def get_topic(self):
-        return self.app.topic.name
+class StreamingTaskApp(Application):    
+    def __init__(self, *args, kafka_brokers: Optional[Union[str, ConnectionConfig]]= None,**kwargs):
+        super().__init__(*args, **kwargs)
+        self.kafka_brokers = kafka_brokers
     def set_topic(self,topic="demo",**kwargs):
-        return self.app.topic(topic, **kwargs)
+        return self.topic(topic, **kwargs)
     
     def df_run(self):
         """
@@ -121,10 +105,9 @@ class StreamingTaskApp(BaseModel, Application):
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
-    stream_app = app.get_app()
-    topic = app.set_topic(f"dhis2-stream-{resource}")
+    topic = app.topic(f"dhis2-stream-{resource}")
     print(f"Sending events to topic: {topic.name}")
-    with stream_app.get_producer() as producer:
+    with app.get_producer() as producer:
     
         async for d in data:
             for index, event in d: 
@@ -161,12 +144,11 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
             "doc_uuid": "TEXT"
         }
     )
-    s_app = app.get_app()
-    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
-    sdf = s_app.dataframe(topic=input_topic)
+    input_topic = app.topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    sdf = app.dataframe(topic=input_topic)
     sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
-    s_app.run()
+    app.run()
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(
@@ -175,9 +157,8 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         verify_certs=verify_certs
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
-    s_app = app.get_app()
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
-    sdf = s_app.dataframe(topic=input_topic)
+    sdf = app.dataframe(topic=input_topic)
 
     try:
         sdf = sdf.update(lambda row: ingest_vectors(row))
@@ -191,7 +172,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     try:
         print("Start")
 
-        s_app.df_run()
+        app.df_run()
         print("End")
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
