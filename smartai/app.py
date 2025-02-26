@@ -38,7 +38,7 @@ from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_mi
 from starlette.middleware.sessions import SessionMiddleware
 
 from casdoor import AsyncCasdoorSDK
-
+import celery
 configuration = sync_init_config()
 
 # Authentication Settings
@@ -91,14 +91,12 @@ async def lifespan(app: FastAPI):
             except Exception:
                 print("Waiting for Celery worker to be ready...")
                 time.sleep(2)  # Retry every 2 seconds
-        from smartai.scheduler.tasks import run_pipeline_http_opensearch
+        
         
         tasks = [
             asyncio.create_task(run_flow_main()),
         ]  
-        print("Starting HTTP streaming")
-        run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
-     
+ 
         yield
         for task in tasks:
             task.cancel()
@@ -165,9 +163,19 @@ async def index():
         "data": []
     }
 
-@app.get("/public")
-def get_public():
-    return {"message": "Public Endpoint"}
+@app.post("/tasks")
+def get_tasks():
+    from smartai.scheduler.tasks import run_pipeline_http_opensearch
+    print("Starting HTTP streaming")
+    task = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
+    
+    return {"task_id": task.id }
+@app.get("/tasks/{task_id}")
+async def get_task_status(task_id: str):
+    # Check the task status from Celery
+    from celery.result import AsyncResult
+    result = AsyncResult(task_id, app=scheduler)
+    return {"task_id": task_id, "status": result.status}
 
 @app.get("/dashboard")
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
