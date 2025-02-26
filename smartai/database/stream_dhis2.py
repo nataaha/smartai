@@ -20,7 +20,6 @@ async def run_flow_main():
     })
     await SinkKafka(data=data, resource="dataElements")
     print("Processed successfully.")
-    return None
         
 def run_flow_http_opensearch(verify_certs: bool=True):
     """
