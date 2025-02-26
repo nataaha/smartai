@@ -52,14 +52,15 @@ class StreamingTaskApp(BaseModel):
     def get_app(self):
         return self.app
     def get_topic(self):
-        return self.app.topic.name
+        return self.app.topic
     def set_topic(self,topic="demo",**kwargs):
-        return self.app.topic(topic, **kwargs)
+        self.app.topic(topic, **kwargs)
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
     stream_app = app.get_app()
-    topic = app.set_topic(f"dhis2-stream-{resource}")
+    app.set_topic(f"dhis2-stream-{resource}")
+    topic = app.get_topic()
     print(f"Sending events to topic: {topic.name}")
     with stream_app.get_producer() as producer:
     
@@ -83,7 +84,6 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
                 )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
-    print("starting duckdb sink")
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_stream_demo")
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
@@ -100,13 +100,12 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         }
     )
     s_app = app.get_app()
-    print("Getting here")
-    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    input_topic = app.get_topic()
     sdf = s_app.dataframe(topic=input_topic)
     sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
     s_app.run()
-    return None
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(
@@ -116,10 +115,13 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     s_app = app.get_app()
-    input_topic = s_app.topic(f"dhis2-stream-{resource}", value_deserializer="json")
+    app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
+    input_topic = app.get_topic()
     sdf = s_app.dataframe(topic=input_topic)
     try:
+        print("In")
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
+        print("Out")
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
     finally:
@@ -127,7 +129,9 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     
     #sdf.sink(opensearch_sink)
     try:
-        s_app.run(sdf)
+        print("Start")
+        s_app.run()
+        print("End")
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
     print("Tasker running")
