@@ -126,8 +126,10 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         opensearch_sink.close()
     
     #sdf.sink(opensearch_sink)
-    
-    s_app.run()
+    try:
+        s_app.run()
+    except Exception as e:
+        logger.error(f"Exception occurred while running the app: {e}")
     print("Tasker running")
 
 def ingest_vectors(row:Any):    
