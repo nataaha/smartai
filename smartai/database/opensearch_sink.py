@@ -100,8 +100,8 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
         self.client = self.get_client()
         if not self.client:
             raise ValueError("OpenSearch client is not initialized")
-        if isinstance(data, Iterable):
-            data = self.generate_index_data(index_name=self.index_name, data=data, key=key)
+        #if isinstance(data, Iterable):
+        #    data = self.generate_index_data(index_name=self.index_name, data=data, key=key)
         succeeded = []
         failed = []
         try:

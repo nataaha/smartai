@@ -95,10 +95,11 @@ async def lifespan(app: FastAPI):
         
         tasks = [
             asyncio.create_task(run_flow_main()),
-        ]       
-        yield
+        ]  
         print("Starting HTTP streaming")
         run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
+     
+        yield
         for task in tasks:
             task.cancel()
         try:
