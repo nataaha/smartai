@@ -6,7 +6,7 @@ from smartai.database.stream_dhis2 import run_flow_http_opensearch, run_flow_mai
 @scheduler.task(name="smartai.database.stream_dhis2.run_flow_http_opensearch")
 def run_pipeline_http_opensearch(verify_certs:bool = True):
     try:
-        asyncio.create_task(run_flow_main())
+        #asyncio.create_task(run_flow_main())
         run_flow_http_opensearch(verify_certs=verify_certs)
     except Exception as e:
         print(f"Task error: {e}")
