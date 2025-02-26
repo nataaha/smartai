@@ -75,7 +75,9 @@ class StreamingTaskApp(Application):
         """
         self._df_run()
     def _df_run(self):
+        
         self._setup_signal_handlers()
+
         logger.info(
             f"Starting the Application with the config: "
             f'broker_address="{self._config.broker_address}" '
@@ -87,10 +89,9 @@ class StreamingTaskApp(Application):
         )
         if self.is_quix_app:
             self._quix_runtime_init()
-        try:
-            self.setup_topics()
-        except Exception as e:
-            logger.error(f"Error when setting up topics: {e}")
+
+        #self.setup_topics()
+
         print("Start polling1")
         exit_stack = contextlib.ExitStack()
         exit_stack.enter_context(self._processing_context)
@@ -110,9 +111,9 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
     topic = app.topic(f"dhis2-stream-{resource}")
     print(f"Sending events to topic: {topic.name}")
     with app.get_producer() as producer:
-    
         async for d in data:
             for index, event in d: 
+                print("d:",d)
                 doc_id = index
                 doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
                 doc_uuid = str(uuid.uuid4())
@@ -158,7 +159,11 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         batch_size=50,
         verify_certs=verify_certs
     )
-    app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="stream_demo")
+    app = StreamingTaskApp(
+        kafka_brokers=brokers, 
+        broker_address=brokers, 
+        consumer_group="stream_demo",
+        auto_offset_reset="earliest")
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
 
@@ -172,8 +177,6 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     
     #sdf.sink(opensearch_sink)
     try:
-        print("Start")
-
         app.df_run()
         print("End")
     except Exception as e:
