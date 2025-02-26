@@ -52,15 +52,14 @@ class StreamingTaskApp(BaseModel):
     def get_app(self):
         return self.app
     def get_topic(self):
-        return self.app.topic
+        return self.app.topic.name
     def set_topic(self,topic="demo",**kwargs):
-        self.app.topic(topic, **kwargs)
+        return self.app.topic(topic, **kwargs)
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
     stream_app = app.get_app()
-    app.set_topic(f"dhis2-stream-{resource}")
-    topic = app.get_topic()
+    topic = app.set_topic(f"dhis2-stream-{resource}")
     print(f"Sending events to topic: {topic.name}")
     with stream_app.get_producer() as producer:
     
@@ -100,8 +99,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         }
     )
     s_app = app.get_app()
-    app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
-    input_topic = app.get_topic()
+    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
     sdf = s_app.dataframe(topic=input_topic)
     sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
@@ -115,13 +113,10 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     )
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     s_app = app.get_app()
-    app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
-    input_topic = app.get_topic()
+    input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = s_app.dataframe(topic=input_topic)
     try:
-        print("In")
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
-        print("Out")
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
     finally:
