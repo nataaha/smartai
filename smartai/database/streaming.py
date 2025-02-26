@@ -107,7 +107,7 @@ class StreamingTaskApp(Application):
                 self._run_sources()
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
-    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers, brokers_ddress=brokers, consumer_group="stream_demo")
     topic = app.topic(f"dhis2-stream-{resource}")
     print(f"Sending events to topic: {topic.name}")
     with app.get_producer() as producer:
@@ -132,7 +132,7 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
                 )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
-    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers,brokers_ddress=brokers, consumer_group="sink_stream_demo")
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
     duckdb_sink = DuckDBSink(
@@ -159,7 +159,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         batch_size=50,
         verify_certs=verify_certs
     )
-    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers, brokers_ddress=brokers, consumer_group="sink_opensearch_stream_demo")
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
 

@@ -1,16 +1,14 @@
-import asyncio
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 from smartai.auth.utils import ApiClient
 from smartai.database.streaming import SinkKafka, sink_opensearch
 
 
-def deduplicate(state, item):
+def deduplicate(state: Any, item: Dict[str, Any]) -> Tuple[Any, Optional[Dict[str, Any]]]:
     tracked_id = item["trackedEntityInstance"]
     if tracked_id not in state:
         state.add(tracked_id)
         return state, item
-    return state, None  # Ignore duplicates
-
+    return state, None  # Ignore duplicate
 
 async def run_flow_main():
     api_client = ApiClient()
