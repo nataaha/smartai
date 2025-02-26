@@ -39,18 +39,24 @@ logger = logging.getLogger(__name__)
 brokers = "localhost:9092"
 
 # Define the consumer application and settings
-class StreamingTaskApp(BaseModel):
+class StreamingTaskApp(BaseModel, Application):
     kafka_brokers: str = brokers
     consumer_group: str = "stream_demo"
-    app: Any = Application(
-        broker_address=kafka_brokers,
-        consumer_group=consumer_group,
-        auto_offset_reset="earliest",
-        #on_message_processed=on_message_processed,
-        consumer_extra_config={"allow.auto.create.topics": "true"},
-    )
+    app: Any = None
     def get_app(self):
-        return self.app
+        try:
+            if not self.app:
+                self.app = Application(
+                    broker_address=self.kafka_brokers,
+                    consumer_group=self.consumer_group,
+                    auto_offset_reset="earliest",
+                    #on_message_processed=on_message_processed,
+                    consumer_extra_config={"allow.auto.create.topics": "true"},
+                )
+            return self.app
+        except Exception as e:
+            print(f"Error when creating application: {e}")
+            return None
     def get_topic(self):
         return self.app.topic.name
     def set_topic(self,topic="demo",**kwargs):
@@ -127,6 +133,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     #sdf.sink(opensearch_sink)
     try:
         print("Start")
+
         s_app.run()
         print("End")
     except Exception as e:
