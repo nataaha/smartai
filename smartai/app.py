@@ -1,11 +1,13 @@
 import asyncio
 from contextlib import asynccontextmanager
 import os
+import time
 from typing import Any, AsyncGenerator, Generator, LiteralString
 
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 
+from smartai import scheduler
 from smartai.api.searchVector import SearchVector
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User
@@ -81,8 +83,16 @@ async def lifespan(app: FastAPI):
         app.http_client = httpx.AsyncClient()
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
+        while True:
+            try:
+                # Attempt to ping the Celery worker (simple check)
+                scheduler.control.ping()
+                break
+            except Exception:
+                print("Waiting for Celery worker to be ready...")
+                time.sleep(2)  # Retry every 2 seconds
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
-        run_pipeline_http_opensearch.delay(verify_certs=False)
+        run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
         #tasks = [
         #    asyncio.create_task(run_flow_main()),
         #]       

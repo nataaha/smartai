@@ -16,7 +16,10 @@ scheduler.conf.update(
     worker_send_task_events = True,
     task_send_sent_event = True
 )
-
+scheduler.conf.task_routes = {
+    'smartai.scheduler.tasks.run_pipeline_http_opensearch': {'queue': 'smartai'},
+ #   'smartai.scheduler.tasks.run_pipeline_duckdb': {'queue': 'queue2'},
+}
 
 if __name__ == '__main__':
     scheduler.start()
