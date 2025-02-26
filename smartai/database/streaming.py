@@ -115,8 +115,10 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     s_app = app.get_app()
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = s_app.dataframe(topic=input_topic)
+
     try:
-        sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
+        sdf = sdf.update(lambda row: ingest_vectors(row))
+        #sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
     finally:
@@ -132,6 +134,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     print("Tasker running")
 
 def ingest_vectors(row:Any):    
+    print(f"row: {row}")
     return row
 
 
