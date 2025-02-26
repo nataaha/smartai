@@ -11,7 +11,7 @@ fi
 echo "Starting the scheduler"
 echo "====================================="
 
-#celery -A smartai.scheduler control revoke all && pkill -9 -f "celery worker" && 
+#celery -A smartai.scheduler control revoke all && pkill -9 -f "smartai.scheduler worker" && 
 celery -A smartai.scheduler worker --loglevel=info --pool=eventlet &
 
 echo "##################"
