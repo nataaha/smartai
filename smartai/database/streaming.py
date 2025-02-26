@@ -75,7 +75,7 @@ class StreamingTaskApp(Application):
         """
         self._df_run()
     def _df_run(self):
-        
+
         self._setup_signal_handlers()
 
         logger.info(
@@ -89,10 +89,9 @@ class StreamingTaskApp(Application):
         )
         if self.is_quix_app:
             self._quix_runtime_init()
-
+        # Fix HERE because validation fails
         #self.setup_topics()
 
-        print("Start polling1")
         exit_stack = contextlib.ExitStack()
         exit_stack.enter_context(self._processing_context)
         exit_stack.enter_context(self._state_manager)
@@ -168,7 +167,6 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     sdf = app.dataframe(topic=input_topic)
 
     try:
-        #sdf = sdf.update(lambda row: ingest_vectors(row))
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
@@ -178,13 +176,10 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     #sdf.sink(opensearch_sink)
     try:
         app.df_run()
-        print("End")
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
-    print("Tasker running")
 
 def ingest_vectors(row:Any):    
-    print(f"row: {row}")
     return row
 
 
