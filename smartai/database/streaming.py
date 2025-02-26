@@ -88,7 +88,7 @@ class StreamingTaskApp(Application):
         if self.is_quix_app:
             self._quix_runtime_init()
         print("Start polling0")
-        self.setup_topics()
+        #self.setup_topics()
         print("Start polling1")
         exit_stack = contextlib.ExitStack()
         exit_stack.enter_context(self._processing_context)
