@@ -3,9 +3,12 @@ import asyncio
 from smartai.scheduler.celery import scheduler
 from smartai.database.stream_dhis2 import run_flow_http_opensearch
 
-@scheduler.task(name="Streaming HTTP to Search Sink")
+@scheduler.task(name="smartai.database.stream_dhis2.run_flow_http_opensearch")
 def run_pipeline_http_opensearch(verify_certs:bool = True):
-    run_flow_http_opensearch(verify_certs=verify_certs)
+    try:
+        run_flow_http_opensearch(verify_certs=verify_certs)
+    except Exception as e:
+        print(f"Task error: {e}")
 
 
 #@scheduler.task(name="Streaming to DuckDB Sink")
