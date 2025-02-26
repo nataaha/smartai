@@ -82,7 +82,7 @@ async def lifespan(app: FastAPI):
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
-        await run_pipeline_http_opensearch.delay(verify_certs=False)
+        run_pipeline_http_opensearch.delay(verify_certs=False)
         tasks = [
             asyncio.create_task(run_flow_main()),
         ]       
