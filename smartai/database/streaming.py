@@ -61,6 +61,37 @@ class StreamingTaskApp(BaseModel, Application):
         return self.app.topic.name
     def set_topic(self,topic="demo",**kwargs):
         return self.app.topic(topic, **kwargs)
+    def _run(self):
+        print(f"Stuck here")
+        self._setup_signal_handlers()
+        print(f"Stuck out here")
+        logger.info(
+            f"Starting the Application with the config: "
+            f'broker_address="{self._config.broker_address}" '
+            f'consumer_group="{self._config.consumer_group}" '
+            f'auto_offset_reset="{self._config.auto_offset_reset}" '
+            f"commit_interval={self._config.commit_interval}s "
+            f"commit_every={self._config.commit_every} "
+            f'processing_guarantee="{self._config.processing_guarantee}"'
+        )
+        if self.is_quix_app:
+            self._quix_runtime_init()
+
+        self.setup_topics()
+
+        exit_stack = contextlib.ExitStack()
+        exit_stack.enter_context(self._processing_context)
+        exit_stack.enter_context(self._state_manager)
+        exit_stack.enter_context(self._consumer)
+        exit_stack.enter_context(self._source_manager)
+        exit_stack.push(self._exception_handler)
+
+        with exit_stack:
+            # Subscribe to topics in Kafka and start polling
+            if self._dataframe_registry.consumer_topics:
+                self._run_dataframe()
+            else:
+                self._run_sources()
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
     app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="stream_demo")
