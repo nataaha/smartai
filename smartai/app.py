@@ -92,17 +92,19 @@ async def lifespan(app: FastAPI):
                 print("Waiting for Celery worker to be ready...")
                 time.sleep(2)  # Retry every 2 seconds
         from smartai.scheduler.tasks import run_pipeline_http_opensearch
-        run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
-        #tasks = [
-        #    asyncio.create_task(run_flow_main()),
-        #]       
+        
+        tasks = [
+            asyncio.create_task(run_flow_main()),
+        ]       
         yield
-        #for task in tasks:
-        #    task.cancel()
-        #try:
-        #    await task  # Ensure proper cleanup
-        #except asyncio.CancelledError:
-        #    print("Task cancelled successfully.")
+        for task in tasks:
+            task.cancel()
+        try:
+            await task  # Ensure proper cleanup
+        except asyncio.CancelledError:
+            print("Task cancelled successfully.")
+        print("Starting HTTP streaming")
+        run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
     finally:
         # Disconnent
         if(app.get('db_conn')):
