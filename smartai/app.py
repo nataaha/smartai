@@ -165,11 +165,15 @@ async def index():
 
 @app.post("/tasks")
 def get_tasks():
-    from smartai.scheduler.tasks import run_pipeline_http_opensearch
+    #from smartai.scheduler.tasks import run_pipeline_http_opensearch
     print("Starting HTTP streaming")
-    task = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
+    from smartai.database.stream_dhis2 import run_flow_http_opensearch
+    run_flow_http_opensearch(verify_certs=False)
+    #task = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs':False},queue="smartai")
     
-    return {"task_id": task.id }
+    #return {"task_id": task.id }
+    return { "task_id": "running" }
+
 @app.get("/tasks/{task_id}")
 async def get_task_status(task_id: str):
     # Check the task status from Celery
