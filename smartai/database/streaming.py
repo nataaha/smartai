@@ -75,9 +75,7 @@ class StreamingTaskApp(Application):
         """
         self._df_run()
     def _df_run(self):
-        print(f"Stuck here")
         self._setup_signal_handlers()
-        print(f"Stuck out here")
         logger.info(
             f"Starting the Application with the config: "
             f'broker_address="{self._config.broker_address}" '
@@ -89,21 +87,23 @@ class StreamingTaskApp(Application):
         )
         if self.is_quix_app:
             self._quix_runtime_init()
-
+        print("Start polling0")
         self.setup_topics()
-
+        print("Start polling1")
         exit_stack = contextlib.ExitStack()
         exit_stack.enter_context(self._processing_context)
         exit_stack.enter_context(self._state_manager)
         exit_stack.enter_context(self._consumer)
         exit_stack.enter_context(self._source_manager)
         exit_stack.push(self._exception_handler)
-
+        print("Start polling2")
         with exit_stack:
             # Subscribe to topics in Kafka and start polling
             if self._dataframe_registry.consumer_topics:
+                print("Start polling")
                 self._run_dataframe()
             else:
+                print("Start pollingX")
                 self._run_sources()
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
