@@ -43,7 +43,7 @@ class StreamingTaskApp(Application):
     def __init__(self, *args, kafka_brokers: Optional[Union[str, ConnectionConfig]]= "localhost:9092",**kwargs):
         super().__init__(*args, **kwargs)
         self.kafka_brokers = kafka_brokers 
-        if not self.broker_address:
+        if kafka_brokers:
             self.broker_address = kafka_brokers
 
     def set_topic(self,topic="demo",**kwargs):
@@ -159,7 +159,7 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         batch_size=50,
         verify_certs=verify_certs
     )
-    app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="sink_opensearch_stream_demo")
+    app = StreamingTaskApp(kafka_brokers=brokers, consumer_group="sink_opensearch_stream_demo")
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
 
