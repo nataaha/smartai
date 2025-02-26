@@ -123,7 +123,7 @@ async def fetch_multiple(
     tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" async for param in params }
     
     async for task in asyncio.as_completed(tasks):
-        yield await task
+        yield task
 
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
