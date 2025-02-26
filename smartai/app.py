@@ -7,7 +7,7 @@ from typing import Any, AsyncGenerator, Generator, LiteralString
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 
-from smartai import scheduler
+from smartai.scheduler.celery import scheduler
 from smartai.api.searchVector import SearchVector
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User
