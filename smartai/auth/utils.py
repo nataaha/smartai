@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any, AsyncGenerator, Dict, List, Optional, Iterable, Tuple
 from fastapi import HTTPException, Request, Depends
 
@@ -72,6 +73,7 @@ class ApiClient(BaseModel):
                 raise ValueError("dhis2 username and password are required")
             return self.get_session(), self.url
         return None, None
+    
     async def fetch_dhis2_stream(
         self,
         params: AppIntegrationQueryRequest,
@@ -83,20 +85,20 @@ class ApiClient(BaseModel):
                 The source and resource are required, and the query parameters
                 will be passed to the DHIS2 API.
 
-        Returns:
-            List[Dict[str, Any]]: A list of dictionaries, each representing a
-                tracked entity instance. The structure of the dictionaries is
-                determined by the DHIS2 API.
+        Yields:
+            AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]: A generator of tuples.
+                Each tuple contains a unique ID and the corresponding data.
+                The structure of the data is determined by the DHIS2 API.
         """
         query_params = {key: value for key, value in params.items() if key not in ["source", "resource"]}
         try:
             session, url = await self.get_dhis2_auth_session(params=params)
-            response = await session.get(
-                f"{url}/api/{params.get("resource")}", params=query_params
+            response: Any = await session.get(
+                f"{url}/api/{params.get('resource')}", params=query_params
             )
             if response.status_code == 200:
-                data = response.json().get(f"{params.get("resource")}", [])
-                yield [(post["id"], post) for post in data] 
+                data: List[Dict[str, Any]] = response.json().get(f"{params.get('resource')}", [])
+                yield [(post["id"], post) for post in data]
             else:
                 yield []
         finally:
@@ -104,6 +106,25 @@ class ApiClient(BaseModel):
 
     async def close(self):
         self.client.aclose()
+async def fetch_multiple(
+    self, params: List[AppIntegrationQueryRequest]
+) -> AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]:
+    """Fetch multiple endpoints from an API server.
+
+    Args:
+        params (List[AppIntegrationQueryRequest]): A list of parameters for the requests.
+            Each parameter is the same as the parameter for the fetch_dhis2_stream method.
+
+    Yields:
+        AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]: A generator of lists of tuples.
+            Each tuple contains a unique ID and the corresponding data.
+            The structure of the data is determined by the API endpoint results.
+    """
+    tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" async for param in params }
+    
+    async for task in asyncio.as_completed(tasks):
+        yield await task
+
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
 

@@ -10,14 +10,43 @@ def deduplicate(state: Any, item: Dict[str, Any]) -> Tuple[Any, Optional[Dict[st
         return state, item
     return state, None  # Ignore duplicate
 
-async def run_flow_main():
+async def run_flow_main() -> None:
+    """
+    Streams data from DHIS2's HTTP API to Kafka.
+
+    This function is a scheduled task which runs periodically and streams data
+    from the DHIS2 HTTP API to Kafka. The data is fetched from the API using
+    the `ApiClient` and then written to Kafka using the `SinkKafka` function.
+
+    :return: None
+    """
     api_client = ApiClient()
-    data = api_client.fetch_dhis2_stream(params={
+
+    try:
+        data = await api_client.fetch_dhis2_stream(params={
             'source': 'dhis2',
             'resource': 'dataElements'
-    })
-    await SinkKafka(data=data, resource="dataElements")
-    print("Processed successfully.")
+        })
+        if data is not None:
+            await SinkKafka(data=data, resource="dataElements")
+        else:
+            print("No data to process.")
+
+        api_params = [
+            {
+                'source': 'dhis2',
+                'resource': 'organisationUnits'
+            }
+        ]
+        async for resource, response in api_client.fetch_multiple(api_params):
+            print("resource:",resource)
+            print("response:",response)
+            if response is not None:
+                await SinkKafka(data=response, resource=resource)
+            else:
+                print("No data to process.")
+    except Exception as e:
+        print(f"An error occurred while running the task: {e}")
         
 def run_flow_http_opensearch(verify_certs: bool=True):
     """

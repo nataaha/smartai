@@ -108,11 +108,9 @@ class StreamingTaskApp(Application):
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
     app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="stream_demo")
     topic = app.topic(f"dhis2-stream-{resource}")
-    print(f"Sending events to topic: {topic.name}")
     with app.get_producer() as producer:
         async for d in data:
             for index, event in d: 
-                print("d:",d)
                 doc_id = index
                 doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
                 doc_uuid = str(uuid.uuid4())
