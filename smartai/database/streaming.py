@@ -40,9 +40,12 @@ brokers = "localhost:9092"
 
 # Define the consumer application and settings
 class StreamingTaskApp(Application):    
-    def __init__(self, *args, kafka_brokers: Optional[Union[str, ConnectionConfig]]= None,**kwargs):
+    def __init__(self, *args, kafka_brokers: Optional[Union[str, ConnectionConfig]]= "localhost:9092",**kwargs):
         super().__init__(*args, **kwargs)
-        self.kafka_brokers = kafka_brokers
+        self.kafka_brokers = kafka_brokers 
+        if not self.broker_address:
+            self.broker_address = kafka_brokers
+
     def set_topic(self,topic="demo",**kwargs):
         return self.topic(topic, **kwargs)
     
