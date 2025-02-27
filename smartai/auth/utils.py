@@ -122,7 +122,7 @@ class ApiClient(BaseModel):
         """
         tasks = { self.fetch_dhis2_stream(param): f"{param.get('resource')}" for param in params }
         print("start")
-        async for task in asyncio.as_completed(tasks):
+        for task in asyncio.as_completed(tasks):
             print("task:",task)
             resource = tasks[task]
             result = await task
