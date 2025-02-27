@@ -26,10 +26,7 @@ async def run_flow_main() -> None:
         'source': 'dhis2',
         'resource': 'dataElements'
     })
-    if data is not None:
-        await SinkKafka(data=data, resource="dataElements")
-    else:
-        print("No data to process.")
+    await SinkKafka(data=data, resource="dataElements")
 
     api_params = [
         {
