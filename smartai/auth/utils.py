@@ -106,26 +106,26 @@ class ApiClient(BaseModel):
 
     async def close(self):
         self.client.aclose()
-async def fetch_multiple(
-    self, params: List[AppIntegrationQueryRequest]
-) -> AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]:
-    """Fetch multiple endpoints from an API server.
+    async def fetch_multiple(
+        self, params: List[AppIntegrationQueryRequest]
+    ) -> AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]:
+        """Fetch multiple endpoints from an API server.
 
-    Args:
-        params (List[AppIntegrationQueryRequest]): A list of parameters for the requests.
-            Each parameter is the same as the parameter for the fetch_dhis2_stream method.
+        Args:
+            params (List[AppIntegrationQueryRequest]): A list of parameters for the requests.
+                Each parameter is the same as the parameter for the fetch_dhis2_stream method.
 
-    Yields:
-        AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]: A generator of lists of tuples.
-            Each tuple contains a unique ID and the corresponding data.
-            The structure of the data is determined by the API endpoint results.
-    """
-    tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" for param in params }
-    for task in asyncio.as_completed(tasks):
-        print("task:",task)
-        resource = tasks[task]
-        result = await task
-        yield resource, result
+        Yields:
+            AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]: A generator of lists of tuples.
+                Each tuple contains a unique ID and the corresponding data.
+                The structure of the data is determined by the API endpoint results.
+        """
+        tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" for param in params }
+        for task in asyncio.as_completed(tasks):
+            print("task:",task)
+            resource = tasks[task]
+            result = await task
+            yield resource, result
 
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
