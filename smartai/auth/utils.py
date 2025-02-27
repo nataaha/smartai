@@ -120,12 +120,12 @@ async def fetch_multiple(
             Each tuple contains a unique ID and the corresponding data.
             The structure of the data is determined by the API endpoint results.
     """
-    print("Here")
-    tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" async for param in params }
-    print("Here1")
-    async for task in asyncio.as_completed(tasks):
-        print("Here2")
-        yield task
+    tasks = { asyncio.create_task(self.fetch_dhis2_stream(param)): f"{param.get('resource')}" for param in params }
+    for task in asyncio.as_completed(tasks):
+        print("task:",task)
+        resource = tasks[task]
+        result = await task
+        yield resource, result
 
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme

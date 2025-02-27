@@ -42,7 +42,7 @@ async def run_flow_main() -> None:
             print("resource:",resource)
             print("response:",response)
             if response is not None:
-                await SinkKafka(data=response, resource=resource)
+                SinkKafka(data=response, resource=resource)
             else:
                 print("No data to process.")
     except Exception as e:
