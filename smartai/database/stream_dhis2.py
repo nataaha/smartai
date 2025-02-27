@@ -22,31 +22,29 @@ async def run_flow_main() -> None:
     """
     api_client = ApiClient()
 
-    try:
-        data = api_client.fetch_dhis2_stream(params={
+    data = api_client.fetch_dhis2_stream(params={
+        'source': 'dhis2',
+        'resource': 'dataElements'
+    })
+    if data is not None:
+        await SinkKafka(data=data, resource="dataElements")
+    else:
+        print("No data to process.")
+
+    api_params = [
+        {
             'source': 'dhis2',
-            'resource': 'dataElements'
-        })
-        if data is not None:
-            await SinkKafka(data=data, resource="dataElements")
+            'resource': 'organisationUnits'
+        }
+    ]
+    async for resource, response in api_client.fetch_multiple(api_params):
+        print("resource:",resource)
+        print("response:",response)
+        if response is not None:
+            await SinkKafka(data=response, resource=resource)
         else:
             print("No data to process.")
 
-        api_params = [
-            {
-                'source': 'dhis2',
-                'resource': 'organisationUnits'
-            }
-        ]
-        async for resource, response in api_client.fetch_multiple(api_params):
-            print("resource:",resource)
-            print("response:",response)
-            if response is not None:
-                await SinkKafka(data=response, resource=resource)
-            else:
-                print("No data to process.")
-    except Exception as e:
-        print(f"An error occurred while running the task: {e}")
         
 def run_flow_http_opensearch(verify_certs: bool=True):
     """
