@@ -208,7 +208,8 @@ async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse
     sdk = request.app.CASDOOR_SDK
     token = await sdk.get_oauth_token(code_req)
     access_token = token.get("access_token")
-    user = sdk.parse_jwt_token(access_token)
+    if isinstance(access_token, bytes):
+        user = sdk.parse_jwt_token(access_token)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid token")
     request.session["casdoorUser"] = user

@@ -26,8 +26,6 @@ async def create_integration(document: IntegrationModel):
 @router.post("/", response_class=JSONResponse)
 async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()]):
     """Fetch data from DHIS2"""
-    print(f"Post Params:",params)
-    query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
@@ -40,7 +38,6 @@ async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()
 @router.get("", response_class=JSONResponse)
 @router.get("/", response_class=JSONResponse)
 async def get_integration(params: Annotated[AppIntegrationQueryRequest, Query()]):
-    print(f"Params:",params)
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
