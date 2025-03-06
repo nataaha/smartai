@@ -210,9 +210,9 @@ async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse
     access_token = token.get("access_token")
     if isinstance(access_token, bytes):
         user = sdk.parse_jwt_token(access_token)
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    request.session["casdoorUser"] = user
+        if not user:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        request.session["casdoorUser"] = user
     """
     user_info = await casdoor_sdk.get_user_info(token["access_token"])
 
@@ -231,7 +231,7 @@ async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse
         in_user = User.objects.create_user(user.get('name'), user.get('email'), user.get('password'))
         in_user.save()"""
     response = JSONResponse(content={ "status":"ok", "token": token })
-    response.set_cookie(key="fastapi-session", value=token.get("access_token"))
+    response.set_cookie(key="fastapi-session", value=access_token)
     return response
 
 @app.post("/signout", response_class=JSONResponse)
