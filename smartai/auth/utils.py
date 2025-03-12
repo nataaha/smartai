@@ -121,7 +121,8 @@ class ApiClient(BaseModel):
                 The structure of the data is determined by the API endpoint results.
         """
         tasks = { self.fetch_dhis2_stream(param): f"{param.get('resource')}" for param in params }
-        print("start")
+        print("start",tasks)
+        print("tasks:",asyncio.as_completed(tasks))
         for task in asyncio.as_completed(tasks):
             print("task:",task)
             resource = tasks[task]
