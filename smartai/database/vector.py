@@ -40,9 +40,7 @@ class MilvusVectorHandler:
 
     def _connect_to_milvus(self) -> MilvusDocumentIndex[VectorDocument]:
         """Connect to the Milvus cluster and initialize the DocumentIndex."""
-        print("host:",self.host)
         milvus_config = MilvusDocumentIndex.DBConfig(
-            uri=self.uri,
             token=self.token,
             collection_name=self.collection_name,
             host=self.host,
