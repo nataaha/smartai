@@ -1,6 +1,98 @@
+from queue import Queue
+from threading import Timer
 from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
+from docarray import BaseDoc
+from docarray.typing import NdArray
+from docarray.index import MilvusDocumentIndex
+from docarray.array.storage.milvus import MilvusConfig
 
+class VectorDocument(BaseDoc):
+    text: str 
+    embedding: NdArray[128] 
+
+
+
+class MilvusVectorHandler(MilvusClient):
+
+    def __init__(self,*args, uri: str, token: str, collection_name: str,batch_size: int = 100, flush_interval: int = 10,**kwargs):
+        super().__init__(*args, **kwargs)
+        """
+        Initialize the Milvus handler with batching support.
+
+        :param uri: Milvus cluster URI
+        :param token: Milvus authentication token
+        :param collection_name: Name of the Milvus collection
+        :param batch_size: Maximum number of documents in a batch
+        :param flush_interval: Time interval (in seconds) to flush the batch
+        """
+        self.uri = uri
+        self.token = token
+        self.collection_name = collection_name
+        self.doc_index = self._connect_to_milvus()
+        self.batch_size = batch_size
+        self.flush_interval = flush_interval
+        self.batch = Queue(maxsize=batch_size)
+        self.doc_index = self._connect_to_milvus()
+        self._start_flush_timer()
+
+    def _connect_to_milvus(self) -> MilvusDocumentIndex[VectorDocument]:
+        """Connect to the Milvus cluster and initialize the DocumentIndex."""
+        milvus_config = MilvusConfig(
+            uri=self.uri,
+            token=self.token,
+            collection_name=self.collection_name,
+        )
+        return MilvusDocumentIndex[VectorDocument](storage='milvus', config=milvus_config)
+
+    def insert_data(self, text: str, embedding: list):
+        """Insert a document into the Milvus collection."""
+        doc = VectorDocument(text=text, embedding=embedding)
+        self.doc_index.index(doc)
+
+    def search_by_embedding(self, query_embedding: list, limit: int = 5):
+        """Search for similar documents using a query embedding."""
+        query_doc = VectorDocument(embedding=query_embedding)
+        results = self.doc_index.find(query_doc, limit=limit)
+        return [{"text": result.text, "embedding": result.embedding} for result in results]
+
+    def search_by_text(self, text: str):
+        """Search for documents by text (metadata-based search)."""
+        results = self.doc_index.filter({"text": text})
+        return [{"text": result.text, "embedding": result.embedding} for result in results]
+    def _start_flush_timer(self):
+        """Start a timer to flush the batch periodically."""
+        self.timer = Timer(self.flush_interval, self._flush_batch)
+        self.timer.start()
+
+    def _flush_batch(self):
+        """Flush the current batch to Milvus."""
+        if not self.batch.empty():
+            documents = []
+            while not self.batch.empty():
+                documents.append(self.batch.get())
+            self.doc_index.index(documents)
+            print(f"Flushed {len(documents)} documents to Milvus")
+        self._start_flush_timer()  # Restart the timer
+
+    def write(self, data: dict):
+        """
+        Write data to the batch. Flush the batch if it reaches the batch size.
+        """
+        try:
+            text = data.get("text")
+            embedding = data.get("embedding")
+            if text is None or embedding is None:
+                raise ValueError("Data must contain 'text' and 'embedding' fields")
+
+            doc = VectorDocument(text=text, embedding=embedding)
+            self.batch.put(doc)
+
+            # Flush the batch if it reaches the batch size
+            if self.batch.qsize() >= self.batch_size:
+                self._flush_batch()
+        except Exception as e:
+            print(f"Error writing to batch: {e}")
 
 class VectorStoreDB(MilvusClient):
     # Define Milvus collection schema

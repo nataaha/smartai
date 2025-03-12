@@ -27,6 +27,7 @@ async def run_flow_main() -> None:
         'resource': 'dataElements'
     })
     await SinkKafka(data=data, resource="dataElements")
+    print("Ended streaming data elements")
 
     api_params = [
         {

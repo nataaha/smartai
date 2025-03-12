@@ -4,7 +4,7 @@ from beanie import init_beanie
 from fastapi import FastAPI
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
 
-from smartai.database.vector import VectorStoreDB
+from smartai.database.vector import MilvusVectorHandler, VectorStoreDB
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.metadata.schemas import MetadataModel
 from smartai.server.uischemas.schemas import UiSchemasModel
@@ -41,11 +41,23 @@ async def init_vector_db():
         password= vector_conf.get('password') or MILVUS_PASSWORD
         
     ) 
+
+    # Initialize the Milvus handler
+    milvus_handler = MilvusVectorHandler(
+        uri=vector_conf.get('uri') or MILVUS_HOST,
+        token=vector_conf.get('token') or MILVUS_API_KEY,
+        collection_name=vector_conf.get('database') or "default",
+        host= vector_conf.get('host') or MILVUS_HOST, 
+        port= vector_conf.get('port') or MILVUS_PORT,
+        user= vector_conf.get('user') or MILVUS_USER,
+        password= vector_conf.get('password') or MILVUS_PASSWORD
+    )
     return {
         'client': vector_db_client,
         'dimension': dimension,
         'store': vector_store,
-        'drop_collection': drop_collection
+        'drop_collection': drop_collection,
+        'milvus_handler': milvus_handler
     }
 async def get_config_mongodb():
     # Database Settings
