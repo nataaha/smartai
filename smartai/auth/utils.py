@@ -124,7 +124,7 @@ class ApiClient(BaseModel):
         print("start",tasks)
         print("tasks:",asyncio.as_completed(tasks))
         for task in asyncio.as_completed(tasks):
-            print("task:",task)
+            print("task:",await task)
             resource = tasks[task]
             result = task
             yield resource, result
