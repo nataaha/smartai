@@ -32,11 +32,13 @@ async def run_flow_main() -> None:
         {
             'source': 'dhis2',
             'resource': 'organisationUnits'
+        },
+        {
+            'source': 'dhis2',
+            'resource': 'categoryOptionCombos'
         }
     ]
     async for resource, response in api_client.fetch_multiple(api_params):
-        print("resource:",resource)
-        print("response:",response)
         if response is not None:
             await SinkKafka(data=response, resource=resource)
         else:
