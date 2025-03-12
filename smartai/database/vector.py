@@ -42,7 +42,7 @@ class MilvusVectorHandler:
         """Connect to the Milvus cluster and initialize the DocumentIndex."""
         milvus_config = MilvusDocumentIndex.DBConfig(
             token=self.token,
-            host=self.host,
+            host=self.host.removeprefix("https://"),
             port=self.port,
             user=self.user,
             password=self.password,
