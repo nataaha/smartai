@@ -4,7 +4,7 @@ from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
 from docarray import BaseDoc
 from docarray.typing import NdArray
-from docarray.index.backends.milvus import MilvusocumentIndex
+from docarray.index.backends.milvus import MilvusDocumentIndex
 
 class VectorDocument(BaseDoc):
     text: str 
