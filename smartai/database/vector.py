@@ -4,8 +4,7 @@ from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
 from docarray import BaseDoc
 from docarray.typing import NdArray
-from docarray.index import MilvusDocumentIndex
-from docarray.array.storage.milvus import MilvusConfig
+from docarray.index.backends.milvus import MilvusocumentIndex
 
 class VectorDocument(BaseDoc):
     text: str 
@@ -38,12 +37,17 @@ class MilvusVectorHandler(MilvusClient):
 
     def _connect_to_milvus(self) -> MilvusDocumentIndex[VectorDocument]:
         """Connect to the Milvus cluster and initialize the DocumentIndex."""
-        milvus_config = MilvusConfig(
+        milvus_config = MilvusDocumentIndex.DBConfig(
             uri=self.uri,
             token=self.token,
             collection_name=self.collection_name,
+            host=self.host,
+            port=self.port,
+            user=self.username,
+            password=self.password,
+            index_name = self.collection_name
         )
-        return MilvusDocumentIndex[VectorDocument](storage='milvus', config=milvus_config)
+        return MilvusDocumentIndex[VectorDocument](db_config=milvus_config)
 
     def insert_data(self, text: str, embedding: list):
         """Insert a document into the Milvus collection."""
