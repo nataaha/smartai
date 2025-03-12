@@ -12,7 +12,7 @@ class VectorDocument(BaseDoc):
 
 
 
-class MilvusVectorHandler(MilvusClient):
+class MilvusVectorHandler:
 
     def __init__(self,*args, host:str, port: str, uri: str, token: str, user: str, password: str, collection_name: str,batch_size: int = 100, flush_interval: int = 10,**kwargs):
         super().__init__(*args, **kwargs)
@@ -36,11 +36,11 @@ class MilvusVectorHandler(MilvusClient):
         self.batch_size = batch_size
         self.flush_interval = flush_interval
         self.batch = Queue(maxsize=batch_size)
-        self.doc_index = self._connect_to_milvus()
         self._start_flush_timer()
 
     def _connect_to_milvus(self) -> MilvusDocumentIndex[VectorDocument]:
         """Connect to the Milvus cluster and initialize the DocumentIndex."""
+        print("host:",self.host)
         milvus_config = MilvusDocumentIndex.DBConfig(
             uri=self.uri,
             token=self.token,
