@@ -21,7 +21,7 @@ httpx
 transformers
 casdoor
 beanie
-docarray
+docarray[pymilvus]
 tf-keras
 redis
 bytewax
