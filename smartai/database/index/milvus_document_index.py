@@ -74,7 +74,7 @@ VALID_INDEX_TYPES = [
 
 TSchema = TypeVar('TSchema', bound=BaseDoc)
 
-
+# Modified from https://github.com/docarray/docarray/blob/main/docarray/index/backends/milvus.py
 class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
     def __init__(self, db_config=None, **kwargs):
         """Initialize MilvusDocumentIndex"""
@@ -85,16 +85,6 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._runtime_config: MilvusDocumentIndex.RuntimeConfig = cast(
             MilvusDocumentIndex.RuntimeConfig, self._runtime_config
         )
-
-        """
-        self._client = connections.connect(
-            db_name="default",
-            host=self._db_config.host,
-            port=self._db_config.port,
-            user=self._db_config.user,
-            password=self._db_config.password,
-            token=self._db_config.token,
-        )"""
         self._client = MilvusClient(
             db_name="default",
             uri = self._db_config.uri,

@@ -16,7 +16,7 @@ class VectorDocument(BaseDoc):
 
 class MilvusVectorHandler:
 
-    def __init__(self,*args, host:str, port: str, uri: str, token: str, user: str, password: str, collection_name: str,batch_size: int = 100, flush_interval: int = 10,**kwargs):
+    def __init__(self,*args, host:str, port: str, uri: str, token: str, user: str, password: str, collection_name: str, dimension:int = 4096, batch_size: int = 100, flush_interval: int = 10,**kwargs):
         super().__init__(*args, **kwargs)
         """
         Initialize the Milvus handler with batching support.
@@ -34,6 +34,7 @@ class MilvusVectorHandler:
         self.user = user
         self.password = password
         self.collection_name = collection_name
+        self.dimension = dimension
         self.doc_index = self._connect_to_milvus()
         self.batch_size = batch_size
         self.flush_interval = flush_interval
@@ -50,6 +51,7 @@ class MilvusVectorHandler:
             user=self.user,
             password=self.password,
             index_name = self.collection_name
+            dimension = self.dimension
         )
         return MilvusDocumentIndex[VectorDocument](db_config=milvus_config)
 
