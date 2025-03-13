@@ -81,7 +81,8 @@ class DuckDBSink(BatchingSink):
                     if 'timestamp' not in value:
                         value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
-                        value['timestamp'] = pendulum.parse(value['timestamp']).to_iso8601_string()
+                        print(f"value:{item.timestamp}:{value['timestamp']}:{type(value['timestamp'])}:")
+                        #value['timestamp'] = pendulum.parse(value['timestamp']).to_iso8601_string()
                     ts = item.timestamp
                     values.append(list(value.values()))
                     min_timestamp = min(ts, min_timestamp)

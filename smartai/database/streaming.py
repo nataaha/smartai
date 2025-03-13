@@ -172,7 +172,6 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         logger.error(f"Exception occurred while writing to opensearch: {e}")
     #finally:
     #    opensearch_sink.close()
-    print("Executed search task")
     #sdf.sink(opensearch_sink)
     try:
         app.df_run()
