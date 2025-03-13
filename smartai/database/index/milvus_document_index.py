@@ -362,10 +362,12 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             "metric_type": metric_type,
             "params": self._column_infos[self._field_name].config['params'],
         }
+        index_params = self._client.prepare_index_params()
+        index_params.add_index(index)
         self._logger.info(
             f"Index for the field '{self._field_name}' has been successfully created"
         )
-        self._client.create_index(collection_name = self.index_name,index_params=index)
+        self._client.create_index(collection_name = self.index_name,index_params=index_params)
 
     def _get_vector_field_name(self):
         for column, info in self._column_infos.items():
