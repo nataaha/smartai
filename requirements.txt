@@ -36,7 +36,7 @@ pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
 celery[redis]
-quixstreams[duckdb] >=3.10.0
+quixstreams >=3.10.0
 duckdb
 opensearch-py[async]
 eventlet

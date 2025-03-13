@@ -120,11 +120,11 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     app = StreamingTaskApp(kafka_brokers=brokers,broker_address=brokers, consumer_group="stream_demo")
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
+    print("Path:",db_path)
     duckdb_sink = DuckDBSink(
         db_path=db_path,
-        table_name="dhis2_metadata",
+        table_name="dhis2_metadata_dataelement",
         batch_size=50,
-
         schema={
             "timestamp": "TIMESTAMP",
             "doc_id": "TEXT",
@@ -139,7 +139,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     #sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
     print("Before run")
-    app.run()
+    app.df_run()
     print("after run")
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
