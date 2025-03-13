@@ -363,7 +363,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             "params": self._column_infos[self._field_name].config['params'],
         }
         index_params = self._client.prepare_index_params()
-        index_params.add_index(index)
+        index_params.add_index(**index)
         self._logger.info(
             f"Index for the field '{self._field_name}' has been successfully created"
         )
