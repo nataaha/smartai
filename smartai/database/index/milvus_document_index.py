@@ -97,7 +97,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._validate_columns()
         self._field_name = self._get_vector_field_name()
         self._collection = self._create_or_load_collection()
-        #self._build_index()
+        self._build_index()
         self._client.refresh_load(collection_name=self._db_config.index_name)
         self._logger.info(f'{self.__class__.__name__} has been initialized')
 
@@ -231,13 +231,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     dtype=DataType.VARCHAR,
                     is_primary=True,
                     max_length=MAX_LEN,
-                ),
-                FieldSchema(
-                    name="vector", 
-                    dtype=DataType.FLOAT_VECTOR, 
-                    dim=self._db_config.dimension,
-                    is_embedding = True
-                ),
+                )
             ]
             for column_name, info in self._column_infos.items():
                 if (
@@ -264,13 +258,6 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                         )
                     )
             self._logger.info("Collection has been created")
-            index_params = self._client.prepare_index_params()
-            index_params.add_index(
-                field_name="vector", 
-                index_type="IVF_FLAT",
-                metric_type="L2",
-                params={"nlist": 1024}
-            )
             self._client.create_collection(
                 collection_name=self.index_name,
                 schema= CollectionSchema(
@@ -278,8 +265,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     description=self._db_config.collection_description,
                 ),
                 auto_id =True,
-                enable_dynamic_field = True,
-                index_params=index_params
+                enable_dynamic_field = True
             )
         return self._client.describe_collection(collection_name=self.index_name)
 
