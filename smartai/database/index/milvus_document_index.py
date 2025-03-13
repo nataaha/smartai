@@ -207,7 +207,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
     def disconnect(self):
         # Disconnect from Milvus server
         self._client.close()
-        
+
     def _create_or_load_collection(self) -> Collection:
         """
         This function initializes or retrieves a Milvus collection with a specified schema,
@@ -267,7 +267,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             index_params = self._client.prepare_index_params()
             index_params.add_index(
                 field_name="vector", 
-                index_type="AUTOINDEX",
+                index_type="IVF_FLAT",
                 metric_type="L2",
                 params={"nlist": 1024}
             )
