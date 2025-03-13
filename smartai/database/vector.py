@@ -50,7 +50,7 @@ class MilvusVectorHandler:
             port=self.port,
             user=self.user,
             password=self.password,
-            index_name = self.collection_name
+            index_name = self.collection_name,
             dimension = self.dimension
         )
         return MilvusDocumentIndex[VectorDocument](db_config=milvus_config)
