@@ -35,7 +35,7 @@ class DuckDBSink(BatchingSink):
         self.schema = schema
         self.batch_size = batch_size
         self.buffer = buffer
-        logger.info("Connecting to DuckDBSink")
+        print("Connecting to DuckDBSink")
     def _create_db_table(self):
         print("start")
         with self.conn.cursor() as cur:
@@ -47,12 +47,16 @@ class DuckDBSink(BatchingSink):
                 logger.error("Failed to create table: %s", e)
 
     def setup(self):
+        print("setup")
         if self.conn is None:
             try:
                 self.conn = duckdb.connect(self.db_path)
+                print("Connected to DuckDB")
+                return self.conn
             except Exception as e:
-                logger.error("Failed to connect to DuckDB: %s", e)
+                print("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
+        print("end setup")
     def write(self, batch: SinkBatch):
         """
         Write a batch of messages to the database
@@ -98,7 +102,7 @@ class DuckDBSink(BatchingSink):
             logger.error("Transaction failed, rolling back. Error: %s", exc)
             self.conn.execute("ROLLBACK")
             raise
-        
+
         return None
     def close(self):
         return self.conn.close()
