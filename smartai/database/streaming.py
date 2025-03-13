@@ -35,7 +35,10 @@ class StreamingTaskApp(Application):
             self.broker_address = kafka_brokers
 
     def set_topic(self,topic="demo",**kwargs):
-        return self.topic(topic, **kwargs)
+        try:
+            return self.topic(topic, **kwargs)
+        except Exception as e:
+            print(f"Failed to set topic: {e}")
     
     def df_run(self):
         """
@@ -136,7 +139,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         consumer_group="stream_demo",
         auto_offset_reset="earliest"
     )
-    print("Before set topic",f"dhis2-stream-{resource}")
+    print(f"Before set topic dhis2-stream-{resource}")
     input_topic = app.set_topic(f"dhis2-stream-{resource}")
     print("Before", input_topic.name)
     sdf = app.dataframe(topic=input_topic)
