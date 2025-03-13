@@ -4,6 +4,8 @@ import sys
 import time
 from typing import Any, Optional
 from pydantic import BaseModel
+import pendulum
+
 try:
     import duckdb
 except ImportError as exc:
@@ -77,9 +79,9 @@ class DuckDBSink(BatchingSink):
                 for item in write_batch:
                     value = item.value
                     if 'timestamp' not in value:
-                        value['timestamp'] = datetime.utcnow().isoformat()
+                        value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
-                        value['timestamp'] = datetime.fromisoformat(value['timestamp']).isoformat()
+                        value['timestamp'] = pendulum.parse(value['timestamp']).to_iso8601_string()
                     ts = item.timestamp
                     values.append(list(value.values()))
                     min_timestamp = min(ts, min_timestamp)
