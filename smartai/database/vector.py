@@ -3,13 +3,13 @@ from threading import Timer
 from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
 from docarray import BaseDoc
-from docarray.typing import NdArray
+from docarray.typing import AnyEmbedding
 from smartai.database.index.milvus_document_index import MilvusDocumentIndex
 #from docarray.index.backends.milvus import MilvusDocumentIndex
 
 class VectorDocument(BaseDoc):
     text: str 
-    embedding: NdArray[128] 
+    embedding: Optional[AnyEmbedding] = None
 
 
 
