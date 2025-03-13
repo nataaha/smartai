@@ -6,23 +6,11 @@ import uuid
 import time
 import os
 from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union, AsyncIterable
-import redis
-from bytewax.inputs import FixedPartitionedSource, StatefulSourcePartition, batch_async
-from bytewax.connectors.kafka import operators as kop, KafkaSinkMessage
-
 
 import logging
 
-from bytewax.outputs import DynamicSink, StatelessSinkPartition
 from itertools import chain
 
-from pymilvus import (
-    connections,
-    utility,
-    FieldSchema, CollectionSchema, DataType,
-    Collection,
-)
-import quixstreams as qst
 from quixstreams.kafka import ConnectionConfig
 from quixstreams import Application
 
@@ -133,7 +121,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
     duckdb_sink = DuckDBSink(
-        database_path=db_path,
+        db_path=db_path,
         table_name="dhis2_metadata",
         batch_size=50,
 
@@ -146,7 +134,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     )
     input_topic = app.topic(f"dhis2-stream-{resource}",value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
-    sdf = sdf.update(lambda row: ingest_vectors(row))
+    #sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
     app.run()
 
@@ -182,96 +170,14 @@ def ingest_vectors(row:Any):
 
 
 def message(msg):
-    return KafkaSinkMessage(f'{msg.get("key")}_{msg.get("date")}',msg.get("value"))
+    return f'{msg.get("key")}_{msg.get("date")}',msg.get("value")
 
 def input_source(msg,client=None,stream=True):
     if(stream):
         postEmbedding(client=client,embedding=msg)
     yield msg      
 
-class RedisPubSubPartition(StatefulSourcePartition):
-    def __init__(self, redis_host, redis_port, redis_pass, channel):
-        if not redis_pass:
-            r = redis.Redis(host=redis_host, port=redis_port)
-        else: 
-            r = redis.Redis(host=redis_host, port=redis_port, password=redis_pass)
-        self.pubsub = r.pubsub(ignore_subscribe_messages=True)
-        self.pubsub.subscribe(channel)
-
-    def next_batch(self, _sched):
-        message = self.pubsub.get_message()
-        if message is None:
-            return []
-        data = message['data']
-        if isinstance(data, bytes):
-            data = data.decode('utf-8')
-        return [data]
-
-    def snapshot(self):
-        return None
-
-    def close(self):
-        self.pubsub.close()
-
-class RedisPubSubSource(FixedPartitionedSource):
-    def __init__(self):
-        self.redis_host = os.getenv('REDIS_HOST', 'localhost')
-        self.redis_port = int(os.getenv('REDIS_PORT', '6379'))
-        self.redis_pass = os.getenv('REDIS_PASSWORD', None)
-        self.channel_name = os.getenv('REDIS_CHANNEL_NAME', 'device_events')
-
-    def list_parts(self):
-        return ['single-part']
-
-    def build_part(self, now, for_key, resume_state):
-        return RedisPubSubPartition(
-            self.redis_host,
-            self.redis_port,
-            self.redis_pass,
-            self.channel_name,
-        )
 
 
-class _MilvusSink(StatelessSinkPartition):
-    def __init__(self, collection, collection_name):
-        self.collection = collection
-        self._collection_name = collection_name
 
-    def write_batch(self, documents):
-        logger.info(f"Start inserting")
-        self.collection.insert(list(chain.from_iterable(documents)))
-        self.collection.flush()
-        logger.info(f"Number of entities in Milvus: {self.collection.num_entities}")
-        index = {
-           "index_type": "IVF_FLAT",
-           "metric_type": "L2",
-           "params": {"nlist": 128},
-        }
-        logger.info("Start Creating index IVF_FLAT")
-        self.collection.create_index("doc_embedding", index)
-
-    def close(self) -> None:
-        self.collection.release()
-        #self.collection.drop_index()
-        #self.collection.drop()
-        return super().close()
-
-
-            
-class MilvusOutput(DynamicSink):
-    def __init__(self, collection_name, schema, host="localhost", port="19530"):
-        self.collection_name = collection_name
-        connections.connect("default", host=host, port=port)
-        logger.info(f"List connections: {connections.list_connections()}")
-
-        if utility.has_collection(collection_name):
-            collection = Collection(collection_name)
-            collection.drop()
-            logger.info(f"Drop collection: {collection_name}")
-
-        self.collection = Collection(collection_name, schema)
-
-    def build(self, worker_index, worker_count):
-        return _MilvusSink(self.collection, self.collection_name)
-    
     

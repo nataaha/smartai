@@ -420,8 +420,6 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
 
                     entities[positions[schema_field.name]].append(column_value)
             self._client.insert(collection_name=self.index_name,data=entities,**kwargs)
-
-        self._collection.flush()
         self._logger.info(f"{len(docs)} documents has been indexed")
 
     def _filter_by_parent_id(self, id: str) -> Optional[List[str]]:
