@@ -117,7 +117,6 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
                 )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
-    app = StreamingTaskApp(kafka_brokers=brokers,broker_address=brokers, consumer_group="stream_demo")
     print("Path1:",db_path)
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
@@ -133,6 +132,12 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
             "doc_uuid": "TEXT"
         }
     )
+    app = StreamingTaskApp(
+        kafka_brokers=brokers,
+        broker_address=brokers, 
+        consumer_group="stream_demo"
+    )
+
     input_topic = app.topic(f"dhis2-stream-{resource}",value_deserializer="json")
     print("Before")
     sdf = app.dataframe(topic=input_topic)
