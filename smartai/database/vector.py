@@ -4,12 +4,13 @@ from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
 from docarray import BaseDoc
 from docarray.typing import AnyEmbedding
+from pydantic import Field
 from smartai.database.index.milvus_document_index import MilvusDocumentIndex
 #from docarray.index.backends.milvus import MilvusDocumentIndex
 
 class VectorDocument(BaseDoc):
     text: str 
-    embedding: Optional[AnyEmbedding] = None
+    embedding: Optional[AnyEmbedding] =  Field(dim=4096, default=None, is_embedding=True)
 
 
 
