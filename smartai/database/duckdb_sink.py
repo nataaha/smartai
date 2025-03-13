@@ -37,13 +37,21 @@ class DuckDBSink(BatchingSink):
         self.buffer = buffer
         logger.info("Connecting to DuckDBSink")
     def _create_db_table(self):
+        print("start")
         with self.conn.cursor() as cur:
-            columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])
-            create_table_query = f"CREATE TABLE IF NOT EXISTS {self.table_name} ({columns})"
-            return cur.execute(create_table_query)
+            try:
+                columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])
+                create_table_query = f"CREATE TABLE IF NOT EXISTS {self.table_name} ({columns})"
+                return cur.execute(create_table_query)
+            except Exception as e:
+                logger.error("Failed to create table: %s", e)
 
     def setup(self):
-        self.conn = duckdb.connect(self.db_path)
+        if self.conn is None:
+            try:
+                self.conn = duckdb.connect(self.db_path)
+            except Exception as e:
+                logger.error("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
     def write(self, batch: SinkBatch):
         """
@@ -52,11 +60,7 @@ class DuckDBSink(BatchingSink):
         :param batch: The batch of messages
         :type batch: SinkBatch
         """
-        try:
-            print("Start of table creation", batch)
-            self._create_db_table()
-            print("End of table creation")
-            
+        try:            
             columns = ", ".join(self.schema.keys())
             placeholders = ", ".join(['?' for _ in self.schema.keys()])
             query = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
@@ -94,8 +98,7 @@ class DuckDBSink(BatchingSink):
             logger.error("Transaction failed, rolling back. Error: %s", exc)
             self.conn.execute("ROLLBACK")
             raise
-        finally:
-            self.close()
+        
         return None
     def close(self):
         return self.conn.close()
