@@ -36,9 +36,8 @@ class DuckDBSink(BatchingSink):
         self.batch_size = batch_size
         self.buffer = buffer
         self.setup()
-        print("Connecting to DuckDBSink")
+        print("Connected to DuckDBSink")
     def _create_db_table(self):
-        print("start")
         with self.conn.cursor() as cur:
             try:
                 columns = ", ".join([f"{key} {dtype}" for key, dtype in self.schema.items()])
@@ -54,7 +53,6 @@ class DuckDBSink(BatchingSink):
             except Exception as e:
                 print("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
-        print("end setup")
     def write(self, batch: SinkBatch):
         """
         Write a batch of messages to the database
