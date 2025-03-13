@@ -133,6 +133,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
 
         index_name: Optional[str] = None
         collection_description: str = ""
+        dimension: Optional[int] = 4096
         uri: str = "localhost:19530"
         host: str = "localhost"
         port: int = 19530
@@ -224,7 +225,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             column can store in the schema (others are stored in the serialized data)
         """
 
-        if not utility.has_collection(self.index_name):
+        if not self._client.has_collection(self.index_name):
             fields = [
                 FieldSchema(
                     name="serialized",
@@ -236,6 +237,12 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     dtype=DataType.VARCHAR,
                     is_primary=True,
                     max_length=MAX_LEN,
+                ),
+                FieldSchema(
+                    name="vector_embedding", 
+                    dtype=DataType.FLOAT_VECTOR, 
+                    dim=self.dimension,
+                    is_embedding = True
                 ),
             ]
             for column_name, info in self._column_infos.items():
@@ -271,6 +278,8 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     description=self._db_config.collection_description,
                 ),
                 using='default',
+                auto_id= True,
+                enable_dynamic_field=True
             )
 
         return Collection(self.index_name)
