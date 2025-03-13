@@ -119,7 +119,6 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
 def sink_kafka_duckdb(resource: str = 'dataValues'):
     from pathlib import Path
     db_path = Path("~/dhis2_data_v1.db").expanduser()
-    print("Path:",db_path)
     duckdb_sink = DuckDBSink(
         db_path=db_path,
         table_name="dhis2_metadata_dataelement",
@@ -131,15 +130,15 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
             "doc_uuid": "TEXT"
         }
     )
-    print("Before app", duckdb_sink.select_all())
     app = StreamingTaskApp(
         kafka_brokers=brokers,
         broker_address=brokers, 
-        consumer_group="stream_demo"
+        consumer_group="stream_demo",
+        auto_offset_reset="earliest"
     )
-    print("After app")
-    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
-    print("Before")
+    print("Before set topic",f"dhis2-stream-{resource}")
+    input_topic = app.set_topic(f"dhis2-stream-{resource}")
+    print("Before", input_topic.name)
     sdf = app.dataframe(topic=input_topic)
     print("after")
     #sdf = sdf.update(lambda row: ingest_vectors(row))
@@ -158,7 +157,8 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         kafka_brokers=brokers, 
         broker_address=brokers, 
         consumer_group="stream_demo",
-        auto_offset_reset="earliest")
+        auto_offset_reset="earliest"
+    )
     input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
     sdf = app.dataframe(topic=input_topic)
 
