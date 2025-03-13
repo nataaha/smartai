@@ -44,8 +44,6 @@ if TYPE_CHECKING:
         DataType,
         FieldSchema,
         Hits,
-        connections,
-        utility,
         MilvusClient,
     )
 else:
@@ -98,7 +96,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._field_name = self._get_vector_field_name()
         self._collection = self._create_or_load_collection()
         self._build_index()
-        self._client.refresh_load(collection_name=self._db_config.index_name)
+        
         self._logger.info(f'{self.__class__.__name__} has been initialized')
 
     @dataclass
@@ -264,6 +262,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     fields=fields,
                     description=self._db_config.collection_description,
                 ),
+                vector_field_name="embedding",
                 auto_id =True,
                 enable_dynamic_field = True
             )
@@ -359,6 +358,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             f"Index for the field '{self._field_name}' has been successfully created"
         )
         self._client.create_index(collection_name = self.index_name,index_params=index_params)
+        self._client.refresh_load(collection_name=self.index_name)
 
     def _get_vector_field_name(self):
         for column, info in self._column_infos.items():
