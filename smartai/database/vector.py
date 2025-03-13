@@ -84,7 +84,10 @@ class MilvusVectorHandler:
             self.doc_index.index(documents)
             print(f"Flushed {len(documents)} documents to Milvus")
         self._start_flush_timer()  # Restart the timer
-
+    def disconnect(self):
+        # Disconnect from Milvus server
+        self.doc_index.disconnect()
+        
     def write(self, data: dict):
         """
         Write data to the batch. Flush the batch if it reaches the batch size.
