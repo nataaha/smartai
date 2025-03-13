@@ -122,7 +122,7 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     db_path = Path("~/dhis2_data_v1.db").expanduser()
     print("Path:",db_path)
     duckdb_sink = DuckDBSink(
-        db_path=db_path,
+       # db_path=db_path,
         table_name="dhis2_metadata_dataelement",
         batch_size=50,
         schema={
