@@ -48,12 +48,9 @@ class DuckDBSink(BatchingSink):
                 logger.error("Failed to create table: %s", e)
 
     def setup(self):
-        print("setup")
         if self.conn is None:
             try:
                 self.conn = duckdb.connect(self.db_path)
-                print("Connected to DuckDB")
-                return self.conn
             except Exception as e:
                 print("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
