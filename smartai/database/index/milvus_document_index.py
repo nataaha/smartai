@@ -259,16 +259,13 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                             **field_dict,
                         )
                     )
-            schema= self._client.create_schema(
-                    fields=fields,
-                    description=self._db_config.collection_description,
-                    auto_id= True,
-                    enable_dynamic_field=True
-                )
             self._logger.info("Collection has been created")
             return self._client.create_collection(
                 collection_name=self.index_name,
-                schema= schema
+                schema= CollectionSchema(
+                     fields=fields,
+                    description=self._db_config.collection_description,
+                )
             )
 
         return self._client.describe_collection(collection_name=self.index_name)
