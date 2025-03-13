@@ -260,12 +260,20 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                         )
                     )
             self._logger.info("Collection has been created")
-            return self._client.create_collection(
+            index_params = self._client.prepare_index_params()
+            index_params.add_index(
+                field_name="vector", 
+                index_type="AUTOINDEX",
+                metric_type="L2",
+                params={"nlist": 1024}
+            )
+            self._client.create_collection(
                 collection_name=self.index_name,
                 schema= CollectionSchema(
-                     fields=fields,
+                    fields=fields,
                     description=self._db_config.collection_description,
-                )
+                ),
+                index_params = index_params
             )
 
         return self._client.describe_collection(collection_name=self.index_name)
@@ -327,7 +335,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         required by the Milvus backend.
         """
 
-        existing_indices = [index.field_name for index in self._collection.indexes]
+        existing_indices = [index for index in self._client.list_indexes]
         if self._field_name in existing_indices:
             return
 
@@ -349,15 +357,15 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             metric_type = self._column_infos[self._field_name].config['metric_type']
 
         index = {
+            "field_name": self._field_name,
             "index_type": index_type,
             "metric_type": metric_type,
             "params": self._column_infos[self._field_name].config['params'],
         }
-
-        self._collection.create_index(self._field_name, index)
         self._logger.info(
             f"Index for the field '{self._field_name}' has been successfully created"
         )
+        self._client.create_index(collection_name = self.index_name,index_params=index)
 
     def _get_vector_field_name(self):
         for column, info in self._column_infos.items():
@@ -392,9 +400,11 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._update_subindex_data(docs)
         data_by_columns = self._get_col_value_dict(docs)
         self._index_subindex(data_by_columns)
-
+        schema_fields = self._client.describe_collection(
+            collection_name=self.index_name
+        )
         positions: Dict[str, int] = {
-            info.name: num for num, info in enumerate(self._collection.schema.fields)
+            info.name: num for num, info in enumerate(schema_fields)
         }
 
         for batch in self._get_batches(
@@ -406,7 +416,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
             for doc in batch:
                 # "serialized" will always be in the first position
                 entities[0].append(doc.to_base64(**self._db_config.serialize_config))
-                for schema_field in self._collection.schema.fields:
+                for schema_field in schema_fields:
                     if schema_field.name == 'serialized':
                         continue
                     column_value = self._get_values_by_column([doc], schema_field.name)[
@@ -416,7 +426,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                         column_value = self._map_embedding(column_value)
 
                     entities[positions[schema_field.name]].append(column_value)
-            self._collection.insert(entities)
+            self._client.insert(collection_name=self.index_name,data=entities,**kwargs)
 
         self._collection.flush()
         self._logger.info(f"{len(docs)} documents has been indexed")
