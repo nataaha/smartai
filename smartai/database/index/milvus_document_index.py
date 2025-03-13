@@ -231,7 +231,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                 FieldSchema(
                     name="vector_embedding", 
                     dtype=DataType.FLOAT_VECTOR, 
-                    dim=self.dimension,
+                    dim=self._db_config.dimension,
                     is_embedding = True
                 ),
             ]
