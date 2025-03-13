@@ -15,8 +15,6 @@ except ImportError as exc:
 from quixstreams.sinks.base import (
     BatchingSink, 
     SinkBatch, 
-    ClientConnectFailureCallback,
-    ClientConnectSuccessCallback
 )
 
 # Configure logging
@@ -25,10 +23,8 @@ logger = logging.getLogger(__name__)
 
 
 class DuckDBSink(BatchingSink):
-    def __init__(self, *args,db_path: str=":memory:", table_name: str="data", schema:dict = {}, buffer:list=[],batch_size:int=1000, on_client_connect_success: Optional[ClientConnectSuccessCallback] = None,
-        on_client_connect_failure: Optional[ClientConnectFailureCallback] = None, **kwargs):
-        super().__init__(*args, on_client_connect_success=on_client_connect_success,
-            on_client_connect_failure=on_client_connect_failure,**kwargs)
+    def __init__(self, *args,db_path: str=":memory:", table_name: str="data", schema:dict = {}, buffer:list=[],batch_size:int=1000, **kwargs):
+        super().__init__(*args,**kwargs)
         self.db_path = db_path
         self.table_name = table_name
         self.conn: Optional[duckdb.DuckDBPyConnection] = None
