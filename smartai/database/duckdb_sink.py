@@ -53,6 +53,7 @@ class DuckDBSink(BatchingSink):
             except Exception as e:
                 print("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
+        return 
     def select_all(self):
         with self.conn.cursor() as cur:
             try:

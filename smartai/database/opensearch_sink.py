@@ -53,7 +53,7 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
     batch_size: int = 1000
     buffer: Optional[list] = None
     index_name: str = "demo_index"
-
+    
     def get_index_name(self):
         return self.index_name
     
@@ -128,7 +128,8 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
             yield {"_index": index_name, "_id": item[key], **item}
 
     def setup(self):
-         self.client = self.get_client()
+        self.client = self.get_client()
+        return
          
     def write(self, batch: SinkBatch):
         """
