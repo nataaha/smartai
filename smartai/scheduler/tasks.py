@@ -16,4 +16,7 @@ def run_pipeline_http_opensearch(verify_certs:bool = True):
 @scheduler.task(name="smartai.database.streaming.sink_kafka_duckdb")
 def run_pipeline_duckdb():
     """Celery task to run Bytewax inside an async event loop."""
-    sink_kafka_duckdb(resource='dataElements')
+    try:
+        sink_kafka_duckdb(resource='dataElements')
+    except Exception as e:
+        print(f"DuckDB Sink Task error: {e}")

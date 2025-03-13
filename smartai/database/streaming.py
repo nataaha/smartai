@@ -133,10 +133,14 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         }
     )
     input_topic = app.topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    print("Before")
     sdf = app.dataframe(topic=input_topic)
+    print("after")
     #sdf = sdf.update(lambda row: ingest_vectors(row))
     sdf.sink(duckdb_sink)
+    print("Before run")
     app.run()
+    print("after run")
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(

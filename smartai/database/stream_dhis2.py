@@ -24,18 +24,21 @@ async def run_flow_main() -> None:
 
     data = api_client.fetch_dhis2_stream(params={
         'source': 'dhis2',
-        'resource': 'dataElements'
+        'resource': 'dataElements',
+        'paging': 'false'
     })
     await SinkKafka(data=data, resource="dataElements")
 
     api_params = [
         {
             'source': 'dhis2',
-            'resource': 'organisationUnits'
+            'resource': 'organisationUnits',
+            'paging': 'false'
         },
         {
             'source': 'dhis2',
-            'resource': 'categoryOptionCombos'
+            'resource': 'categoryOptionCombos',
+            'paging': 'false'
         }
     ]
     async for resource, response in api_client.fetch_multiple(api_params):
