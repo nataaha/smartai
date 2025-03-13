@@ -12,7 +12,12 @@ except ImportError as exc:
         "run pip install quixstreams[duckdb] to fix it"
     ) from exc
 
-from quixstreams.sinks.base import BatchingSink, SinkBatch, ClientConnectFailureCallback,ClientConnectSuccessCallback
+from quixstreams.sinks.base import (
+    BatchingSink, 
+    SinkBatch, 
+    ClientConnectFailureCallback,
+    ClientConnectSuccessCallback
+)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
