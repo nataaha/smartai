@@ -53,6 +53,13 @@ class DuckDBSink(BatchingSink):
             except Exception as e:
                 print("Failed to connect to DuckDB: %s", e)
         self._create_db_table()
+    def select_all(self):
+        with self.conn.cursor() as cur:
+            try:
+                create_table_query = f"SELECT * FROM {self.table_name} LIMIT 10"
+                return cur.execute(create_table_query)
+            except Exception as e:
+                logger.error("Failed to select table: %s", e)
     def write(self, batch: SinkBatch):
         """
         Write a batch of messages to the database

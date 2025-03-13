@@ -131,14 +131,14 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
             "doc_uuid": "TEXT"
         }
     )
-    print("Before app")
+    print("Before app", duckdb_sink.select_all())
     app = StreamingTaskApp(
         kafka_brokers=brokers,
         broker_address=brokers, 
         consumer_group="stream_demo"
     )
-    print("Before app")
-    input_topic = app.topic(f"dhis2-stream-{resource}",value_deserializer="json")
+    print("After app")
+    input_topic = app.set_topic(f"dhis2-stream-{resource}",value_deserializer="json")
     print("Before")
     sdf = app.dataframe(topic=input_topic)
     print("after")
@@ -166,8 +166,8 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
     except Exception as e:
         logger.error(f"Exception occurred while writing to opensearch: {e}")
-    finally:
-        opensearch_sink.close()
+    #finally:
+    #    opensearch_sink.close()
     print("Executed search task")
     #sdf.sink(opensearch_sink)
     try:
