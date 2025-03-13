@@ -4,7 +4,8 @@ from pymilvus import connections, FieldSchema, DataType, MilvusClient
 from typing import Dict, List, Optional, Union, Any
 from docarray import BaseDoc
 from docarray.typing import NdArray
-from docarray.index.backends.milvus import MilvusDocumentIndex
+from smartai.database.index.milvus_document_index import MilvusDocumentIndex
+#from docarray.index.backends.milvus import MilvusDocumentIndex
 
 class VectorDocument(BaseDoc):
     text: str 
@@ -41,6 +42,7 @@ class MilvusVectorHandler:
     def _connect_to_milvus(self) -> MilvusDocumentIndex[VectorDocument]:
         """Connect to the Milvus cluster and initialize the DocumentIndex."""
         milvus_config = MilvusDocumentIndex.DBConfig(
+            uri = self.uri,
             token=self.token,
             host=self.host.removeprefix("https://"),
             port=self.port,
