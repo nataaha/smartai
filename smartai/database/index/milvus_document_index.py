@@ -273,9 +273,9 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     fields=fields,
                     description=self._db_config.collection_description,
                 ),
-                index_params = index_params
+                auto_id =True
             )
-
+            self._client.create_index(collection_name = self.index_name,index_params=index_params)
         return self._client.describe_collection(collection_name=self.index_name)
 
     def _validate_columns(self):
