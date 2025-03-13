@@ -97,7 +97,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._validate_columns()
         self._field_name = self._get_vector_field_name()
         self._collection = self._create_or_load_collection()
-        self._build_index()
+        #self._build_index()
         self._client.refresh_load(collection_name=self._db_config.index_name)
         self._logger.info(f'{self.__class__.__name__} has been initialized')
 
