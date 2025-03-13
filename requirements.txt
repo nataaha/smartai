@@ -21,7 +21,7 @@ httpx
 transformers
 casdoor
 beanie
-docarray[pymilvus]
+docarray
 tf-keras
 redis
 confluent_kafka

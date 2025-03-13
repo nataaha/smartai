@@ -35,6 +35,7 @@ class DuckDBSink(BatchingSink):
         self.schema = schema
         self.batch_size = batch_size
         self.buffer = buffer
+        self.setup()
         print("Connecting to DuckDBSink")
     def _create_db_table(self):
         print("start")
