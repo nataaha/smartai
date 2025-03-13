@@ -98,7 +98,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         self._field_name = self._get_vector_field_name()
         self._collection = self._create_or_load_collection()
         self._build_index()
-        self._collection.load()
+        self._client.load_collection(collection_name=self._db_config.index_name)
         self._logger.info(f'{self.__class__.__name__} has been initialized')
 
     @dataclass
@@ -335,7 +335,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
         required by the Milvus backend.
         """
 
-        existing_indices = [index for index in self._client.list_indexes]
+        existing_indices = [index for index in self._client.list_indexes(collection_name=self.index_name)]
         if self._field_name in existing_indices:
             return
 
