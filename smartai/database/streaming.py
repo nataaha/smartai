@@ -139,16 +139,17 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         consumer_group="stream_demo",
         auto_offset_reset="earliest"
     )
-    print(f"Before set topic dhis2-stream-{resource}")
     input_topic = app.set_topic(f"dhis2-stream-{resource}")
-    print("Before", input_topic.name)
     sdf = app.dataframe(topic=input_topic)
-    print("after")
     #sdf = sdf.update(lambda row: ingest_vectors(row))
-    sdf.sink(duckdb_sink)
-    print("Before run")
-    app.df_run()
-    print("after run")
+    try:
+        sdf.sink(duckdb_sink)
+    except Exception as e:
+        print(f"Sink failed: {e}")
+    try:
+        app.df_run()
+    except Exception as e:
+        print(f"Sink Run failed: {e}")
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(

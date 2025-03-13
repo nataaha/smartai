@@ -12,7 +12,7 @@ echo "Starting the scheduler"
 echo "====================================="
 
 pkill -9 -f "smartai.scheduler worker" && pkill -9 -f "celery"
-celery -A smartai.scheduler worker --queues=smartai --loglevel=INFO --pool=eventlet &
+celery -A smartai.scheduler worker --queues=smartai --loglevel=WARNING --pool=eventlet &
 
 echo "##################"
 echo "Starting the application"
