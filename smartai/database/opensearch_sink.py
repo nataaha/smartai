@@ -127,6 +127,9 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
         for item in data:
             yield {"_index": index_name, "_id": item[key], **item}
 
+    def setup(self):
+         self.client = self.get_client()
+         
     def write(self, batch: SinkBatch):
         """
         Write a batch of messages to the database

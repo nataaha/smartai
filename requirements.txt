@@ -7,7 +7,7 @@ tensorflow>=1.9.0
 keras>=2.2.0
 retina-face>=0.0.1
 gunicorn>=20.1.0
-pymilvus
+pymilvus[model]
 deepface
 fastapi
 uvicorn[standard]
@@ -24,7 +24,6 @@ beanie
 docarray[pymilvus]
 tf-keras
 redis
-bytewax
 confluent_kafka
 onnx>=1.12.0
 onnxslim
@@ -37,7 +36,7 @@ pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
 celery[redis]
-quixstreams[duckdb]
+quixstreams[duckdb] >=3.10.0
 duckdb
 opensearch-py[async]
 eventlet
