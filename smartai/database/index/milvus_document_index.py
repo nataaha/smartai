@@ -229,7 +229,7 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     max_length=MAX_LEN,
                 ),
                 FieldSchema(
-                    name="vector_embedding", 
+                    name="vector", 
                     dtype=DataType.FLOAT_VECTOR, 
                     dim=self._db_config.dimension,
                     is_embedding = True
@@ -261,18 +261,18 @@ class MilvusDocumentIndex(BaseDocIndex, Generic[TSchema]):
                     )
 
             self._logger.info("Collection has been created")
-            return Collection(
+            return self._client.create_collection(
                 name=self.index_name,
-                schema=CollectionSchema(
+                schema=MilvusClient.create_schema(
                     fields=fields,
                     description=self._db_config.collection_description,
+                    auto_id= True,
+                    enable_dynamic_field=True
                 ),
-                using='default',
-                auto_id= True,
-                enable_dynamic_field=True
+                using='default'
             )
 
-        return Collection(self.index_name)
+        return self._client.describe_collection(self.index_name)
 
     def _validate_columns(self):
         """
