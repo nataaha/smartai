@@ -79,7 +79,6 @@ class DuckDBSink(BatchingSink):
             
             #for write_batch in batch.iter_chunks(n=self.batch_size):
             for write_batch in batch:
-                print(f"value:::,{write_batch.value}")
                 values = []
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
@@ -102,7 +101,7 @@ class DuckDBSink(BatchingSink):
                 min_timestamp = min(ts, min_timestamp)
                 max_timestamp = max(ts, max_timestamp)
                 _start = time.monotonic()
-                if write_batch.value.get('doc_event'):
+                if write_batch.value.get('doc_event') is not None:
                     self.conn.execute("BEGIN TRANSACTION")
                     self.create_json_table(
                         write_batch.value.doc_event,
@@ -113,7 +112,6 @@ class DuckDBSink(BatchingSink):
                 elapsed = round(time.monotonic() - _start, 2)
                 logger.info(
                     f"Sent data to DuckDB; "
-                    f"total_records={len(values)} "
                     f"min_timestamp={min_timestamp} "
                     f"max_timestamp={max_timestamp} "
                     f"time_elapsed={elapsed}s"
