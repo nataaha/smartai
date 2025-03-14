@@ -1,3 +1,4 @@
+import logging
 import sys
 import time
 from typing import Any, AsyncIterable, Iterable,Optional, Union
@@ -6,6 +7,10 @@ from quixstreams.sinks.base import BatchingSink, SinkBatch
 from smartai.database.config import sync_init_opensearch
 import pendulum
 
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 class OpenSearchClient(OpenSearch):
     def __init__(self,*args,host: str = "localhost", port: int= 9200, auth: str = None,verify_certs:bool = True, **kwargs):
         super().__init__(*args,**kwargs)
@@ -13,7 +18,8 @@ class OpenSearchClient(OpenSearch):
         self.port = port
         self.auth = auth
         self.client: Optional[OpenSearch] = None
-        self.verify_certs: bool = True
+        self.verify_certs: bool = verify_certs
+
     def connect(self):
         try:
             conn = sync_init_opensearch()
@@ -26,14 +32,18 @@ class OpenSearchClient(OpenSearch):
                 username = conn.get('username', 'admin')
                 password = conn.get('password', '')
                 self.auth = (username, password)
-                self.client = OpenSearch(
-                    hosts=[{'host': self.host, 'port': self.port}],
-                    http_auth=self.auth,
-                    use_ssl=True,
-                    verify_certs=self.verify_certs,
-                )
+                try:
+                    self.client = OpenSearch(
+                        hosts=[{'host': self.host, 'port': self.port}],
+                        http_auth=self.auth,
+                        use_ssl=True,
+                        verify_certs=self.verify_certs,
+                    )
+                except Exception as e:
+                    print(f"Setup error to OpenSearch: {e}")
             return self.client
         except Exception as e:
+            print(f"Connection error to OpenSearch: {e}")
             return None
 
     def get_client(self) -> OpenSearch:
@@ -57,7 +67,7 @@ class OpenSearchSink(BatchingSink):
         self.batch_size: int = batch_size
         self.buffer: Optional[list] = buffer
         self.index_name: str = index_name
-        self.client: Optional[OpenSearch] = None
+        self.client: Any = None
         self.setup()
     
     def get_index_name(self):
