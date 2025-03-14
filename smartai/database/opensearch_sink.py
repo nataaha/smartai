@@ -17,7 +17,7 @@ class OpenSearchClient(OpenSearch):
         self.host = host
         self.port = port
         self.auth = auth
-        self.client: Optional[OpenSearch] = None
+        self.client: Any = None
         self.verify_certs: bool = verify_certs
 
     def connect(self):
@@ -53,6 +53,7 @@ class OpenSearchClient(OpenSearch):
         Returns:
             OpenSearch: The OpenSearch client connection
         """
+        print("Start connection")
         if not self.client:
             self.connect()
         return self.client
@@ -68,6 +69,7 @@ class OpenSearchSink(BatchingSink):
         self.buffer: Optional[list] = buffer
         self.index_name: str = index_name
         self.client: Any = None
+        print(f"Shart here")
         self.setup()
     
     def get_index_name(self):

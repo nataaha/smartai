@@ -2,13 +2,11 @@ import asyncio
 from contextlib import asynccontextmanager
 import os
 import time
-from typing import Any, AsyncGenerator, Generator, LiteralString
-
+from typing import Any, AsyncGenerator
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 
-from smartai.scheduler.celery import scheduler
-from smartai.api.searchVector import SearchVector
+
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_current_user, get_user_from_session
@@ -33,12 +31,12 @@ from smartai.utils.config import sync_init_config
 
 from fastapi import FastAPI, Depends, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_middleware
+from fastapi_keycloak_middleware import KeycloakConfiguration
 
 from starlette.middleware.sessions import SessionMiddleware
 
 from casdoor import AsyncCasdoorSDK
-import celery
+from smartai.scheduler.celery import scheduler
 configuration = sync_init_config()
 
 # Authentication Settings
@@ -58,13 +56,6 @@ keycloak_config = KeycloakConfiguration(
 )
 const_model ={}
 origins = configuration.get('origins',[])
-
-async def start_celery_worker():
-    """Start Celery worker asynchronously."""
-    process = await asyncio.create_subprocess_exec(
-        "celery", "-A", "smartai.scheduler", "worker", "--loglevel=info", "--pool=eventlet"
-    )
-    return process
       
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -165,10 +156,10 @@ async def index():
 
 @app.post("/tasks")
 def get_tasks():
-    from smartai.scheduler.tasks import run_pipeline_http_opensearch #, run_pipeline_duckdb
+    from smartai.scheduler.tasks import run_pipeline_http_opensearch, run_pipeline_duckdb
     task2 = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs': False},queue="smartai")
-    #task = run_pipeline_duckdb.apply_async(queue="smartai")
-    return {"task_id": 1, "task2": task2.id }
+    task = run_pipeline_duckdb.apply_async(queue="smartai")
+    return {"task_id": task.id, "task2": task2.id }
 
 @app.get("/tasks/{task_id}")
 async def get_task_status(task_id: str):
