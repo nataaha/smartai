@@ -2,17 +2,18 @@ import sys
 import time
 from typing import Any, AsyncIterable, Iterable,Optional, Union
 from opensearchpy import OpenSearch, helpers
-from pydantic import BaseModel
 from quixstreams.sinks.base import BatchingSink, SinkBatch
 from smartai.database.config import sync_init_opensearch
 import pendulum
 
-class OpenSearchClient(BaseModel):
-    host: str = "localhost"
-    port: int = 9200
-    auth: str = None
-    client: Optional[OpenSearch] = None
-    verify_certs: bool = True
+class OpenSearchClient(OpenSearch):
+    def __init__(self,*args,host: str = "localhost", port: int= 9200, auth: str = None,verify_certs:bool = True, **kwargs):
+        super().__init__(self,*args,**kwargs)
+        self.host = host
+        self.port = port
+        self.auth = auth
+        self.client: Optional[OpenSearch] = None
+        self.verify_certs: bool = True
     def connect(self):
         try:
             conn = sync_init_opensearch()
