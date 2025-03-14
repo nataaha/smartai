@@ -52,7 +52,7 @@ class OpenSearchClient(OpenSearch):
             self.client.close()
 
 class OpenSearchSink(BatchingSink):
-    def __init__(self, *args,index_name: str="demo_index", schema:dict = {}, buffer:list=[],batch_size:int=1000, **kwargs):
+    def __init__(self, *args,index_name: str="demo_index", buffer:list=[],batch_size:int=1000, **kwargs):
         super().__init__(*args,**kwargs)
         self.batch_size: int = batch_size
         self.buffer: Optional[list] = buffer
@@ -131,7 +131,10 @@ class OpenSearchSink(BatchingSink):
             yield {"_index": index_name, "_id": item[key], **item}
 
     def setup(self):
-        self.client = self.get_client()
+        if not self.client:
+            self.client = self.get_client()
+            if not self.client:
+                raise ValueError("OpenSearch client connection is null")
         return
          
     def write(self, batch: SinkBatch):

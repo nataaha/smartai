@@ -190,7 +190,8 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     #finally:
     #    opensearch_sink.close()
     try:
-        sdf.sink(opensearch_sink)
+        pass
+        #sdf.sink(opensearch_sink)
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
     try:
