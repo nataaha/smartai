@@ -73,9 +73,6 @@ class DuckDBSink(BatchingSink):
             return
 
         df = pd.json_normalize([]).flatten.json_normalize(data)
-        if df.empty:
-            logger.warning("No valid data to create table")
-            return
 
         table_name = f"dhis2_{resource}"
         try:
