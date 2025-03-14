@@ -40,3 +40,4 @@ quixstreams ==3.9.0
 duckdb
 opensearch-py[async]
 eventlet
+pyarrow
