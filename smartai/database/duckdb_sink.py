@@ -5,6 +5,7 @@ import time
 from typing import Any, Optional
 from pydantic import BaseModel
 import pendulum
+import polars as pd
 
 try:
     import duckdb
@@ -59,6 +60,13 @@ class DuckDBSink(BatchingSink):
                 return cur.execute(create_table_query)
             except Exception as e:
                 logger.error("Failed to select table: %s", e)
+    def create_json_table(self,data:dict,resource: str):
+        df = pd.json_normalize([]).flatten.json_normalize(data.get(resource,[]))
+        self.conn.register(f"{resource}_temp", df)
+        self.conn.execute(f"DROP TABLE IF EXISTS {resource}")
+        self.conn.execute(f"CREATE TABLE { resource } AS SELECT * FROM {resource}_temp")
+        self.conn.unregister(f"{resource}_temp")
+
     def write(self, batch: SinkBatch):
         """
         Write a batch of messages to the database
@@ -83,8 +91,6 @@ class DuckDBSink(BatchingSink):
                         value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
                         pass
-                        #print(f"value:{pendulum.from_timestamp(value['timestamp']/1000).to_iso8601_string()}:{type(value['timestamp'])}:")
-                        #value['timestamp'] = pendulum.from_timestamp(item.timestamp/1000).to_iso8601_string()
                     ts = item.timestamp
                     print(f"Values:", value.values())
                     values.append(list(value.values()))

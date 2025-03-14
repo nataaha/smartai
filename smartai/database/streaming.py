@@ -96,28 +96,42 @@ class StreamingTaskApp(Application):
             else:
                 self._run_sources()
 
-async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues'):  
+async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues', bulk: bool =False):  
     app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="stream_demo")
     topic = app.topic(f"dhis2-stream-{resource}")
     with app.get_producer() as producer:
-        async for d in data:
-            for index, event in d: 
-                doc_id = index
-                doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
-                doc_uuid = str(uuid.uuid4())
-                value = {
-                    "timestamp": time.time_ns(),
-                    "doc_id": doc_id,
-                    "doc_uuid": doc_uuid,
-                    "doc_event": event,
-                    **event
-                }
-                producer.produce(
-                    topic= topic.name, 
-                    headers=[("uuid", doc_uuid)],
-                    key=doc_key,
-                    value=json.dumps(value),
-                )
+        if(bulk):
+            doc_uuid = str(uuid.uuid4())
+            value = {
+                "timestamp": time.time_ns(),
+                "doc_uuid": doc_uuid,
+                "doc_event": event,
+                **event
+            }
+            producer.produce(
+                topic= topic.name, 
+                value=json.dumps(data)
+            )
+        else:
+            async for d in data:
+                print("data:::::",d)
+                for index, event in d: 
+                    doc_id = index
+                    doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
+                    doc_uuid = str(uuid.uuid4())
+                    value = {
+                        "timestamp": time.time_ns(),
+                        "doc_id": doc_id,
+                        "doc_uuid": doc_uuid,
+                        "doc_event": event,
+                        **event
+                    }
+                    producer.produce(
+                        topic= topic.name, 
+                        headers=[("uuid", doc_uuid)],
+                        key=doc_key,
+                        value=json.dumps(value),
+                    )
 
 def sink_kafka_duckdb(resource: str = 'dataValues'):
     from pathlib import Path
