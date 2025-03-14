@@ -1,10 +1,11 @@
-import asyncio
-from datetime import datetime
-from typing import Any, AsyncIterable, Iterable, List, Optional, Union
+import sys
+import time
+from typing import Any, AsyncIterable, Iterable,Optional, Union
 from opensearchpy import OpenSearch, helpers
 from pydantic import BaseModel
 from quixstreams.sinks.base import BatchingSink, SinkBatch
 from smartai.database.config import sync_init_opensearch
+import pendulum
 
 class OpenSearchClient(BaseModel):
     host: str = "localhost"
@@ -139,17 +140,26 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
         :type batch: SinkBatch
         """
         try:
-            values = []
-            print(f"Streaming to database")
+            
             for write_batch in batch.iter_chunks(n=self.batch_size):
-                print(f"Streaming to database 1")
+                values = []
+                min_timestamp = sys.maxsize
+                max_timestamp = -1
                 for item in write_batch:
                     value = item.value
                     if 'timestamp' not in value:
-                        value['timestamp'] = datetime.utcnow().isoformat()
+                        value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
-                        value['timestamp'] = datetime.fromisoformat(value['timestamp']).isoformat()
+                        pass
+                    ts = item.timestamp
+                    print(f"Values:", value.values())
                     values.append(list(value.values()))
-            self.post_bulk(data=values)
+                    min_timestamp = min(ts, min_timestamp)
+                    max_timestamp = max(ts, max_timestamp)
+
+                _start = time.monotonic()
+                self.post_bulk(data=values)
+                elapsed = round(time.monotonic() - _start, 2)
+            
         finally:
             print(f"Closing connection after streaming to database")

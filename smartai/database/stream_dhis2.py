@@ -27,7 +27,7 @@ async def run_flow_main() -> None:
         'resource': 'dataElements',
         'paging': 'false'
     })
-    await SinkKafka(data=data, resource="dataElements")
+    await SinkKafka(data=data, resource="dataElements", bulk=True)
 
     api_params = [
         {
@@ -43,7 +43,7 @@ async def run_flow_main() -> None:
     ]
     async for resource, response in api_client.fetch_multiple(api_params):
         if response is not None:
-            await SinkKafka(data=response, resource=resource)
+            await SinkKafka(data=response, resource=resource, bulk=True)
         else:
             print("No data to process.")
 

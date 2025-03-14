@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 import sys
 import time
-from typing import Any, Optional
+from typing import Any, List, Optional
 from pydantic import BaseModel
 import pendulum
 import polars as pd
@@ -60,11 +60,12 @@ class DuckDBSink(BatchingSink):
                 return cur.execute(create_table_query)
             except Exception as e:
                 logger.error("Failed to select table: %s", e)
-    def create_json_table(self,data:dict,resource: str):
-        df = pd.json_normalize([]).flatten.json_normalize(data.get(resource,[]))
+    def create_json_table(self,data: List[dict]=[], resource: str="dataValues"):
+        df = pd.json_normalize([]).flatten.json_normalize(data)
+        table_name = f"dhis2_{resource}"
         self.conn.register(f"{resource}_temp", df)
         self.conn.execute(f"DROP TABLE IF EXISTS {resource}")
-        self.conn.execute(f"CREATE TABLE { resource } AS SELECT * FROM {resource}_temp")
+        self.conn.execute(f"CREATE TABLE { table_name } AS SELECT * FROM {resource}_temp")
         self.conn.unregister(f"{resource}_temp")
 
     def write(self, batch: SinkBatch):
@@ -75,11 +76,10 @@ class DuckDBSink(BatchingSink):
         :type batch: SinkBatch
         """
         try:            
-            columns = ", ".join(self.schema.keys())
-            placeholders = ", ".join(['?' for _ in self.schema.keys()])
-            query = f"INSERT INTO {self.table_name} ({columns}) VALUES ({placeholders})"
             
-            for write_batch in batch.iter_chunks(n=self.batch_size):
+            #for write_batch in batch.iter_chunks(n=self.batch_size):
+            for write_batch in batch:
+                print(f"batch:{ write_batch}")
                 values = []
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
@@ -92,14 +92,14 @@ class DuckDBSink(BatchingSink):
                     else:
                         pass
                     ts = item.timestamp
-                    print(f"Values:", value.values())
-                    values.append(list(value.values()))
+                    print(f"Values:", value)
+                    values.append(list(value))
                     min_timestamp = min(ts, min_timestamp)
                     max_timestamp = max(ts, max_timestamp)
 
                 _start = time.monotonic()
 
-                self.conn.executemany(query, values)
+                #self.create_json_table(values,)
                 self.conn.execute("COMMIT")
 
                 elapsed = round(time.monotonic() - _start, 2)

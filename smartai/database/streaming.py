@@ -101,20 +101,22 @@ async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'da
     topic = app.topic(f"dhis2-stream-{resource}")
     with app.get_producer() as producer:
         if(bulk):
-            doc_uuid = str(uuid.uuid4())
-            value = {
-                "timestamp": time.time_ns(),
-                "doc_uuid": doc_uuid,
-                "doc_event": event,
-                **event
-            }
-            producer.produce(
-                topic= topic.name, 
-                value=json.dumps(data)
-            )
+            async for bulk_data in data:
+                doc_uuid = str(uuid.uuid4())
+                value = {
+                    "timestamp": time.time_ns(),
+                    "doc_uuid": doc_uuid,
+                    "doc_resource": resource,
+                    "doc_event": bulk_data
+                }
+                producer.produce(
+                    topic= topic.name, 
+                    headers=[("uuid", doc_uuid)],
+                    key=doc_uuid,
+                    value=json.dumps(value)
+                )
         else:
             async for d in data:
-                print("data:::::",d)
                 for index, event in d: 
                     doc_id = index
                     doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
