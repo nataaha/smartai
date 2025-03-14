@@ -4,7 +4,7 @@ import sys
 import time
 from typing import Any, List, Optional
 import polars as pd
-from smartai.utils.polars_extensions import FlattenFrame
+import smartai.utils.polar_extensions
 
 try:
     import duckdb
