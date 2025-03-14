@@ -17,7 +17,7 @@ class OpenSearchClient(OpenSearch):
         self.host = host
         self.port = port
         self.auth = auth
-        self.client: Any = None
+        self.client: Optional[OpenSearch] = None
         self.verify_certs: bool = verify_certs
 
     def connect(self):
@@ -46,7 +46,7 @@ class OpenSearchClient(OpenSearch):
             print(f"Connection error to OpenSearch: {e}")
             return None
 
-    def get_client(self) -> OpenSearch:
+    def get_client(self) -> Optional[OpenSearch]:
         """
         Get the OpenSearch client connection
 
@@ -63,12 +63,13 @@ class OpenSearchClient(OpenSearch):
             self.client.close()
 
 class OpenSearchSink(BatchingSink):
-    def __init__(self, *args,index_name: str="demo_index", buffer:list=[],batch_size:int=1000, **kwargs):
+    def __init__(self, *args,index_name: str="demo_index", verify_certs: bool = True, buffer:list=[],batch_size:int=1000, **kwargs):
         super().__init__(*args,**kwargs)
         self.batch_size: int = batch_size
         self.buffer: Optional[list] = buffer
         self.index_name: str = index_name
         self.client: Any = None
+        self.verify_certs = verify_certs
         print(f"Shart here")
         self.setup()
     
@@ -145,7 +146,10 @@ class OpenSearchSink(BatchingSink):
     def setup(self):
         if not self.client:
             print(f"X1")
-            self.client = self.get_client()
+            conn = OpenSearchClient(
+                verify_certs= self.verify_certs
+            )
+            self.client = conn.get_client()
             print(f"X2")
             if not self.client:
                 raise ValueError("OpenSearch client connection is null")
