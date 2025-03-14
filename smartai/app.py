@@ -167,8 +167,8 @@ async def index():
 def get_tasks():
     from smartai.scheduler.tasks import run_pipeline_http_opensearch, run_pipeline_duckdb
     task2 = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs': False},queue="smartai")
-    task = run_pipeline_duckdb.apply_async(queue="smartai")
-    return {"task_id": task.id, "task2": task2.id }
+    #task = run_pipeline_duckdb.apply_async(queue="smartai")
+    return {"task_id": 1, "task2": task2.id }
 
 @app.get("/tasks/{task_id}")
 async def get_task_status(task_id: str):
