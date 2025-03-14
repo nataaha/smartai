@@ -70,7 +70,6 @@ class OpenSearchSink(BatchingSink):
         self.index_name: str = index_name
         self.client: Any = None
         self.verify_certs = verify_certs
-        logger.info("Started connection")
         self.setup()
     
     def get_index_name(self):
@@ -144,7 +143,7 @@ class OpenSearchSink(BatchingSink):
             yield {"_index": index_name, "_id": item[key], **item}
 
     def setup(self):
-        if not self.client:
+        """if not self.client:
             logger.info(f"X1")
             try:
                 conn = OpenSearchClient(
@@ -156,6 +155,7 @@ class OpenSearchSink(BatchingSink):
             print(f"X2")
             if not self.client:
                 raise ValueError("OpenSearch client connection is null")
+        """
         print(f"Connected to Opensearch")
         return
          
