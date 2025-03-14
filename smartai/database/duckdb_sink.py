@@ -60,13 +60,34 @@ class DuckDBSink(BatchingSink):
                 return cur.execute(create_table_query)
             except Exception as e:
                 logger.error("Failed to select table: %s", e)
-    def create_json_table(self,data: List[dict]=[], resource: str="dataValues"):
+    def create_json_table(self, data: List[dict] = [], resource: str = "dataValues"):
+        """
+        Create a table in the DuckDB database from a list of JSON objects
+
+        :param data: The list of JSON objects
+        :type data: List[Dict]
+        :param resource: The name of the resource to create the table from
+        :type resource: str
+        """
+        if not data:
+            logger.warning("No data provided to create table")
+            return
+
         df = pd.json_normalize([]).flatten.json_normalize(data)
+        if df.empty:
+            logger.warning("No valid data to create table")
+            return
+
         table_name = f"dhis2_{resource}"
-        self.conn.register(f"{resource}_temp", df)
-        self.conn.execute(f"DROP TABLE IF EXISTS {resource}")
-        self.conn.execute(f"CREATE TABLE { table_name } AS SELECT * FROM {resource}_temp")
-        self.conn.unregister(f"{resource}_temp")
+        try:
+            self.conn.register(f"{resource}_temp", df)
+            self.conn.execute(f"DROP TABLE IF EXISTS {table_name}")
+            self.conn.execute(
+                f"CREATE TABLE {table_name} AS SELECT * FROM {resource}_temp"
+            )
+            self.conn.unregister(f"{resource}_temp")
+        except Exception as e:
+            logger.error("Failed to create table: %s", e)
 
     def write(self, batch: SinkBatch):
         """
@@ -76,27 +97,9 @@ class DuckDBSink(BatchingSink):
         :type batch: SinkBatch
         """
         try:            
-            
-            #for write_batch in batch.iter_chunks(n=self.batch_size):
             for write_batch in batch:
-                values = []
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
-                
-                """
-                for item in write_batch:
-                    print(f"Value Item:{item.value}")
-                    value = item.value
-                    if 'timestamp' not in value:
-                        value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
-                    else:
-                        pass
-                    ts = item.timestamp
-                    print(f"Values:", value)
-                    values.append(list(value))
-                    min_timestamp = min(ts, min_timestamp)
-                    max_timestamp = max(ts, max_timestamp)
-                """
                 ts = write_batch.timestamp
                 min_timestamp = min(ts, min_timestamp)
                 max_timestamp = max(ts, max_timestamp)
@@ -104,8 +107,8 @@ class DuckDBSink(BatchingSink):
                 if write_batch.value.get('doc_event') is not None:
                     self.conn.execute("BEGIN TRANSACTION")
                     self.create_json_table(
-                        write_batch.value.doc_event,
-                        write_batch.value.doc_resource
+                        write_batch.value.get('doc_event',[]),
+                        write_batch.value.get('doc_resource')
                     )
                     self.conn.execute("COMMIT")
 
