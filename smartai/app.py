@@ -166,16 +166,9 @@ async def index():
 @app.post("/tasks")
 def get_tasks():
     from smartai.scheduler.tasks import run_pipeline_http_opensearch, run_pipeline_duckdb
-    print("Starting HTTP streaming")
-    #from smartai.database.stream_dhis2 import run_flow_http_opensearch
-    #run_flow_http_opensearch(verify_certs=False)
     task = run_pipeline_duckdb.apply_async(queue="smartai")
-    
     task2 = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs': False},queue="smartai")
-    
-    
     return {"task_id": task.id, "task2": task2.id }
-    #return { "task_id": "running" }
 
 @app.get("/tasks/{task_id}")
 async def get_task_status(task_id: str):

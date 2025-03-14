@@ -3,9 +3,8 @@ from datetime import datetime
 import sys
 import time
 from typing import Any, List, Optional
-from pydantic import BaseModel
-import pendulum
 import polars as pd
+from smartai.utils.polars_extensions import FlattenFrame
 
 try:
     import duckdb
