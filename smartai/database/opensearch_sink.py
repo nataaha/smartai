@@ -8,7 +8,7 @@ import pendulum
 
 class OpenSearchClient(OpenSearch):
     def __init__(self,*args,host: str = "localhost", port: int= 9200, auth: str = None,verify_certs:bool = True, **kwargs):
-        super().__init__(self,*args,**kwargs)
+        super().__init__(*args,**kwargs)
         self.host = host
         self.port = port
         self.auth = auth
@@ -135,6 +135,7 @@ class OpenSearchSink(BatchingSink):
             self.client = self.get_client()
             if not self.client:
                 raise ValueError("OpenSearch client connection is null")
+        print(f"Connected to Opensearch")
         return
          
     def write(self, batch: SinkBatch):
