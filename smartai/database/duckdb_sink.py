@@ -79,10 +79,11 @@ class DuckDBSink(BatchingSink):
             
             #for write_batch in batch.iter_chunks(n=self.batch_size):
             for write_batch in batch:
+                print(f"value:::,{write_batch.value}")
                 values = []
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
-                self.conn.execute("BEGIN TRANSACTION")
+                
                 """
                 for item in write_batch:
                     print(f"Value Item:{item.value}")
@@ -101,12 +102,13 @@ class DuckDBSink(BatchingSink):
                 min_timestamp = min(ts, min_timestamp)
                 max_timestamp = max(ts, max_timestamp)
                 _start = time.monotonic()
-
-                self.create_json_table(
-                    write_batch.value.doc_event,
-                    write_batch.value.doc_resource
-                )
-                self.conn.execute("COMMIT")
+                if write_batch.value.get('doc_event'):
+                    self.conn.execute("BEGIN TRANSACTION")
+                    self.create_json_table(
+                        write_batch.value.doc_event,
+                        write_batch.value.doc_resource
+                    )
+                    self.conn.execute("COMMIT")
 
                 elapsed = round(time.monotonic() - _start, 2)
                 logger.info(
