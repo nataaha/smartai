@@ -77,15 +77,15 @@ class DuckDBSink(BatchingSink):
                 max_timestamp = -1
                 self.conn.execute("BEGIN TRANSACTION")
                 for item in write_batch:
-                    print("Value Item:", item)
+                    print(f"Value Item:{item.value}")
                     value = item.value
                     if 'timestamp' not in value:
                         value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
-                        print(f"value:{pendulum.from_timestamp(item.timestamp/1000).to_iso8601_string()}:{pendulum.from_timestamp(value['timestamp']/1000).to_iso8601_string()}:{type(value['timestamp'])}:")
-                        value['timestamp'] = pendulum.from_timestamp(item.timestamp/1000).to_iso8601_string()
+                        print(f"value:{pendulum.from_timestamp(value['timestamp']/1000).to_iso8601_string()}:{type(value['timestamp'])}:")
+                        #value['timestamp'] = pendulum.from_timestamp(item.timestamp/1000).to_iso8601_string()
                     ts = item.timestamp
-                    print("Value:", value)
+                    print(f"Values:", value.values())
                     values.append(list(value.values()))
                     min_timestamp = min(ts, min_timestamp)
                     max_timestamp = max(ts, max_timestamp)
