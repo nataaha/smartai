@@ -11,7 +11,7 @@ class OpenSearchClient(BaseModel):
     host: str = "localhost"
     port: int = 9200
     auth: str = None
-    client: Any = None
+    client: Optional[OpenSearch] = None
     verify_certs: bool = True
     def connect(self):
         try:
@@ -50,10 +50,14 @@ class OpenSearchClient(BaseModel):
         if self.client:
             self.client.close()
 
-class OpenSearchSink(OpenSearchClient, BatchingSink):
-    batch_size: int = 1000
-    buffer: Optional[list] = None
-    index_name: str = "demo_index"
+class OpenSearchSink(BatchingSink):
+    def __init__(self, *args,index_name: str="demo_index", schema:dict = {}, buffer:list=[],batch_size:int=1000, **kwargs):
+        super().__init__(*args,**kwargs)
+        self.batch_size: int = batch_size
+        self.buffer: Optional[list] = buffer
+        self.index_name: str = index_name
+        self.client: Optional[OpenSearch] = None
+        self.setup()
     
     def get_index_name(self):
         return self.index_name
@@ -98,9 +102,6 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
             )
         return []
     def post_bulk(self, data: Union[Iterable[Any], AsyncIterable[Any]], chunk_size: int =500, key: str ="id"):
-        self.client = self.get_client()
-        if not self.client:
-            raise ValueError("OpenSearch client is not initialized")
         if isinstance(data, Iterable):
             data = self.generate_index_data(index_name=self.index_name, data=data, key=key)
         succeeded = []
