@@ -157,7 +157,6 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
     )
     input_topic = app.set_topic(f"dhis2-stream-{resource}")
     sdf = app.dataframe(topic=input_topic)
-    #sdf = sdf.update(lambda row: ingest_vectors(row))
     try:
         sdf.sink(duckdb_sink)
     except Exception as e:
@@ -166,7 +165,6 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         app.df_run()
     except Exception as e:
         print(f"Sink Run failed: {e}")
-    return None
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     opensearch_sink = OpenSearchSink(
@@ -180,8 +178,9 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
         consumer_group="stream_opensearch_demo",
         auto_offset_reset="earliest"
     )
-    input_topic = app.set_topic(f"dhis2-stream-{resource}", value_deserializer="json")
+    input_topic = app.set_topic(f"dhis2-stream-{resource}")
     sdf = app.dataframe(topic=input_topic)
+    sdf = sdf.update(lambda row: ingest_vectors(row))
     """
     try:
         sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
@@ -190,14 +189,17 @@ def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
     """
     #finally:
     #    opensearch_sink.close()
-    sdf.sink(opensearch_sink)
+    try:
+        sdf.sink(opensearch_sink)
+    except Exception as e:
+        logger.error(f"Exception occurred while running the app: {e}")
     try:
         app.df_run()
     except Exception as e:
         logger.error(f"Exception occurred while running the app: {e}")
-    return None
 
-def ingest_vectors(row:Any):    
+def ingest_vectors(row:Any):   
+    print(f"row::::",row) 
     return row
 
 
