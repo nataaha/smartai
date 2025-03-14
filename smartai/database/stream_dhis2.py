@@ -65,6 +65,3 @@ def run_flow_http_opensearch(verify_certs: bool=True):
 def run_flow():
     print("Scheduled task.")
     return None
-
-#if __name__ == "__main__":
-#    asyncio.run(run_flow_main())

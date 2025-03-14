@@ -79,7 +79,6 @@ class DuckDBSink(BatchingSink):
             
             #for write_batch in batch.iter_chunks(n=self.batch_size):
             for write_batch in batch:
-                print(f"batch:{ write_batch.value}")
                 values = []
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
@@ -103,12 +102,15 @@ class DuckDBSink(BatchingSink):
                 max_timestamp = max(ts, max_timestamp)
                 _start = time.monotonic()
 
-                #self.create_json_table(values,)
+                self.create_json_table(
+                    write_batch.value.doc_event,
+                    write_batch.value.doc_resource
+                )
                 self.conn.execute("COMMIT")
 
                 elapsed = round(time.monotonic() - _start, 2)
                 logger.info(
-                    f"Sent data to InfluxDB; "
+                    f"Sent data to DuckDB; "
                     f"total_records={len(values)} "
                     f"min_timestamp={min_timestamp} "
                     f"max_timestamp={max_timestamp} "

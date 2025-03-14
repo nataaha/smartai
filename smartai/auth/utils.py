@@ -98,7 +98,7 @@ class ApiClient(BaseModel):
             )
             if response.status_code == 200:
                 data: List[Dict[str, Any]] = response.json().get(f"{params.get('resource')}", [])
-                yield [(post["id"], post) for post in data]
+                yield data
             else:
                 yield []
         finally:
