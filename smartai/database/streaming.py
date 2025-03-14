@@ -167,19 +167,24 @@ def sink_kafka_duckdb(resource: str = 'dataValues'):
         print(f"Sink Run failed: {e}")
 
 def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
+    print(f"1")
     opensearch_sink = OpenSearchSink(
         index_name="dhis2_metadata_dataelement",
         batch_size=50,
         verify_certs=verify_certs
     )
+    print(f"2")
     app = StreamingTaskApp(
         kafka_brokers=brokers, 
         broker_address=brokers, 
         consumer_group="stream_opensearch_demo",
         auto_offset_reset="earliest"
     )
+    print(f"3")
     input_topic = app.set_topic(f"dhis2-stream-{resource}")
+    print(f"4")
     sdf = app.dataframe(topic=input_topic)
+    print(f"5")
     sdf = sdf.update(lambda row: ingest_vectors(row))
     """
     try:

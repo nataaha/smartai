@@ -132,7 +132,9 @@ class OpenSearchSink(BatchingSink):
 
     def setup(self):
         if not self.client:
+            print(f"X1")
             self.client = self.get_client()
+            print(f"X2")
             if not self.client:
                 raise ValueError("OpenSearch client connection is null")
         print(f"Connected to Opensearch")
