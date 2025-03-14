@@ -146,14 +146,14 @@ class OpenSearchSink(OpenSearchClient, BatchingSink):
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
                 for item in write_batch:
+                    print(f"VVV:::{item.value}")
                     value = item.value
                     if 'timestamp' not in value:
                         value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
                         pass
                     ts = item.timestamp
-                    print(f"Values:", value.values())
-                    values.append(list(value.values()))
+                    values.append(value)
                     min_timestamp = min(ts, min_timestamp)
                     max_timestamp = max(ts, max_timestamp)
 
