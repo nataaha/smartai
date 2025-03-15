@@ -11,7 +11,7 @@ import pendulum
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-class OpenSearchClient(OpenSearch):
+class OpenSearchClient:
     def __init__(self,*args,host: str = "localhost", port: int= 9200, auth: str = None,verify_certs:bool = True, **kwargs):
         super().__init__(*args,**kwargs)
         self.host = host
@@ -33,6 +33,7 @@ class OpenSearchClient(OpenSearch):
                 password = conn.get('password', '')
                 self.auth = (username, password)
                 try:
+                    print(f"Setup connection to OpenSearch")
                     self.client = OpenSearch(
                         hosts=[{'host': self.host, 'port': self.port}],
                         http_auth=self.auth,
@@ -143,7 +144,7 @@ class OpenSearchSink(BatchingSink):
             yield {"_index": index_name, "_id": item[key], **item}
 
     def setup(self):
-        """if not self.client:
+        if not self.client:
             logger.info(f"X1")
             try:
                 conn = OpenSearchClient(
@@ -155,7 +156,7 @@ class OpenSearchSink(BatchingSink):
             print(f"X2")
             if not self.client:
                 raise ValueError("OpenSearch client connection is null")
-        """
+        
         print(f"Connected to Opensearch")
         return
          
