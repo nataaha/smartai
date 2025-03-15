@@ -32,3 +32,6 @@ runs/
 env12/
 state/
 memory
+oom
+*.onnx
+*.pt
