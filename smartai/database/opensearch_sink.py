@@ -113,7 +113,7 @@ class OpenSearchSink(BatchingSink):
                 password = conn.get('password', '')
                 self.auth = f"{username}:{password}"
                 try:
-                    print(f"Setup connection to OpenSearch")
+
                     self.client = OpenSearch(
                         hosts=[{'host': self.host, 'port': self.port, 'http_auth':self.auth}],                 
                         use_ssl=True,
@@ -140,14 +140,14 @@ class OpenSearchSink(BatchingSink):
                 min_timestamp = sys.maxsize
                 max_timestamp = -1
                 for item in write_batch:
-                    print(f"VVV:::{item.value}")
                     value = item.value
                     if 'timestamp' not in value:
                         value['timestamp'] = pendulum.now('UTC').to_iso8601_string()
                     else:
                         pass
                     ts = item.timestamp
-                    values.append(value)
+                    if item.value.get('doc_event') is not None:
+                        values.append(value.get('doc_event'))
                     min_timestamp = min(ts, min_timestamp)
                     max_timestamp = max(ts, max_timestamp)
 
