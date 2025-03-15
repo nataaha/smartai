@@ -3,76 +3,29 @@ import sys
 import time
 from typing import Any, AsyncIterable, Iterable,Optional, Union
 from opensearchpy import OpenSearch, helpers
-from quixstreams.sinks.base import BatchingSink, SinkBatch
+from quixstreams.sinks.base import (
+    BatchingSink, 
+    SinkBatch
+)
 from smartai.database.config import sync_init_opensearch
 import pendulum
 
-# Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-class OpenSearchClient:
-    def __init__(self,*args,host: str = "localhost", port: int= 9200, auth: str = None,verify_certs:bool = True, **kwargs):
+class OpenSearchSink(BatchingSink):
+    def __init__(self, *args,host: str = "localhost", port: int= 9200, auth: str = None, index_name: str="demo_index", verify_certs: bool = True, buffer:list=[],batch_size:int=1000, **kwargs):
         super().__init__(*args,**kwargs)
         self.host = host
         self.port = port
         self.auth = auth
         self.client: Any = None
-        self.verify_certs: bool = verify_certs
-
-    def connect(self):
-        try:
-            conn = sync_init_opensearch()
-            if conn is None:
-                print("Configuration not ready.")
-                return None
-            if not self.client:
-                self.host = conn.get('host', 'localhost')
-                self.port = conn.get('port', 9200)
-                username = conn.get('username', 'admin')
-                password = conn.get('password', '')
-                self.auth = (username, password)
-                try:
-                    print(f"Setup connection to OpenSearch")
-                    self.client = OpenSearch(
-                        hosts=[{'host': self.host, 'port': self.port}],
-                        http_auth=self.auth,
-                        use_ssl=True,
-                        verify_certs=self.verify_certs,
-                    )
-                except Exception as e:
-                    print(f"Setup error to OpenSearch: {e}")
-            return self.client
-        except Exception as e:
-            print(f"Connection error to OpenSearch: {e}")
-            return None
-
-    def get_client(self) -> Optional[OpenSearch]:
-        """
-        Get the OpenSearch client connection
-
-        Returns:
-            OpenSearch: The OpenSearch client connection
-        """
-        print("Start connection")
-        if not self.client:
-            self.connect()
-        return self.client
-
-    def close(self):
-        if self.client:
-            self.client.close()
-
-class OpenSearchSink(BatchingSink):
-    def __init__(self, *args,index_name: str="demo_index", verify_certs: bool = True, buffer:list=[],batch_size:int=1000, **kwargs):
-        super().__init__(*args,**kwargs)
-        self.batch_size: int = batch_size
-        self.buffer: Optional[list] = buffer
-        self.index_name: str = index_name
-        self.client: Any = None
+        self.batch_size = batch_size
+        self.buffer = buffer
+        self.index_name = index_name
         self.verify_certs = verify_certs
         self.setup()
-    
+        print(f"Connected to OpenSearchSink")
     def get_index_name(self):
         return self.index_name
     
@@ -82,6 +35,10 @@ class OpenSearchSink(BatchingSink):
 
     def get_info(self):
         return self.client.info()
+
+    def close(self):
+        if self.client:
+            self.client.close()
     
     def check_index_exists(self, index_name: str):
         return self.client.indices.exists(index=index_name)
@@ -144,21 +101,30 @@ class OpenSearchSink(BatchingSink):
             yield {"_index": index_name, "_id": item[key], **item}
 
     def setup(self):
-        if not self.client:
-            logger.info(f"X1")
-            try:
-                conn = OpenSearchClient(
-                    verify_certs= self.verify_certs
-                )
-                self.client = conn.connect()
-            except Exception as e :
-                print(f"Error:{e}")
-            print(f"X2")
+        try:
+            conn = sync_init_opensearch()
+            if conn is None:
+                print("Configuration not ready.")
+                return None
             if not self.client:
-                raise ValueError("OpenSearch client connection is null")
-        
-        print(f"Connected to Opensearch")
-        return
+                self.host = conn.get('host', 'localhost')
+                self.port = conn.get('port', 9200)
+                username = conn.get('username', 'admin')
+                password = conn.get('password', '')
+                self.auth = f"{username}:{password}"
+                try:
+                    print(f"Setup connection to OpenSearch")
+                    self.client = OpenSearch(
+                        hosts=[{'host': self.host, 'port': self.port, 'http_auth':self.auth}],                 
+                        use_ssl=True,
+                        verify_certs=self.verify_certs,
+                    )
+                except Exception as e:
+                    print(f"Setup error to OpenSearch: {e}")
+            return
+        except Exception as e:
+            print(f"Connection error to OpenSearch: {e}")
+        return None
          
     def write(self, batch: SinkBatch):
         """
