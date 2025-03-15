@@ -152,8 +152,16 @@ class OpenSearchSink(BatchingSink):
                     max_timestamp = max(ts, max_timestamp)
 
                 _start = time.monotonic()
-                self.post_bulk(data=values)
+                try:
+                    self.post_bulk(data=values)
+                except Exception as e:
+                    print(f"An error occurred while writing to OpenSearch: {e}")
                 elapsed = round(time.monotonic() - _start, 2)
+                logger.info(
+                    "Sent data to OpenSearch; "
+                )
+                
+                
             
         finally:
             print(f"Closing connection after streaming to database")
