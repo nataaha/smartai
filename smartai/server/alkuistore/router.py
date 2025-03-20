@@ -1,4 +1,3 @@
-
 from typing import Any, Dict, List
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -13,15 +12,22 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
+@router.post("", response_model=AlkuistoreModel)
+@router.post("/", response_model=AlkuistoreModel)
+async def create_data(document: AlkuistoreModel):
+    data = AlkuistoreModel(**document.model_dump())
+    await data.save()
+    return data
+
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
 async def create_data(document: AlkuistoreModel):
-    new_uischemas = AlkuistoreModel(**document.model_dump())
-    await new_uischemas.save()
-    return new_uischemas
+    data = AlkuistoreModel(**document.model_dump())
+    await data.save()
+    return data
 
-@router.post("",response_class=JSONResponse)
-@router.post("/",response_class=JSONResponse)
+@router.get("",response_class=JSONResponse)
+@router.get("/",response_class=JSONResponse)
 async def get_data(params: AppQueryRequest):
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
@@ -73,13 +79,13 @@ async def get_data(params: AppQueryRequest):
       pipeline_query = make_pipeline(pipeline,params)
       aggregate_query = make_pipeline(aggregate,params)
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
-      uischemas = await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
-      data = mongo_json_encoder(uischemas)
+      agg_data= await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+      data = mongo_json_encoder(agg_data)
       return {**data[0],**{'limit': limit,'skip': skip}}
     else:
       query_params = generate_query_params(params)
-      uischemas = await AlkuistoreModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
-      data = mongo_json_encoder(uischemas)
+      agg_data= await AlkuistoreModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
+      data = mongo_json_encoder(agg_data)
       return {
         'data': data,
         'total': len(data),

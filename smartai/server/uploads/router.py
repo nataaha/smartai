@@ -15,7 +15,7 @@ router = APIRouter(
 
 @router.post("", response_model=UploadModel)
 @router.post("/", response_model=UploadModel)
-async def upload_file(
+async def create_upload(
     file: UploadFile | None = None,
     request: Request = None,
     description: str = None,
@@ -51,7 +51,7 @@ async def upload_file(
 
 @router.put("", response_model=UploadModel)
 @router.put("/", response_model=UploadModel)
-async def create_upload(document: UploadModel) -> UploadModel:
+async def update_upload(document: UploadModel) -> UploadModel:
     data = UploadModel(**document.model_dump())
     await data.save()
     return data
@@ -167,4 +167,3 @@ async def delete_upload(id: ObjectId, req: Request):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="File not deleted")
-

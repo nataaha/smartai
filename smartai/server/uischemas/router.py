@@ -16,15 +16,21 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
-@router.put("", response_model=UiSchemasModel)
-@router.put("/", response_model=UiSchemasModel)
+@router.post("", response_model=UiSchemasModel)
+@router.post("/", response_model=UiSchemasModel)
 async def create_uischemas(document: UiSchemasModel):
     data = UiSchemasModel(**document.model_dump())
     await data.save()
     return data
+@router.put("", response_model=UiSchemasModel)
+@router.put("/", response_model=UiSchemasModel)
+async def update_uischemas(document: UiSchemasModel):
+    data = UiSchemasModel(**document.model_dump())
+    await data.save()
+    return data
 
-@router.post("",response_class=JSONResponse)
-@router.post("/",response_class=JSONResponse)
+@router.get("",response_class=JSONResponse)
+@router.get("/",response_class=JSONResponse)
 async def get_uischemas(params: AppQueryRequest,user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10

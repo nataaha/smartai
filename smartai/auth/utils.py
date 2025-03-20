@@ -1,4 +1,5 @@
 import asyncio
+from functools import lru_cache
 from typing import Any, AsyncGenerator, Dict, List, Optional, Iterable, Tuple
 from fastapi import HTTPException, Request, Depends
 
@@ -53,6 +54,7 @@ class ApiClient(BaseModel):
             self.client.auth = (self.username, self.password)
         return self.client
 
+    @lru_cache()
     async def get_dhis2_auth_session(self,params: Dict[str, str]) -> Optional[Tuple[AsyncClient, str]]:
         """Get DHIS2 auth session
 
@@ -74,6 +76,7 @@ class ApiClient(BaseModel):
             return self.get_session(), self.url
         return None, None
     
+    @lru_cache(maxsize=None)
     async def fetch_dhis2_stream(
         self,
         params: AppIntegrationQueryRequest,
@@ -133,6 +136,8 @@ async def get_user_from_session(request: Request):
     #user = request.session.get("casdoorUser")
     #print("K:",request.session.keys())
     #print("K2:",request.cookies.get('fastapi-session'))
+    if request.session is None or request.cookies.get('fastapi-session') is None:
+        raise HTTPException(status_code=401, detail="Unauthorized")
     user = request.app.CASDOOR_SDK.parse_jwt_token(request.cookies.get('fastapi-session'))
     if user is None:
         raise HTTPException(status_code=401, detail="Unauthorized")

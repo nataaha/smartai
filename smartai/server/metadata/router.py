@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
@@ -11,9 +10,16 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
+@router.post("", response_model=MetadataModel)
+@router.post("/", response_model=MetadataModel)
+async def create_metadata(document: MetadataModel):
+    data = MetadataModel(**document.model_dump())
+    await data.save()
+    return data
+
 @router.put("", response_model=MetadataModel)
 @router.put("/", response_model=MetadataModel)
-async def create_metadata(document: MetadataModel):
+async def update_metadata(document: MetadataModel):
     data = MetadataModel(**document.model_dump())
     await data.save()
     return data
@@ -87,4 +93,3 @@ async def get_metadata_by_id(id: ObjectId):
     if data is None:
         raise HTTPException(404)
     return data
-

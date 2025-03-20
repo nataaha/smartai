@@ -17,14 +17,14 @@ api_client =ApiClient()
 
 @router.put("", response_model=IntegrationModel)
 @router.put("/", response_model=IntegrationModel)
-async def create_integration(document: IntegrationModel):
+async def update_integration(document: IntegrationModel):
     data = IntegrationModel(**document.model_dump())
     await data.save()
     return data
 
 @router.post("", response_class=JSONResponse)
 @router.post("/", response_class=JSONResponse)
-async def fetch_dhis2_data(params: Annotated[AppIntegrationQueryRequest, Query()]):
+async def create_integration(params: Annotated[AppIntegrationQueryRequest, Query()]):
     """Fetch data from DHIS2"""
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())

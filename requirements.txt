@@ -41,3 +41,4 @@ duckdb
 opensearch-py[async]
 eventlet
 pyarrow
+pytest
