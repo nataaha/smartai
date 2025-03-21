@@ -76,7 +76,7 @@ class ApiClient(BaseModel):
             return self.get_session(), self.url
         return None, None
     
-    @lru_cache(maxsize=None)
+   # @lru_cache(maxsize=None)
     async def fetch_dhis2_stream(
         self,
         params: AppIntegrationQueryRequest,

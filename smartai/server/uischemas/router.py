@@ -1,6 +1,6 @@
 
-from typing import Any, Dict, List
-from fastapi import APIRouter, Depends, HTTPException, Request
+from typing import Annotated, Any, Dict, List
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.utils import get_user_from_session, get_user_permissions, get_current_user
@@ -31,7 +31,7 @@ async def update_uischemas(document: UiSchemasModel):
 
 @router.get("",response_class=JSONResponse)
 @router.get("/",response_class=JSONResponse)
-async def get_uischemas(params: AppQueryRequest,user: User=Depends(get_current_user)):
+async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
