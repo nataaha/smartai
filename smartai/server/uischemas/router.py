@@ -3,7 +3,7 @@ from typing import Annotated, Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
-from smartai.auth.utils import get_user_from_session, get_user_permissions, get_current_user
+from smartai.auth.utils import get_user_from_session, get_user_groups, get_user_permissions, get_current_user
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uischemas.utils import process_result_data
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
@@ -92,12 +92,12 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=D
       query_params = generate_query_params(params)
       uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
       data = mongo_json_encoder(uischemas)
-      user_permissions = await get_user_permissions(user)
+      user_permissions = await get_user_groups(user)
       processed_data = process_result_data(data = data, user={
           'userGroups': user_permissions,
         })
       return {
-        'data': data,
+        'data': processed_data,
         'total': len(processed_data),
         'limit': limit,
         'skip': skip

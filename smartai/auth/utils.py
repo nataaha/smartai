@@ -171,6 +171,9 @@ async def get_user_permissions(user: User):
     return [{**permission, **{ 'code': permission.get('name')}} for permission in user.permissions] if user.permissions is not None else []
         
 
+async def get_user_groups(user: User):
+    return [{**{ 'code': group}} for group in user.groups] if user.groups is not None else []
+        
 async def get_user_token(self, request: Request) -> Optional[str]:
     authorization = request.headers.get("Authorization")
     scheme, param = get_authorization_scheme_param(authorization)
