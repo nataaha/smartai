@@ -93,6 +93,7 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=D
       uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
       data = mongo_json_encoder(uischemas)
       user_permissions = await get_user_groups(user)
+      print(f"user_permissions: {user_permissions}")
       processed_data = process_result_data(data = data, user={
           'userGroups': user_permissions,
         })
