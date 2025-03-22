@@ -175,10 +175,10 @@ def evaluate_access(uischema: Union[UISchemaElement, Layout], user_groups: List[
         return any(acc['code'] in user_groups for acc in uischema.get('options')['access'][type])
     return False
 
-def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[dict]] = None) -> bool:
+def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[dict]] = None,app: Optional[str] = "demo") -> bool:
     if not user_groups:
         user_groups = []
-    check_permission = [acc.get('code') in [ug.get('code') for ug in user_groups] for acc in uischema_access]
+    check_permission = [acc.get('code') in [f"{app}/{ug.get('code')}" for ug in user_groups] for acc in uischema_access]
     return any(check_permission )
 
 def set_property_value(value: bool, property: str = 'readonly') -> IterateCallback:
