@@ -309,3 +309,15 @@ async def search_by_text(text: str):
         return {"results": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/byodai/ask")
+async def ask(prompt: str = None):
+    from ollama import AsyncClient
+    ai_config = configuration.get('ai_server') 
+    if ai_config is None:
+        raise HTTPException(status_code=500, detail="AI server configuration not found")
+    ai_server_host = ai_config.get('host') or 'http://localhost:11434'
+    return await AsyncClient(
+        host = ai_server_host
+    ).generate(model='hermes3:8b', prompt=prompt)
+        

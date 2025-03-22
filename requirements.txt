@@ -42,3 +42,4 @@ opensearch-py[async]
 eventlet
 pyarrow
 pytest
+ollama
