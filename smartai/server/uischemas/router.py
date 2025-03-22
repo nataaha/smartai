@@ -33,6 +33,9 @@ async def update_uischemas(document: UiSchemasModel):
 @router.get("/",response_class=JSONResponse)
 async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
+    print(f"dict_params: {dict_params}")
+    print(f"params: {params}")
+    print(f"user: {user}")
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
     #from_collection = params.from_store or 'alkuistore'
@@ -94,7 +97,7 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=D
           'userGroups': user_permissions,
         })
       return {
-        'data': processed_data,
+        'data': data,
         'total': len(processed_data),
         'limit': limit,
         'skip': skip

@@ -14,6 +14,8 @@ class UiSchemasModel(Document):
     version: str ="1.0"
     description: Optional[str] = None
     uischema: dict[str,Any]
+    isMenu: Optional[bool] = False
+    enabled: Optional[bool] = False
     
     model_config = ConfigDict(
         parse_doc_with_default_factories= True,
