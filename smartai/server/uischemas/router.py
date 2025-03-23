@@ -25,7 +25,7 @@ async def create_and_update_uischemas(document: UiSchemasModel):
 
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
-async def get_uischemas(params: AppQueryRequest,user: User=Depends(get_current_user)):
+async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     print(f"dict_params: {dict_params}")
     print(f"params: {params}")
