@@ -25,11 +25,10 @@ async def create_and_update_uischemas(document: UiSchemasModel):
 
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
-async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=Depends(get_current_user)):
+async def get_uischemas(params: AppQueryRequest,user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     print(f"dict_params: {dict_params}")
     print(f"params: {params}")
-    print(f"user: {user}")
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
     #from_collection = params.from_store or 'alkuistore'
@@ -87,7 +86,6 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=D
       uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
       data = mongo_json_encoder(uischemas)
       user_permissions = await get_user_groups(user)
-      print(f"user_permissions: {user_permissions}")
       processed_data = process_result_data(data = data, user={
           'userGroups': user_permissions,
         })
