@@ -12,22 +12,16 @@ router = APIRouter(
     tags =["schemas"],
     # dependencies=[Depends(getCurrentUser)]
 )
-@router.post("", response_model=SchemasModel)
-@router.post("/", response_model=SchemasModel)
-async def create_schemas(document: SchemasModel):
-    data = SchemasModel(**document.model_dump())
-    await data.save()
-    return data
 
 @router.put("", response_model=SchemasModel)
 @router.put("/", response_model=SchemasModel)
-async def update_schemas(document: SchemasModel):
+async def create_and_update_schemas(document: SchemasModel):
     data = SchemasModel(**document.model_dump())
     await data.save()
     return data
 
-@router.get("",response_class=JSONResponse)
-@router.get("/",response_class=JSONResponse)
+@router.post("",response_class=JSONResponse)
+@router.post("/",response_class=JSONResponse)
 async def get_schemas(params: Annotated[AppQueryRequest, Query()]):
     
     limit = int(params.limit) or 10

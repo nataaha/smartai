@@ -16,21 +16,15 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
-@router.post("", response_model=UiSchemasModel)
-@router.post("/", response_model=UiSchemasModel)
-async def create_uischemas(document: UiSchemasModel):
-    data = UiSchemasModel(**document.model_dump())
-    await data.save()
-    return data
 @router.put("", response_model=UiSchemasModel)
 @router.put("/", response_model=UiSchemasModel)
-async def update_uischemas(document: UiSchemasModel):
+async def create_and_update_uischemas(document: UiSchemasModel):
     data = UiSchemasModel(**document.model_dump())
     await data.save()
     return data
 
-@router.get("",response_class=JSONResponse)
-@router.get("/",response_class=JSONResponse)
+@router.post("",response_class=JSONResponse)
+@router.post("/",response_class=JSONResponse)
 async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     print(f"dict_params: {dict_params}")
@@ -40,7 +34,7 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Query()],user: User=D
     skip = dict_params.get('$skip') or int(params.skip)  or 0
     #from_collection = params.from_store or 'alkuistore'
 
-    default_pipeline: List[Dict[str,Any]] = list([{
+    default_pipeline: List[Dict[str,Any] | str ] = list([{
         "$facet":{
           "metadata": [
             {
