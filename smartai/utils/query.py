@@ -29,9 +29,9 @@ class AppQueryRequest(BaseModel):
     action: Optional[str] = None
     limit: Optional[int] = 10
     skip: Optional[int] = 0
-    pipeline: Optional[List[dict | str] ] = []
-    aggregation: Optional[List[dict | str ] ] = []
-    filterModel: Optional[dict] = None
+    pipeline: Optional[List[Dict[str,Any]] ] = []
+    aggregation: Optional[List[Dict[str,Any] ] ] = []
+    filterModel: Optional[Dict[str,Any]] = None
     
     
 
