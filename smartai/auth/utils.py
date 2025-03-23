@@ -54,7 +54,7 @@ class ApiClient(BaseModel):
             self.client.auth = (self.username, self.password)
         return self.client
 
-    @lru_cache()
+    #@lru_cache()
     async def get_dhis2_auth_session(self,params: Dict[str, str]) -> Optional[Tuple[AsyncClient, str]]:
         """Get DHIS2 auth session
 

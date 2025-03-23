@@ -1,5 +1,5 @@
 from typing import Annotated, Any, Dict, List
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Body
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.server.alkuistore.schemas import AlkuistoreModel
@@ -12,13 +12,6 @@ router = APIRouter(
     # dependencies=[Depends(getCurrentUser)]
 )
 
-@router.post("", response_model=AlkuistoreModel)
-@router.post("/", response_model=AlkuistoreModel)
-async def create_data(document: AlkuistoreModel):
-    data = AlkuistoreModel(**document.model_dump())
-    await data.save()
-    return data
-
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
 async def create_data(document: AlkuistoreModel):
@@ -26,9 +19,9 @@ async def create_data(document: AlkuistoreModel):
     await data.save()
     return data
 
-@router.get("",response_class=JSONResponse)
-@router.get("/",response_class=JSONResponse)
-async def get_data(params: Annotated[AppQueryRequest, Query()]):
+@router.post("",response_class=JSONResponse)
+@router.post("/",response_class=JSONResponse)
+async def get_data(params: Annotated[AppQueryRequest, Body()]):
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
@@ -103,7 +96,7 @@ async def get_data_count():
     }
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
-async def get_data_by_id(id: ObjectId):
+async def get_data_by_id(id: ObjectId | str):
     data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
     if data is None:
         raise HTTPException(404)
@@ -111,7 +104,7 @@ async def get_data_by_id(id: ObjectId):
 
 @mongo_json_encoder_decorator
 @router.put("/{id}", response_class=JSONResponse)
-async def get_uischemas_by_id(id: ObjectId,document: AlkuistoreModel):
+async def get_uischemas_by_id(id: ObjectId | str,document: AlkuistoreModel):
     data= await AlkuistoreModel.find_one(AlkuistoreModel.id == id).get(document._id)
     if data is None:
         raise HTTPException(status_code=404,detail="Not found")
