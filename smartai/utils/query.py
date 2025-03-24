@@ -36,8 +36,6 @@ class AppQueryRequest(BaseModel):
 class ByodAiPromptRequest(BaseModel):
     model_config = ConfigDict(extra='allow')
     prompt: Optional[str] = None
-    type: Optional[str] = "text"
-    format: Optional[str] = "json"  
 
 def generate_query_params(params: AppQueryRequest)-> Dict[str, Any]:
     exclude_keys = {'None', 'limit', 'skip', 'pipeline','aggregation','filterModel'}
