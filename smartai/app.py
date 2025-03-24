@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import os
 import time
-from typing import Any, AsyncGenerator
+from typing import Annotated, Any, AsyncGenerator
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 
@@ -29,7 +29,7 @@ from smartai.utils.config import sync_init_config
 
 #from .service import streamFeed
 
-from fastapi import FastAPI, Depends, Form, HTTPException, Request
+from fastapi import FastAPI, Depends, Form, HTTPException, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
 
@@ -311,7 +311,7 @@ async def search_by_text(text: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/byodai/ask")
-async def ask(prompt: str = None):
+async def ask(prompt: Annotated[str,Body()]=None):
     print(f"prompt:",prompt)
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 

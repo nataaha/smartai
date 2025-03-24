@@ -19,6 +19,7 @@ router = APIRouter(
 @router.put("", response_model=UiSchemasModel)
 @router.put("/", response_model=UiSchemasModel)
 async def create_and_update_uischemas(document: UiSchemasModel):
+    
     data = UiSchemasModel(**document.model_dump())
     await data.save()
     return data
