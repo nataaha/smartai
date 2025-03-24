@@ -312,6 +312,7 @@ async def search_by_text(text: str):
 
 @app.post("/byodai/ask")
 async def ask(prompt: str = None):
+    print(f"prompt:",prompt)
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
     if ai_config is None:
@@ -319,5 +320,5 @@ async def ask(prompt: str = None):
     ai_server_host = ai_config.get('host') or 'http://localhost:11434'
     return await AsyncClient(
         host = ai_server_host
-    ).generate(model='hermes3:8b', prompt=prompt)
+    ).generate(model='hermes3:8b', prompt=f"{prompt}. Respond using JSON", format='json')
         

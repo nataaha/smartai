@@ -27,8 +27,6 @@ async def create_and_update_uischemas(document: UiSchemasModel):
 @router.post("/",response_class=JSONResponse)
 async def get_uischemas(params: Annotated[AppQueryRequest, Body()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
-    print(f"dict_params: {dict_params}")
-    print(f"params: {params}")
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
     #from_collection = params.from_store or 'alkuistore'
