@@ -34,6 +34,7 @@ class AppQueryRequest(BaseModel):
     filterModel: Optional[Dict[str,Any]] = None
     
 class ByodAiPromptRequest(BaseModel):
+    model_config = ConfigDict(extra='allow')
     prompt: Optional[str] = None
     type: Optional[str] = "text"
     format: Optional[str] = "json"  

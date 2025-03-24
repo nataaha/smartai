@@ -312,6 +312,7 @@ async def search_by_text(text: str):
 
 @app.post("/byodai/ask")
 async def ask(req: Annotated[ByodAiPromptRequest,Body()]=None):
+    print(f"prompt:{ req }")
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
     if ai_config is None:
