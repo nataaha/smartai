@@ -310,7 +310,7 @@ async def search_by_text(text: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/byodai/ask")
+@app.post("/byodai/ask")
 async def ask(prompt: str = None):
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
