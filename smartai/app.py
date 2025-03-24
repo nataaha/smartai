@@ -311,8 +311,7 @@ async def search_by_text(text: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/byodai/ask")
-async def ask(prompt: Annotated[str,Body()]=None):
-    print(f"prompt:",prompt)
+async def ask(req: Annotated[str,Body()]=None):
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
     if ai_config is None:
@@ -320,5 +319,5 @@ async def ask(prompt: Annotated[str,Body()]=None):
     ai_server_host = ai_config.get('host') or 'http://localhost:11434'
     return await AsyncClient(
         host = ai_server_host
-    ).generate(model='hermes3:8b', prompt=f"{prompt}. Respond using JSON", format='json')
+    ).generate(model='hermes3:8b', prompt=f"{req.prompt}. Respond using JSON", format='json')
         
