@@ -1,6 +1,6 @@
 
 from typing import Annotated, Any, Dict, List
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Body
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.server.schemas.schemas import SchemasModel
@@ -22,7 +22,7 @@ async def create_and_update_schemas(document: SchemasModel):
 
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
-async def get_schemas(params: Annotated[AppQueryRequest, Query()]):
+async def get_schemas(params: Annotated[AppQueryRequest, Body()]):
     
     limit = int(params.limit) or 10
     skip = int(params.skip) or 0
