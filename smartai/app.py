@@ -24,7 +24,7 @@ from smartai.auth.router import router as UsersRouter
 from smartai.video.KafkaProducer import streamVideoConsumer
 from smartai.video.KafkaConfig import consumerConfig
 from smartai.auth.config import Config
-from smartai.utils.query import AuthApiRequest
+from smartai.utils.query import AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
 #from .service import streamFeed
@@ -311,7 +311,7 @@ async def search_by_text(text: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/byodai/ask")
-async def ask(req: Annotated[str,Body()]=None):
+async def ask(req: Annotated[ByodAiPromptRequest,Body()]=None):
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
     if ai_config is None:
