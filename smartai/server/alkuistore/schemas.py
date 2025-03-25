@@ -6,7 +6,7 @@ import pymongo
 
 
 class AlkuistoreModel(Document):
-    id: str = Field(..., alias="data_id")
+    data_id: Optional[str] = Field(..., alias="id")
     appName: Optional[str] = None
     appId: Optional[str] = None
     name: Optional[str] = None
