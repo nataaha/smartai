@@ -1,3 +1,4 @@
+import datetime
 from typing import Any, Optional
 from beanie import Document
 from pydantic import ConfigDict
@@ -23,6 +24,9 @@ class UiSchemasModel(Document):
     )
     class Settings:
         name = "uischemas"
+        use_cache = True
+        cache_expiration_time = datetime.timedelta(seconds=10)
+        cache_capacity = 5
         indexes = [
             [
                 ("appId",pymongo.TEXT),

@@ -1,10 +1,12 @@
+import datetime
 from typing import Any, Optional
 from beanie import Document
-from pydantic import ConfigDict
+from pydantic import ConfigDict, Field
 import pymongo
 
 
 class AlkuistoreModel(Document):
+    id: str = Field(..., alias="data_id")
     appName: Optional[str] = None
     appId: Optional[str] = None
     name: Optional[str] = None
@@ -16,6 +18,9 @@ class AlkuistoreModel(Document):
     )
     class Settings:
         name = "alkuistore"
+        use_cache = True
+        cache_expiration_time = datetime.timedelta(seconds=10)
+        cache_capacity = 5
         indexes = [
             [
                 ("appId",pymongo.TEXT),
