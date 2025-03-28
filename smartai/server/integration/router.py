@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, HTTPException, Request, Query
+from fastapi import APIRouter, HTTPException, Request, Query, Body
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.utils import ApiClient
@@ -24,7 +24,7 @@ async def update_integration(document: IntegrationModel):
 
 @router.post("", response_class=JSONResponse)
 @router.post("/", response_class=JSONResponse)
-async def create_integration(params: Annotated[AppIntegrationQueryRequest, Query()]):
+async def create_integration(params: Annotated[AppIntegrationQueryRequest, Body()]):
     """Fetch data from DHIS2"""
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
