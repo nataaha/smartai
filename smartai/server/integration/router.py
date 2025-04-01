@@ -29,8 +29,7 @@ async def create_integration(params: Annotated[AppIntegrationQueryRequest, Body(
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
-        response = session.get(f"{url}/api/{params.resource}", params=query_params)
-        print(f"integration:{ response }")
+        response = await session.get(f"{url}/api/{params.resource}", params=query_params)
         return response.json()
     else:
         return []
@@ -43,7 +42,7 @@ async def get_integration(params: Annotated[AppIntegrationQueryRequest, Query()]
     query_params = {key: value for key, value in params.dict().items() if key not in ["source", "resource"]}
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
-        response = session.get(f"{url}/api/{params.resource}", params=query_params)
+        response = await session.get(f"{url}/api/{params.resource}", params=query_params)
         return response.json()
     else:
         return []
