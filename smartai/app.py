@@ -221,7 +221,7 @@ async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse
     response.set_cookie(key="fastapi-session", value=access_token)
     return response
 
-@app.post("/signout", response_class=JSONResponse)
+@app.post("/auth/logout", response_class=JSONResponse)
 async def post_sign_out(request: Request) -> dict[str, str]:
     #print("Set cookie:",request.cookies.get("fastapi-session"))
     """
@@ -245,7 +245,7 @@ async def to_login(request: Request):
     }
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
-@app.get("/account", response_class=JSONResponse)
+@app.get("/auth/account", response_class=JSONResponse)
 async def get_account(request: Request, user: User =Depends(get_current_user)):
     sdk = request.app.CASDOOR_SDK
     return {"status": "ok", "data": await sdk.get_user(user.name)}

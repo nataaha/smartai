@@ -101,20 +101,10 @@ async def get_data_by_id(id: ObjectId | str):
     if data is None:
         raise HTTPException(404)
     return data
-
-@mongo_json_encoder_decorator
-@router.put("/{id}", response_class=JSONResponse)
-async def get_uischemas_by_id(id: ObjectId | str,document: AlkuistoreModel):
-    data= await AlkuistoreModel.find_one(AlkuistoreModel.id == id).get(document._id)
-    if data is None:
-        raise HTTPException(status_code=404,detail="Not found")
-    updated_data = AlkuistoreModel(**document.model_dump())
-    await updated_data.save()
-    return updated_data
   
 @mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
-async def get_uischemas_by_id(id: ObjectId):
+async def delete_data_by_id(id: ObjectId):
     data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id).delete()
     if data is None:
         raise HTTPException(404)
