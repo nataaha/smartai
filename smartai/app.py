@@ -27,8 +27,6 @@ from smartai.auth.config import Config
 from smartai.utils.query import AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-#from .service import streamFeed
-
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
@@ -103,7 +101,7 @@ async def lifespan(app: FastAPI):
                 app.db_conn.get('db').close()
             finally:
                 print("The database was not connected.")
-        if app.vectordb.get('client'):
+        if app.get('vectordb'):
             try:
                 app.vectordb.get('client').disconnect()
             finally:
@@ -188,7 +186,7 @@ async def login()  -> RedirectResponse:
     return RedirectResponse(url=login_url)
 
 @app.post("/callback", response_class=JSONResponse)
-async def post_sign_in( request: Request,params: AuthApiRequest) -> JSONResponse:
+async def post_sign_in( request: Request, params: AuthApiRequest) -> JSONResponse:
     code_req: str =  params.code
     state_req: str = params.state
     
@@ -248,6 +246,7 @@ async def to_login(request: Request):
 @app.get("/auth/account", response_class=JSONResponse)
 async def get_account(request: Request, user: User =Depends(get_current_user)):
     sdk = request.app.CASDOOR_SDK
+    print(f"Session:{request.session.get('casdoorUser')}")
     return {"status": "ok", "data": await sdk.get_user(user.name)}
 
 @app.get("/stream",response_class=StreamingResponse)
