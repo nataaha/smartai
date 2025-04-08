@@ -96,13 +96,12 @@ async def lifespan(app: FastAPI):
 
     finally:
         # Disconnent
-        if(app.get('db_conn')) is not None:
+        if app.get('db_conn') and hasattr(app,'db_conn'):
             try:
                 app.db_conn.get('db').close()
             finally:
                 print("The database was not connected.")
-        print(f"redis client: {app.get('vectordb')}")
-        if app.get('vectordb') is not None:
+        if hasattr(app, 'vectordb') and app.get('vectordb'):
             try:
                 app.vectordb.get('client').disconnect()
             finally:
