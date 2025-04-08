@@ -106,7 +106,16 @@ async def lifespan(app: FastAPI):
                 app.vectordb.get('client').disconnect()
             finally:
                 print("The Vector database was not connected.") 
-        await app.http_client.aclose()
+        if hasattr(app, 'redis_client') and app.get('redis_client'):
+            try:
+                await app.redis_client.close()
+            finally:
+                print("The Redis database was not connected.")  
+        if hasattr(app, 'http_client') and app.get('http_client'):
+            try:
+                await app.http_client.aclose()
+            finally:
+                print("The http client was not connected.")
     
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
