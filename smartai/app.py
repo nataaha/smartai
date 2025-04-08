@@ -106,11 +106,6 @@ async def lifespan(app: FastAPI):
                 app.vectordb.get('client').disconnect()
             finally:
                 print("The Vector database was not connected.") 
-        if hasattr(app, 'redis_client') and app.get('redis_client'):
-            try:
-                await app.redis_client.close()
-            finally:
-                print("The Redis database was not connected.")  
         if hasattr(app, 'http_client') and app.get('http_client'):
             try:
                 await app.http_client.aclose()
@@ -255,7 +250,6 @@ async def to_login(request: Request):
 @app.get("/auth/account", response_class=JSONResponse)
 async def get_account(request: Request, user: User =Depends(get_current_user)):
     sdk = request.app.CASDOOR_SDK
-    print(f"Session:{request.session.get('casdoorUser')}")
     return {"status": "ok", "data": await sdk.get_user(user.name)}
 
 @app.get("/stream",response_class=StreamingResponse)
