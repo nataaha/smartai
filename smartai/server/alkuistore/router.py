@@ -17,13 +17,11 @@ router = APIRouter(
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
 async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_user)):
-    print(f" user session:",user)
-    """
+    print(f" user session:",document)
     old_document = await AlkuistoreModel.get(document.id)
     if old_document is None:
       document.created_by = user.id
     document.updated_by = user.id
-    """
     data = AlkuistoreModel(**document.model_dump())
     await data.save()
     return data

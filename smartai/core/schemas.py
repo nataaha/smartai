@@ -10,8 +10,8 @@ T = TypeVar('T')
 class CommonDocumentModel(BaseModel):
     created_by: Optional[str] = None
     updated_by: Optional[str] = None
-    createdAt: Optional[datetime] = None
-    updatedAt: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 class UserModel(Document,CommonDocumentModel ):
     username: Optional[str] = None
