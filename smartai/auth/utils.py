@@ -1,7 +1,7 @@
 import asyncio
 from functools import lru_cache
 from typing import Any, AsyncGenerator, Dict, List, Optional, Iterable, Tuple
-from fastapi import HTTPException, Request, Depends
+from fastapi import HTTPException, Request, Depends, status
 
 from smartai.auth.config import Config
 from smartai.auth.userModel import User
@@ -131,13 +131,30 @@ class ApiClient(BaseModel):
 
 async def get_auth_scheme(req: Request):
     return req.app.oauth2_scheme
-
+async def get_current_session(request: Request):
+    session_token = request.cookies.get("session_token")
+    if not session_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session token missing"
+        )
+    
+    # Verify session with Casdoor
+    session = await request.app.CASDOOR_SDK.casdoor_sdk.get_session(session_token)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid session"
+        )
+    return session
 async def get_user_from_session(request: Request):
     #user = request.session.get("casdoorUser")
     #print("K:",request.session.keys())
     #print("K2:",request.cookies.get('fastapi-session'))
     if request.session is None or request.cookies.get('fastapi-session') is None:
         raise HTTPException(status_code=401, detail="Unauthorized")
+    # session = get_current_session(request)
+    # user = await casdoor_sdk.get_user(session.user_id)
     user = request.app.CASDOOR_SDK.parse_jwt_token(request.cookies.get('fastapi-session'))
     if user is None:
         raise HTTPException(status_code=401, detail="Unauthorized")

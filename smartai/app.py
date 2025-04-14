@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import os
 import time
-from typing import Annotated, Any, AsyncGenerator
+from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 
@@ -56,7 +56,7 @@ const_model ={}
 origins = configuration.get('origins',[])
       
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
     try:
         app.db_conn = await init_mongodb(app=app)
         app.vectordb = await init_vector_db()
@@ -86,7 +86,12 @@ async def lifespan(app: FastAPI):
             asyncio.create_task(run_flow_main()),
         ]  
  
-        yield
+        yield {
+            'http_client': app.http_client,
+            'db_client': app.db_conn,
+            'cache_client': app.redis_client
+        }
+        ## Shutdown and close connections 
         for task in tasks:
             task.cancel()
         try:
@@ -115,6 +120,22 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
 
+# Dependencies
+"""
+Example:
+@app.get("/items")
+async def get_items(db: AsyncIOMotorClient = Depends(get_db)):
+    items = await db.mydb.items.find().to_list(100)
+    return {"items": items}
+"""
+async def get_db(request: Request) : #-> AsyncDatabaseClient:
+    return request.app.extra["db_client"]
+
+async def get_http(request: Request) : #-> HTTPXManager:
+    return request.app.extra["http_client"]
+
+async def get_cache(request: Request) : #-> AsyncCacheClient:
+    return request.app.extra["cache_client"]
 
 app.add_middleware(
     CORSMiddleware,

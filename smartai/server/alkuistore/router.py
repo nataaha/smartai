@@ -1,10 +1,12 @@
 from typing import Annotated, Any, Dict, List
-from fastapi import APIRouter, HTTPException, Query, Body
+from fastapi import APIRouter, HTTPException, Query, Body, Depends
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
+from smartai.auth.userModel import User
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest, generate_query_params, make_pipeline
+from smartai.auth.utils import get_user_from_session, get_user_groups, get_user_permissions, get_current_user
 
 router = APIRouter(
     prefix="/alkuistore",
@@ -14,14 +16,21 @@ router = APIRouter(
 
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
-async def create_data(document: AlkuistoreModel):
+async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_user)):
+    print(f" user session:",user)
+    """
+    old_document = await AlkuistoreModel.get(document.id)
+    if old_document is None:
+      document.created_by = user.id
+    document.updated_by = user.id
+    """
     data = AlkuistoreModel(**document.model_dump())
     await data.save()
     return data
 
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
-async def get_data(params: Annotated[AppQueryRequest, Body()]):
+async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends(get_current_user)):
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
@@ -55,24 +64,13 @@ async def get_data(params: Annotated[AppQueryRequest, Body()]):
     }])
     pipeline = params.pipeline
     aggregate = params.aggregation
-    filter_model = params.filterModel
-    if filter_model:
-        filter_model_items = filter_model.items or []
-        filter_model_operator = filter_model.logicOperator or 'or'
-        filter_model_quick_operator = filter_model.quickFilterLogicOperator or 'and'
-        filter_model_quick_value = filter_model.quickFilterValues or 'and'
-    else:
-        pass
-    """
-    makePipelineQuery = makePipeline(pipeline,params)
-    makeAggregateQuery = makePipeline(aggregate,params)
-    makeFilterModelQuery = makeFilterModel(filterModelItems,filterModelOperator)
-    """
+
     if pipeline or aggregate:
       pipeline_query = make_pipeline(pipeline,params)
       aggregate_query = make_pipeline(aggregate,params)
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
-      agg_data= await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+      # Test if user has permissions to approve or is Admin
+      agg_data= await AlkuistoreModel.find(AlkuistoreModel.createdBy.id == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
       data = mongo_json_encoder(agg_data)
       return {**data[0],**{'limit': limit,'skip': skip}}
     else:
