@@ -1,4 +1,4 @@
-from datetime import datetime
+import datetime
 from typing import Any, Optional
 from beanie import Document, before_event, Replace, Insert, Save
 from pydantic import ConfigDict, Field
@@ -20,10 +20,10 @@ class AlkuistoreModel(Document, CommonDocumentModel):
     @before_event(Insert, Replace, Save)
     async def set_created_fields(self):
         if not self.created_at:
-            self.created_at = datetime.now()
-            self.updated_at = datetime.now()
+            self.created_at = datetime.datetime.now()
+            self.updated_at = datetime.datetime.now()
         if self.created_at:
-            self.updated_at = datetime.now()
+            self.updated_at = datetime.datetime.now()
 
     class Settings:
         name = "alkuistore"
