@@ -20,10 +20,10 @@ class AlkuistoreModel(Document, CommonDocumentModel):
     @before_event(Insert, Replace, Save)
     async def set_created_fields(self):
         if not self.created_at:
-            self.created_at = datetime.utcnow()
-            self.updated_at = datetime.utcnow()
+            self.created_at = datetime.now()
+            self.updated_at = datetime.now()
         if self.created_at:
-            self.updated_at = datetime.utcnow()
+            self.updated_at = datetime.now()
 
     class Settings:
         name = "alkuistore"
