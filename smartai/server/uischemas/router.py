@@ -60,19 +60,7 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Body()],user: User=De
     }])
     pipeline = params.pipeline
     aggregate = params.aggregation or []
-    filter_model = params.filterModel
-    if filter_model:
-        filter_model_items = filter_model.items or []
-        filter_model_operator = filter_model.logicOperator or 'or'
-        filter_model_quick_operator = filter_model.quickFilterLogicOperator or 'and'
-        filter_model_quick_value = filter_model.quickFilterValues or 'and'
-    else:
-        pass
-    """
-    makePipelineQuery = makePipeline(pipeline,params)
-    makeAggregateQuery = makePipeline(aggregate,params)
-    makeFilterModelQuery = makeFilterModel(filterModelItems,filterModelOperator)
-    """
+
     user_permissions = await get_user_groups(user)
     if pipeline or aggregate:
       pipeline_query = make_pipeline(pipeline,params)
@@ -83,13 +71,8 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Body()],user: User=De
       processed_data = process_result_data(data = data, user={
         'userGroups': user_permissions,
       })
-      #return {**data[0],**{'limit': limit,'skip': skip}}
-      return {
-        'data': processed_data,
-        'total': len(processed_data),
-        'limit': limit,
-        'skip': skip
-      }
+      return {**data[0],**{'limit': limit,'skip': skip}}
+
     else:
       query_params = generate_query_params(params)
       uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
