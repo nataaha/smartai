@@ -120,22 +120,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
 
-# Dependencies
-"""
-Example:
-@app.get("/items")
-async def get_items(db: AsyncIOMotorClient = Depends(get_db)):
-    items = await db.mydb.items.find().to_list(100)
-    return {"items": items}
-"""
-async def get_db(request: Request) : #-> AsyncDatabaseClient:
-    return request.app.extra["db_client"]
 
-async def get_http(request: Request) : #-> HTTPXManager:
-    return request.app.extra["http_client"]
-
-async def get_cache(request: Request) : #-> AsyncCacheClient:
-    return request.app.extra["cache_client"]
 
 app.add_middleware(
     CORSMiddleware,
@@ -169,6 +154,22 @@ app.include_router(UploadsRouter)
     exclude_patterns=excluded_routes
 )"""
 
+# Dependencies
+"""
+Example:
+@app.get("/items")
+async def get_items(db: AsyncIOMotorClient = Depends(get_db)):
+    items = await db.mydb.items.find().to_list(100)
+    return {"items": items}
+"""
+async def get_db(request: Request) : #-> AsyncDatabaseClient:
+    return request.app.extra["db_client"]
+
+async def get_http(request: Request) : #-> HTTPXManager:
+    return request.app.extra["http_client"]
+
+async def get_cache(request: Request) : #-> AsyncCacheClient:
+    return request.app.extra["cache_client"]
 # Start Routines
 
 @app.get("/")
