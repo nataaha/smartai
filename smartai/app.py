@@ -69,7 +69,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.REDIRECT_URI = auth_config.get('redirect_uri')
         app.SECRET_TYPE = auth_config.get('secret_type')
         const_model['secret_key'] = auth_config.get('secret_key')
-        app.http_client = httpx.AsyncClient()
+        http_client = httpx.AsyncClient()
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
         while True:
@@ -87,7 +87,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         ]  
  
         yield {
-            'http_client': app.http_client,
+            'http_client': http_client,
             'db_client': app.db_conn,
             'cache_client': app.redis_client
         }
@@ -98,7 +98,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
             await task  # Ensure proper cleanup
         except asyncio.CancelledError:
             print("Task cancelled successfully.")
-
+        await http_client.aclose()
     finally:
         # Disconnent
         if app.get('db_conn') and hasattr(app,'db_conn'):
@@ -111,12 +111,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
                 app.vectordb.get('client').disconnect()
             finally:
                 print("The Vector database was not connected.") 
-        if hasattr(app, 'http_client') and app.get('http_client'):
-            try:
-                await app.http_client.aclose()
-            finally:
-                print("The http client was not connected.")
-    
+                
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
 
