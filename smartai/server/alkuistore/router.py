@@ -68,12 +68,12 @@ async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends
       aggregate_query = make_pipeline(aggregate,params)
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
       # Test if user has permissions to approve or is Admin
-      agg_data= await AlkuistoreModel.find(AlkuistoreModel.createdBy.id == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+      agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by.id == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
       data = mongo_json_encoder(agg_data)
       return {**data[0],**{'limit': limit,'skip': skip}}
     else:
       query_params = generate_query_params(params)
-      agg_data= await AlkuistoreModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
+      agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by.id == user.id).find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
       data = mongo_json_encoder(agg_data)
       return {
         'data': data,
