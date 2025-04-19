@@ -5,7 +5,7 @@ import time
 from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
-
+from fastapi.templating import Jinja2Templates
 
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User
@@ -13,6 +13,7 @@ from smartai.auth.utils import get_current_user, get_user_from_session
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
+from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -24,7 +25,7 @@ from smartai.auth.router import router as UsersRouter
 from smartai.video.KafkaProducer import streamVideoConsumer
 from smartai.video.KafkaConfig import consumerConfig
 from smartai.auth.config import Config
-from smartai.utils.query import AuthApiRequest, ByodAiPromptRequest
+from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
 from fastapi import FastAPI, Depends, Form, HTTPException, Request, Body
@@ -114,7 +115,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
                 
 app = FastAPI(lifespan=lifespan)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
-
+templates = Jinja2Templates(directory="smartai/templates")
 
 
 app.add_middleware(
@@ -191,12 +192,18 @@ async def get_task_status(task_id: str):
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
-@app.post("/generate-pdf")
-async def generate_pdf(html_content: str = Form(...)):
+@app.post("/generate-pdf/{id}")
+async def generate_pdf(params: Annotated[AppQueryRequest, Body()], user: Depends(get_current_user)):
     from weasyprint import HTML
     try:
-        pdf = HTML(string=html_content).write_pdf()
-        return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
+        if user.id is not None:
+            template = templates.get_template("report.html")
+            data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+            html_content = template.render({ **data })
+            pdf = HTML(string=html_content).write_pdf()
+            return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
+        else:
+            raise HTTPException(status_code=401, detail=f"Not authenticated user")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
     
