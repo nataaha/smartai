@@ -271,7 +271,7 @@ async def to_login(request: Request):
     }
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
-@app.get("/auth/account", response_class=JSONResponse)
+@app.get("/auth/account")
 async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)):
     print(f"session USER:",user)
     return {"status": "ok", "data": user }
