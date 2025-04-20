@@ -195,13 +195,19 @@ def set_property_value(value: bool, property: str = 'readonly') -> IterateCallba
 def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, user_groups: Optional[List[str]]=None) -> Union[UISchemaElement, Layout]:
     if uischema and uischema.get('options') and uischema.get('options').get('access'):
         options = {}
+        updated_options = uischema.get('options').pop('access',None)
         for access_rule, value in uischema.get('options').get('access').items():
             if not isinstance(value, bool) and access_rule != 'source':
                 granted = evaluate_access_group(value, user_groups=user_groups, app=user.owner)
                 options[access_rule] = granted
         
+        is_accessible = any(list(options.values()))
+        
+        if not is_accessible:
+            return None
         uischema['options'] = {
-            **uischema.get('options'),
+            #**uischema.get('options'),
+            **updated_options,
             **options
         }
     
@@ -215,12 +221,18 @@ def set_access_property_value(uischema: UISchemaElement, user: User = None, user
     if not uischema:
         return uischema
     
-    if is_layout(uischema):
-        uischema['elements'] = [set_access_property_value(child,user=user, user_groups=user_groups) for child in uischema['elements']]
-        uischema = apply_access(uischema, user=user, user_groups=user_groups)
+    is_accessible_layout = apply_access(uischema, user=user, user_groups=user_groups)
+    if not is_accessible_layout:
+        return None
     else:
-        uischema = apply_access(uischema, user=user,  user_groups=user_groups)
-    
+        if is_layout(uischema):
+
+            uischema['elements'] = [set_access_property_value(child,user=user, user_groups=user_groups) for child in uischema['elements']]
+            #uischema = apply_access(uischema, user=user, user_groups=user_groups)
+            uischema = is_accessible_layout
+        else:
+            uischema = is_accessible_layout
+        
     return uischema
 
 
