@@ -184,14 +184,14 @@ async def get_current_user(req: Request):
         raise HTTPException(status_code=401, detail="Invalid token")
     return User(**user_info)
 
-async def get_user_permissions(user: User):
+def get_user_permissions(user: User):
     return [{**permission, **{ 'code': permission.get('name')}} for permission in user.permissions] if user.permissions is not None else []
         
 
-async def get_user_groups(user: User):
+def get_user_groups(user: User):
     return [{**{ 'code': group}} for group in user.groups] if user.groups is not None else []
         
-async def get_user_token(self, request: Request) -> Optional[str]:
+def get_user_token(self, request: Request) -> Optional[str]:
     authorization = request.headers.get("Authorization")
     scheme, param = get_authorization_scheme_param(authorization)
     if not authorization or scheme.lower() != "bearer":

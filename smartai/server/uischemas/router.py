@@ -61,25 +61,21 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Body()],user: User=De
     pipeline = params.pipeline
     aggregate = params.aggregation or []
 
-    user_permissions = await get_user_groups(user)
+    user_permissions = get_user_groups(user)
     if pipeline or aggregate:
       pipeline_query = make_pipeline(pipeline,params)
       aggregate_query = make_pipeline(aggregate,params)
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
       uischemas = await UiSchemasModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
       data = mongo_json_encoder(uischemas)
-      processed_data = process_result_data(data = data, user={
-        'userGroups': user_permissions,
-      })
+      processed_data = process_result_data(data = data, user=user, permissions=user_permissions)
       return {**data[0],**{'limit': limit,'skip': skip}}
 
     else:
       query_params = generate_query_params(params)
       uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
       data = mongo_json_encoder(uischemas)      
-      processed_data = process_result_data(data = data, user={
-          'userGroups': user_permissions,
-        })
+      processed_data = process_result_data(data = data, user=user, permissions=user_permissions)
       return {
         'data': processed_data,
         'total': len(processed_data),

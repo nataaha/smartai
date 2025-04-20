@@ -4,6 +4,7 @@ from typing import Any, Callable, Dict, ForwardRef, List, Optional, Union
 from beanie import PydanticObjectId as ObjectId
 from odmantic import ObjectId
 from pydantic import BaseModel, Field
+from smartai.auth.userModel import User
 
 
 class UserGroupAccess(BaseModel):
@@ -175,11 +176,11 @@ def evaluate_access(uischema: Union[UISchemaElement, Layout], user_groups: List[
         return any(acc['code'] in user_groups for acc in uischema.get('options')['access'][type])
     return False
 
-def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[dict]] = None,app: Optional[str] = "demo") -> bool:
+def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[str]] = None,app: Optional[str] = "demo") -> bool:
     if not user_groups:
         user_groups = []
-    check_permission = [acc.get('code') in [f"{app}/{ug.get('code')}" for ug in user_groups] for acc in uischema_access]
-    return any(check_permission )
+    check_permission = [f"{app}/{acc.get('code').lower()}" in [ug.lower() for ug in user_groups] for acc in uischema_access]
+    return any(check_permission)
 
 def set_property_value(value: bool, property: str = 'readonly') -> IterateCallback:
     def callback(child: Union[UISchemaElement, Layout]) -> Union[UISchemaElement, Layout]:
@@ -191,12 +192,12 @@ def set_property_value(value: bool, property: str = 'readonly') -> IterateCallba
         return child
     return callback
 
-def apply_access(uischema: Union[UISchemaElement, Layout], user_groups: Optional[List[UserGroupAccess]]) -> Union[UISchemaElement, Layout]:
+def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, user_groups: Optional[List[str]]=None) -> Union[UISchemaElement, Layout]:
     if uischema and uischema.get('options') and uischema.get('options').get('access'):
         options = {}
         for access_rule, value in uischema.get('options').get('access').items():
             if not isinstance(value, bool) and access_rule != 'source':
-                granted = evaluate_access_group(value, user_groups)
+                granted = evaluate_access_group(value, user_groups=user_groups, app=user.owner)
                 options[access_rule] = granted
         
         uischema['options'] = {
@@ -210,15 +211,15 @@ def apply_access(uischema: Union[UISchemaElement, Layout], user_groups: Optional
  * @param userGroups 
  * @returns 
 """
-def set_access_property_value(uischema: UISchemaElement, user_groups: Optional[List[UserGroupAccess]]) -> UISchemaElement:
+def set_access_property_value(uischema: UISchemaElement, user: User = None, user_groups: Optional[List[str]]=None) -> UISchemaElement:
     if not uischema:
         return uischema
     
     if is_layout(uischema):
-        uischema['elements'] = [set_access_property_value(child, user_groups) for child in uischema['elements']]
-        uischema = apply_access(uischema, user_groups)
+        uischema['elements'] = [set_access_property_value(child,user=user, user_groups=user_groups) for child in uischema['elements']]
+        uischema = apply_access(uischema, user=user, user_groups=user_groups)
     else:
-        uischema = apply_access(uischema, user_groups)
+        uischema = apply_access(uischema, user=user,  user_groups=user_groups)
     
     return uischema
 
@@ -229,33 +230,30 @@ def set_access_property_value(uischema: UISchemaElement, user_groups: Optional[L
  * @param userGroups
  * @returns 
 """
-def set_access(uischema: UISchemaElement = UISchemaElement(), user_groups: Optional[List['UserGroupAccess']] = None) -> UISchemaElement:
-    return set_access_property_value(uischema, user_groups)
+def set_access(uischema: UISchemaElement = UISchemaElement(), user: User =None,  user_groups: Optional[List[str]] = None) -> UISchemaElement:
+    return set_access_property_value(uischema, user=user, user_groups=user_groups)
 
 """
  * Filter the accessible menu items by user
 """
-def set_menu_access(page: UISchemaPageElement = UISchemaPageElement(), user_groups: Optional[List['UserGroupAccess']] = None) -> UISchemaPageElement:    
+def set_menu_access(page: UISchemaPageElement = UISchemaPageElement(), user: User = None, user_groups: Optional[List[str]] = None) -> UISchemaPageElement:    
     if page and page.get('access'):
         if 'canView' in page.get('access'):
-            granted = evaluate_access_group(page.get('access')['canView'], user_groups)
+            granted = evaluate_access_group(page.get('access')['canView'], app=user.owner, user_groups=user_groups)
             page['enabled'] = granted
     else:
         page['enabled'] = False
     
     return page
 
-def process_result_data(data: Optional[List[dict]], user: Optional[dict]) -> List[dict]:
+def process_result_data(data: Optional[List[dict]], user: User, permissions: List[dict]) -> List[dict]:
     if not data:
         return []
     
-    # Simulating user object with userGroups field
-    user_groups = user.get('userGroups') if user else None
-    
     return [
         {
-            **set_menu_access(d, user_groups),
-            'uischema': set_access(d.get('uischema', {}), user_groups)
+            **set_menu_access(d, user=user, user_groups=user.groups),  
+            'uischema': set_access(d.get('uischema', {}), user=user, user_groups=user.groups)
         }
         for d in data
     ]
