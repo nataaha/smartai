@@ -8,7 +8,7 @@ import httpx
 from fastapi.templating import Jinja2Templates
 
 from smartai.api.detect import detect_feed
-from smartai.auth.userModel import User
+from smartai.auth.userModel import User, UserResponse
 from smartai.auth.utils import get_current_user, get_user_from_session
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
@@ -192,18 +192,18 @@ async def get_task_status(task_id: str):
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
-@app.post("/generate-pdf/{id}")
-async def generate_pdf(params: Annotated[AppQueryRequest, Body()], user: Depends(get_current_user)):
+@app.post("/generate-pdf/{id}", response_model=None)
+async def generate_pdf(params: Annotated[AppQueryRequest, Body()]):
     from weasyprint import HTML
     try:
-        if user.id is not None:
-            template = templates.get_template("report.html")
-            data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-            html_content = template.render({ **data })
-            pdf = HTML(string=html_content).write_pdf()
-            return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
-        else:
-            raise HTTPException(status_code=401, detail=f"Not authenticated user")
+        #if user.id is not None:
+        template = templates.get_template("report.html")
+        data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+        html_content = template.render({ **data })
+        pdf = HTML(string=html_content).write_pdf()
+        return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
+        #else:
+        #    raise HTTPException(status_code=401, detail=f"Not authenticated user")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
     
@@ -271,8 +271,8 @@ async def to_login(request: Request):
     }
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
-@app.get("/auth/account", response_class=Union[Response, dict, None])
-async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
+@app.get("/auth/account", response_model=UserResponse)
+async def get_account(req: Request, params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """
     Retrieve account information for the authenticated user.
 
@@ -283,8 +283,8 @@ async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = 
     Returns:
         Dict[str, Any]: A dictionary containing the status and user data.
     """
-    print(f"session USER: {user}")
-    return {"status": "ok", "data": user}
+    print(f"session USER: {user.model_dump()}")
+    return user
 
 @app.get("/stream",response_class=StreamingResponse)
 async def get_stream(req: Request)-> StreamingResponse:
