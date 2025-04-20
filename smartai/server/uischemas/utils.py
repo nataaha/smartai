@@ -220,8 +220,8 @@ def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, use
  * @returns 
 """
 def set_access_property_value(uischema: UISchemaElement, user: User = None, user_groups: Optional[List[str]]=None) -> UISchemaElement:
-    if not uischema or not isinstance(uischema, dict):
-        return uischema
+    if uischema is None or not isinstance(uischema, dict):
+        return {}
     
     is_accessible_layout = apply_access(uischema, user=user, user_groups=user_groups)
     if is_accessible_layout is None:
@@ -267,7 +267,7 @@ def process_result_data(data: Optional[List[dict]], user: User, permissions: Lis
     return [
         {
             **set_menu_access(d, user=user, user_groups=user.groups),  
-            'uischema': set_access(d.get('uischema', {}), user=user, user_groups=user.groups)
+            'uischema': set_access(d.get('uischema'), user=user, user_groups=user.groups)
         }
         for d in data
     ]
