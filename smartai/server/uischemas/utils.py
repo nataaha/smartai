@@ -192,27 +192,34 @@ def set_property_value(value: bool, property: str = 'readonly') -> IterateCallba
         return child
     return callback
 
-def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, user_groups: Optional[List[str]]=None) -> Union[UISchemaElement, Layout]:
+def apply_access(uischema: Union[UISchemaElement, Layout], user: User = None, user_groups: Optional[List[str]] = None) -> Optional[Union[UISchemaElement, Layout]]:
     if not uischema:
-        return uischema
-    if uischema and uischema.get('options') and uischema.get('options').get('access'):
-        options = {}
-        updated_options = uischema.get('options').pop('access',None)
-        for access_rule, value in uischema.get('options').get('access').items():
-            if not isinstance(value, bool) and access_rule != 'source':
-                granted = evaluate_access_group(value, user_groups=user_groups, app=user.owner)
-                options[access_rule] = granted
+        return None
+    
+    options = uischema.get('options', {})
+    access_rules = options.get('access', {})
+
+    if access_rules:
+        updated_options = {**options}
+        access_results = {}
+
+        for access_rule, value in access_rules.items():
+            if not isinstance(value, bool) and access_rule != 'source' and user:
+                try:
+                    granted = evaluate_access_group(value, user_groups=user_groups or [], app=user.owner)
+                except Exception as e:
+                    granted = False  # Log exception if needed
+                access_results[access_rule] = granted
         
-        is_accessible = any(list(options.values()))
-        
+        is_accessible = any(access_results.values())
+
         if not is_accessible:
             return None
-        uischema['options'] = {
-            #**uischema.get('options'),
-            **updated_options,
-            **options
-        }
-    
+        
+        updated_options.update(access_results)
+        updated_options.pop('access', None)
+        uischema['options'] = updated_options
+
     return uischema
 """
  * Add to UI schemas access to options
