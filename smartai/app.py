@@ -272,9 +272,19 @@ async def to_login(request: Request):
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
 @app.get("/auth/account")
-async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)):
-    print(f"session USER:",user)
-    return {"status": "ok", "data": user }
+async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
+    """
+    Retrieve account information for the authenticated user.
+
+    Args:
+        params (AppQueryRequest): Query parameters for the request.
+        user (User): The authenticated user object.
+
+    Returns:
+        Dict[str, Any]: A dictionary containing the status and user data.
+    """
+    print(f"session USER: {user}")
+    return {"status": "ok", "data": user}
 
 @app.get("/stream",response_class=StreamingResponse)
 async def get_stream(req: Request)-> StreamingResponse:

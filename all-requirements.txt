@@ -379,4 +379,3 @@ zope.interface==7.1.0
 zopfli==0.2.3
 zstandard==0.22.0
 zxing-cpp==2.2.0
-
