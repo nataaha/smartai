@@ -2,8 +2,8 @@ import asyncio
 from contextlib import asynccontextmanager
 import os
 import time
-from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict, Union
+from fastapi.responses import Response, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 from fastapi.templating import Jinja2Templates
 
@@ -271,7 +271,7 @@ async def to_login(request: Request):
     }
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
-@app.get("/auth/account")
+@app.get("/auth/account", response_class=Union[Response, dict, None])
 async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """
     Retrieve account information for the authenticated user.
