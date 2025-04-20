@@ -28,7 +28,7 @@ from smartai.auth.config import Config
 from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, Form, HTTPException, Request, Body
+from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
 
@@ -272,9 +272,9 @@ async def to_login(request: Request):
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
     
 @app.get("/auth/account", response_class=JSONResponse)
-async def get_account(request: Request, user: User =Depends(get_current_user)):
-    sdk = request.app.CASDOOR_SDK
-    return {"status": "ok", "data": await sdk.get_user(user.name)}
+async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)):
+    print(f"session USER:",user)
+    return {"status": "ok", "data": user }
 
 @app.get("/stream",response_class=StreamingResponse)
 async def get_stream(req: Request)-> StreamingResponse:
