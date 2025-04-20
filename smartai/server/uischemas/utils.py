@@ -193,6 +193,8 @@ def set_property_value(value: bool, property: str = 'readonly') -> IterateCallba
     return callback
 
 def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, user_groups: Optional[List[str]]=None) -> Union[UISchemaElement, Layout]:
+    if not uischema:
+        return uischema
     if uischema and uischema.get('options') and uischema.get('options').get('access'):
         options = {}
         updated_options = uischema.get('options').pop('access',None)
@@ -218,11 +220,11 @@ def apply_access(uischema: Union[UISchemaElement, Layout], user: User= None, use
  * @returns 
 """
 def set_access_property_value(uischema: UISchemaElement, user: User = None, user_groups: Optional[List[str]]=None) -> UISchemaElement:
-    if not uischema:
+    if not uischema or not isinstance(uischema, dict):
         return uischema
     
     is_accessible_layout = apply_access(uischema, user=user, user_groups=user_groups)
-    if not is_accessible_layout:
+    if is_accessible_layout is None:
         return None
     else:
         if is_layout(uischema):
