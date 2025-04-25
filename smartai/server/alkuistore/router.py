@@ -28,7 +28,6 @@ async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_u
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
 async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends(get_current_user)):
-    print(f"user:{user}")
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0

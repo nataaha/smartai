@@ -201,8 +201,7 @@ async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Qu
         #if user.id is not None:
         template = templates.get_template("report.html")
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-        print(f"data: {data}")
-        html_content = template.render({ **data, **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
+        html_content = template.render({ **data.model_dump(), **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
         pdf = HTML(string=html_content).write_pdf()
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
         #else:
