@@ -22,26 +22,6 @@
     
     <div class="content">
         <p>{{ content }}</p>
-        
-        {% if items %}
-        <h2>Items List</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Item</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in items %}
-                <tr>
-                    <td>{{ loop.index }}</td>
-                    <td>{{ item }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
     </div>
     
     <div class="footer">

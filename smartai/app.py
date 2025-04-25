@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+import datetime
 import os
 import time
 from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict, Union
@@ -199,7 +200,7 @@ async def generate_pdf(params: Annotated[AppQueryRequest, Query()]):
         #if user.id is not None:
         template = templates.get_template("report.html")
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-        html_content = template.render({ **data })
+        html_content = template.render({ **data, **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
         pdf = HTML(string=html_content).write_pdf()
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
         #else:
