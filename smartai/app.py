@@ -193,7 +193,7 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
 @app.get("/generate/pdf/{id}", response_model=None)
-async def generate_pdf(params: Annotated[AppQueryRequest, Body()]):
+async def generate_pdf(params: Annotated[AppQueryRequest, Query()]):
     from weasyprint import HTML
     try:
         #if user.id is not None:
