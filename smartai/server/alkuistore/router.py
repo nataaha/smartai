@@ -6,7 +6,7 @@ from smartai.auth.userModel import User
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest, generate_query_params, make_pipeline
-from smartai.auth.utils import get_user_from_session, get_user_groups, get_user_permissions, get_current_user
+from smartai.auth.utils import can_user_approve, get_user_from_session, get_user_groups, get_user_permissions, get_current_user
 
 router = APIRouter(
     prefix="/alkuistore",
@@ -17,7 +17,6 @@ router = APIRouter(
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
 async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_user)):
-    print(f" user session:",document)
     old_document = await AlkuistoreModel.get(document.id)
     if old_document is None:
       document.created_by = user.id
@@ -29,6 +28,7 @@ async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_u
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
 async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends(get_current_user)):
+    print(f"user:{user}")
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
@@ -62,18 +62,24 @@ async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends
     }])
     pipeline = params.pipeline
     aggregate = params.aggregation
-
+    
     if pipeline or aggregate:
       pipeline_query = make_pipeline(pipeline,params)
       aggregate_query = make_pipeline(aggregate,params)
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
       # Test if user has permissions to approve or is Admin
-      agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+      if can_user_approve(user):
+        agg_data= await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+      else:
+        agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
       data = mongo_json_encoder(agg_data)
       return {**data[0],**{'limit': limit,'skip': skip}}
     else:
       query_params = generate_query_params(params)
-      agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
+      if can_user_approve(user):
+        agg_data= await AlkuistoreModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
+      else:
+        agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(query_params).limit(limit).skip(skip).to_list() 
       data = mongo_json_encoder(agg_data)
       return {
         'data': data,
