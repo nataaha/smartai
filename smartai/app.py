@@ -192,7 +192,7 @@ async def get_task_status(task_id: str):
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
-@app.post("/generate-pdf/{id}", response_model=None)
+@app.get("/generate/pdf/{id}", response_model=None)
 async def generate_pdf(params: Annotated[AppQueryRequest, Body()]):
     from weasyprint import HTML
     try:
