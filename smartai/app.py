@@ -30,6 +30,7 @@ from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptReq
 from smartai.utils.config import sync_init_config
 
 from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body
+from beanie import PydanticObjectId as ObjectId
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
 
@@ -194,14 +195,14 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
 @app.get("/generate/pdf/{id}", response_model=None)
-async def generate_pdf(params: Annotated[AppQueryRequest, Query()]):
+async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Query()]):
     from weasyprint import HTML
     try:
         #if user.id is not None:
         template = templates.get_template("report.html")
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
         print(f"data: {data}")
-        html_content = template.render({ **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
+        html_content = template.render({ **data, **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
         pdf = HTML(string=html_content).write_pdf()
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
         #else:
