@@ -2,7 +2,9 @@ import asyncio
 from contextlib import asynccontextmanager
 import datetime
 import os
+from pathlib import Path
 import time
+import tempfile
 from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict, Union
 from fastapi.responses import Response, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
@@ -29,7 +31,7 @@ from smartai.auth.config import Config
 from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body
+from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body, BackgroundTask
 from beanie import PydanticObjectId as ObjectId
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
@@ -194,7 +196,7 @@ async def get_task_status(task_id: str):
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
-@app.get("/generate/pdf/{id}", response_model=FileResponse)
+@app.get("/generate/pdf/{id}", response_model= None)
 async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Query()]):
     from weasyprint import HTML
     try:
@@ -202,8 +204,19 @@ async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Qu
         template = templates.get_template("report.html")
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
         html_content = template.render({ **data.model_dump(), **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
-        pdf = HTML(string=html_content).write_pdf()
-        print("Pdf:", pdf)
+        pdf_bytes = HTML(string=html_content).write_pdf()
+               
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            tmp.write(pdf_bytes)
+            tmp_path = tmp.name
+        
+        return FileResponse(
+            tmp_path,
+            media_type='application/pdf',
+            filename='document.pdf',
+            background=BackgroundTask(lambda: Path(tmp_path).unlink())
+        )
+
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
         #else:
         #    raise HTTPException(status_code=401, detail=f"Not authenticated user")
