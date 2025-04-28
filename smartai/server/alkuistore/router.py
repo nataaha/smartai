@@ -72,6 +72,7 @@ async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends
       else:
         agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
       data = mongo_json_encoder(agg_data)
+      print("Data:",data)
       return {**data[0],**{'limit': limit,'skip': skip}}
     else:
       query_params = generate_query_params(params)
