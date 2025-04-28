@@ -194,7 +194,7 @@ async def get_task_status(task_id: str):
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
-@app.get("/generate/pdf/{id}", response_model=None)
+@app.get("/generate/pdf/{id}", response_model=FileResponse)
 async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Query()]):
     from weasyprint import HTML
     try:
@@ -203,6 +203,7 @@ async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Qu
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
         html_content = template.render({ **data.model_dump(), **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
         pdf = HTML(string=html_content).write_pdf()
+        print("Pdf:", pdf)
         return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
         #else:
         #    raise HTTPException(status_code=401, detail=f"Not authenticated user")
