@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9f9f9;
+        }
+        .certificate-container {
+            width: 800px;
+            height: 600px;
+            margin: 0 auto;
+            padding: 30px;
+            background-color: #fff;
+            border: 15px solid #1a5276;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        .border-pattern {
+            position: absolute;
+            width: calc(100% - 60px);
+            height: calc(100% - 60px);
+            border: 2px dashed #3498db;
+            top: 30px;
+            left: 30px;
+            pointer-events: none;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #1a5276;
+            font-size: 36px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .header p {
+            color: #555;
+            font-size: 16px;
+            margin: 5px 0 0;
+        }
+        .content {
+            text-align: center;
+            margin: 40px 0;
+        }
+        .content h2 {
+            font-size: 28px;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        .recipient {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1a5276;
+            margin: 20px 0;
+            padding: 10px;
+            border-bottom: 2px solid #3498db;
+            display: inline-block;
+        }
+        .description {
+            font-size: 18px;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+        }
+        .signature {
+            width: 200px;
+            text-align: center;
+        }
+        .signature-line {
+            border-top: 1px solid #000;
+            width: 150px;
+            margin: 0 auto;
+            padding-top: 5px;
+        }
+        .qr-code {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 100px;
+            height: 100px;
+            border: 1px solid #ddd;
+            padding: 5px;
+            background: white;
+        }
+        .certificate-id {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            font-size: 12px;
+            color: #777;
+        }
+        .seal {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            width: 80px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="certificate-container">
+        <div class="border-pattern"></div>
+        
+        <!-- Organization Seal/Logo -->
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWE1Mjc2IiBzdHJva2Utd2lkdGg9IjMiLz48dGV4dCB4PSI1MCIgeT0iNTUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhNTI3NiI+U0VBTCBPRjwvdGV4dD48L3N2Zz4=" 
+             alt="Organization Seal" class="seal">
+        
+        <!-- Certificate Header -->
+        <div class="header">
+            <h1>CERTIFICATE OF ACCREDITATION</h1>
+            <p>This certificate is proudly presented to</p>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="content">
+            <div class="recipient">{{ profile.legalName }}</div>
+            
+            <div class="description">
+                This achievement represents dedication, hard work, and commitment to personal growth.
+            </div>
+        </div>
+        
+        <!-- Signatures -->
+        <div class="signatures">
+            <div class="signature">
+                <div class="signature-line"></div>
+                <p>Authorized Signature</p>
+            </div>
+            <div class="signature">
+                <div class="signature-line"></div>
+                <p>Date</p>
+            </div>
+        </div>
+        
+        <!-- QR Code -->
+        <div class="qr-code">
+            <img src="{{ qr_code_url }}" alt="Certificate Verification QR Code" width="100" height="100">
+            <p style="font-size: 8px; margin: 2px 0 0; text-align: center;">Scan to verify</p>
+        </div>
+        
+        <!-- Certificate ID -->
+        <div class="certificate-id">
+            Certificate ID: {{ profile.id }}<br>
+            Issued on: {{ approval4.approval_at }}
+        </div>
+    </div>
+</body>
+</html>

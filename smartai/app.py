@@ -203,11 +203,32 @@ async def generate_pdf(
     background_tasks: BackgroundTasks,
     ):
     from weasyprint import HTML
+    import qrcode
+    import base64
+    from io import BytesIO
+
+    def generate_qr_code(data: str) -> str:
+        qr = qrcode.QRCode(version=1, box_size=10, border=4)
+        qr.add_data(data)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        buffered = BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        return f"data:image/png;base64,{img_str}"
     try:
         #if user.id is not None:
-        template = templates.get_template("report.html")
+        template = templates.get_template("certificate.html")
         data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-        html_content = template.render({ **data.model_dump(), **{"now": datetime.datetime.now().strftime("%Y-%m-%d"), "title":"Test","content":"Test"} })
+        html_content = template.render({ 
+            **data.model_dump(), 
+            "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
+            "issue_date": datetime.datetime.now().strftime("%B %d, %Y"),
+            "qr_code_url": generate_qr_code(f"{ id }"),
+            "title":"Test",
+            "content":"Test"
+        })
         pdf_bytes = HTML(string=html_content).write_pdf()
                
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
