@@ -31,7 +31,7 @@ from smartai.auth.config import Config
 from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body, BackgroundTask
+from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body, BackgroundTasks
 from beanie import PydanticObjectId as ObjectId
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
@@ -197,7 +197,11 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
 @app.get("/generate/pdf/{id}", response_model= None)
-async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Query()]):
+async def generate_pdf(
+    id: ObjectId | str, 
+    params: Annotated[AppQueryRequest, Query()],
+    background_tasks: BackgroundTasks,
+    ):
     from weasyprint import HTML
     try:
         #if user.id is not None:
@@ -208,20 +212,25 @@ async def generate_pdf(id: ObjectId | str, params: Annotated[AppQueryRequest, Qu
                
         with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
             tmp.write(pdf_bytes)
-            tmp_path = tmp.name
-        
+            temp_file_path = tmp.name
+        background_tasks.add_task(lambda: Path(temp_file_path).unlink())
         return FileResponse(
-            tmp_path,
+            temp_file_path,
             media_type='application/pdf',
-            filename='document.pdf',
-            background=BackgroundTask(lambda: Path(tmp_path).unlink())
-        )
+            filename='document.pdf'       
+         )
 
-        return FileResponse(pdf, media_type='application/pdf', filename='document.pdf')
-        #else:
-        #    raise HTTPException(status_code=401, detail=f"Not authenticated user")
+    except HTTPException:
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
+        raise HTTPException(
+            status_code=500,
+            detail=f"PDF generation failed: {str(e)}"
+        ) from e
     
 @app.get("/login")
 async def login()  -> RedirectResponse:
