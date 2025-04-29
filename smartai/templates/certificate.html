@@ -4,111 +4,129 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Certificate</title>
-    <style>
-        body {
-            font-family: 'Times New Roman', serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f9f9f9;
-        }
-        .certificate-container {
-            width: 800px;
-            height: 600px;
-            margin: 0 auto;
-            padding: 30px;
-            background-color: #fff;
-            border: 15px solid #1a5276;
-            position: relative;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
-        }
-        .border-pattern {
-            position: absolute;
-            width: calc(100% - 60px);
-            height: calc(100% - 60px);
-            border: 2px dashed #3498db;
-            top: 30px;
-            left: 30px;
-            pointer-events: none;
-        }
-        .header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-        .header h1 {
-            color: #1a5276;
-            font-size: 36px;
-            margin: 0;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-        }
-        .header p {
-            color: #555;
-            font-size: 16px;
-            margin: 5px 0 0;
-        }
-        .content {
-            text-align: center;
-            margin: 40px 0;
-        }
-        .content h2 {
-            font-size: 28px;
-            color: #2c3e50;
-            margin-bottom: 30px;
-        }
-        .recipient {
-            font-size: 32px;
-            font-weight: bold;
-            color: #1a5276;
-            margin: 20px 0;
-            padding: 10px;
-            border-bottom: 2px solid #3498db;
-            display: inline-block;
-        }
-        .description {
-            font-size: 18px;
-            line-height: 1.6;
-            margin: 20px 0;
-        }
-        .signatures {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 50px;
-        }
-        .signature {
-            width: 200px;
-            text-align: center;
-        }
-        .signature-line {
-            border-top: 1px solid #000;
-            width: 150px;
-            margin: 0 auto;
-            padding-top: 5px;
-        }
-        .qr-code {
-            position: absolute;
-            bottom: 30px;
-            right: 30px;
-            width: 100px;
-            height: 100px;
-            border: 1px solid #ddd;
-            padding: 5px;
-            background: white;
-        }
-        .certificate-id {
-            position: absolute;
-            bottom: 30px;
-            left: 30px;
-            font-size: 12px;
-            color: #777;
-        }
-        .seal {
-            position: absolute;
-            top: 30px;
-            right: 30px;
-            width: 80px;
-            opacity: 0.8;
-        }
-    </style>
+        <style>
+            @page {
+                size: A4;
+                margin: 0;
+            }
+            body {
+                font-family: 'Times New Roman', serif;
+                margin: 0;
+                padding: 0;
+                width: 210mm;
+                height: 297mm;
+            }
+            .certificate-container {
+                width: 190mm;
+                height: 277mm;
+                margin: 10mm auto;
+                padding: 15mm;
+                background-color: #fff;
+                border: 2mm solid #1a5276;
+                position: relative;
+                box-sizing: border-box;
+            }
+            .border-pattern {
+                position: absolute;
+                width: calc(100% - 20mm);
+                height: calc(100% - 20mm);
+                border: 1mm dashed #3498db;
+                top: 10mm;
+                left: 10mm;
+                pointer-events: none;
+                box-sizing: border-box;
+            }
+            .header {
+                text-align: center;
+                margin-bottom: 15mm;
+            }
+            .header h1 {
+                color: #1a5276;
+                font-size: 7mm;
+                margin: 0;
+                text-transform: uppercase;
+                letter-spacing: 0.5mm;
+            }
+            .header p {
+                color: #555;
+                font-size: 4mm;
+                margin: 2mm 0 0;
+            }
+            .content {
+                text-align: center;
+                margin: 20mm 0;
+            }
+            .content h2 {
+                font-size: 6mm;
+                color: #2c3e50;
+                margin-bottom: 10mm;
+            }
+            .recipient {
+                font-size: 8mm;
+                font-weight: bold;
+                color: #1a5276;
+                margin: 10mm 0;
+                padding: 3mm;
+                border-bottom: 0.5mm solid #3498db;
+                display: inline-block;
+            }
+            .description {
+                font-size: 4.5mm;
+                line-height: 1.6;
+                margin: 5mm 0;
+            }
+            .signatures {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 25mm;
+                padding: 0 10mm;
+            }
+            .signature {
+                width: 60mm;
+                text-align: center;
+            }
+            .signature-line {
+                border-top: 0.3mm solid #000;
+                width: 50mm;
+                margin: 0 auto;
+                padding-top: 2mm;
+            }
+            .qr-code {
+                position: absolute;
+                bottom: 15mm;
+                right: 15mm;
+                width: 25mm;
+                height: 25mm;
+                border: 0.2mm solid #ddd;
+                padding: 1mm;
+                background: white;
+            }
+            .certificate-id {
+                position: absolute;
+                bottom: 15mm;
+                left: 15mm;
+                font-size: 3mm;
+                color: #777;
+            }
+            .seal {
+                position: absolute;
+                top: 15mm;
+                right: 15mm;
+                width: 20mm;
+                opacity: 0.8;
+            }
+            .watermark {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) rotate(-45deg);
+                font-size: 30mm;
+                color: rgba(26, 82, 118, 0.1);
+                z-index: -1;
+                font-weight: bold;
+                pointer-events: none;
+            }
+        </style>
 </head>
 <body>
     <div class="certificate-container">
@@ -154,7 +172,7 @@
         <!-- Certificate ID -->
         <div class="certificate-id">
             Certificate ID: {{ profile.id }}<br>
-            Issued on: {{ approval4.approval_at }}
+            Issued on: {{ approval4.approved_at }}
         </div>
     </div>
 </body>
