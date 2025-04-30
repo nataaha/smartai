@@ -42,7 +42,11 @@ class ClickHouseManager:
             settings=self.config.settings,
             connect_timeout=self.config.connect_timeout
         ) as client:
-            yield client
+            try:
+                yield client
+            finally:
+                await client.close()
+
 
     def get_connection(self) -> SyncConnection:
         """Get a connection from the pool or create a new one"""
@@ -56,7 +60,7 @@ class ClickHouseManager:
         if len(self._connection_pool) < self._max_pool_size:
             self._connection_pool.append(conn)
         else:
-            conn.disconnect()
+            conn.close()
     
     def _create_connection(self) -> SyncConnection:
         """Create a new ClickHouse connection"""
@@ -95,7 +99,7 @@ class ClickHouseManager:
         """Close all connections in the pool"""
         for conn in self._connection_pool:
             try:
-                conn.disconnect()
+                conn.close()
             except Exception as e:
                 logger.warning(f"Error closing ClickHouse connection: {e}")
         self._connection_pool.clear()

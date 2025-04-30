@@ -61,6 +61,10 @@ keycloak_config = KeycloakConfiguration(
 )
 const_model ={}
 origins = configuration.get('origins',[])
+
+app_name = None
+auth_server = None
+
       
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
@@ -75,6 +79,8 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.oauth2_scheme = auth_config.get('oauth2_scheme')
         app.REDIRECT_URI = auth_config.get('redirect_uri')
         app.SECRET_TYPE = auth_config.get('secret_type')
+        app_name = auth_config.get('application_name')
+        auth_server = auth_config.get('server')
         const_model['secret_key'] = auth_config.get('secret_key')
         http_client = httpx.AsyncClient()
         app.redis_client = await redis_conn.get_conn()
@@ -318,7 +324,19 @@ async def to_login(request: Request):
         'login_url': redirect_url
     }
     #return templates.TemplateResponse("tologin.html", {"request": request, "redirect_url": redirect_url})
-    
+
+@app.get("/auth/register", response_class=JSONResponse)
+async def register():
+    return { 
+        'register_url': f"{auth_server}/signup/{app_name}"
+    }
+@app.get("/auth/forgot", response_class=JSONResponse)
+async def forgot():
+    return { 
+        'forgot_url': f"{auth_server}/forget/{app_name}"
+    }
+      
+      
 @app.get("/auth/account", response_model=UserResponse)
 async def get_account(req: Request, params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
     """
