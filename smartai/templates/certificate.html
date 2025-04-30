@@ -139,7 +139,7 @@
         <!-- Certificate Header -->
         <div class="header">
             <h1>CERTIFICATE OF ACCREDITATION</h1>
-            <p>This certificate is proudly presented to</p>
+            <p>This is to certify that</p>
         </div>
         
         <!-- Main Content -->
@@ -147,7 +147,7 @@
             <div class="recipient">{{ profile.legalName }}</div>
             
             <div class="description">
-                This achievement represents dedication, hard work, and commitment to personal growth.
+                has been accredited to provide HIV/AIDS Services in Uganda for a period of one year
             </div>
         </div>
         
@@ -165,14 +165,14 @@
         
         <!-- QR Code -->
         <div class="qr-code">
-            <img src="{{ qr_code_url }}" alt="Certificate Verification QR Code" width="100" height="100">
+            <img src="{{ qr_code_url }}" alt="Certificate Verification QR Code" width="100px" height="100px">
             <p style="font-size: 8px; margin: 2px 0 0; text-align: center;">Scan to verify</p>
         </div>
         
         <!-- Certificate ID -->
         <div class="certificate-id">
             Certificate ID: {{ profile.id }}<br>
-            Issued on: {{ approval4.approved_at }}
+            Issued on: {{ issue_date }}
         </div>
     </div>
 </body>

@@ -44,3 +44,4 @@ pyarrow
 pytest
 ollama
 qrcode
+clickhouse_driver

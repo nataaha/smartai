@@ -40,6 +40,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from casdoor import AsyncCasdoorSDK
 from smartai.scheduler.celery import scheduler
+import pendulum
+
 configuration = sync_init_config()
 
 # Authentication Settings
@@ -224,7 +226,7 @@ async def generate_pdf(
         html_content = template.render({ 
             **data.model_dump(), 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
-            "issue_date": datetime.datetime.now().strftime("%B %d, %Y"),
+            "issue_date": pendulum.parse(data.approval4.approved_at).format('DD-MM-YYYY'),
             "qr_code_url": generate_qr_code(f"{ id }"),
             "title":"Test",
             "content":"Test"
