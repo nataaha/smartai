@@ -62,8 +62,8 @@ keycloak_config = KeycloakConfiguration(
 const_model ={}
 origins = configuration.get('origins',[])
 
-app_name = None
-auth_server = None
+app_name = auth['application_name']
+auth_server = auth['server']
 
       
 @asynccontextmanager
