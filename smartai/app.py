@@ -228,9 +228,11 @@ async def generate_pdf(
     try:
         #if user.id is not None:
         template = templates.get_template("certificate.html")
-        data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+        print("rawa data", data_raw)    
+        data = data_raw.model_dump()
         html_content = template.render({ 
-            **data.model_dump(), 
+            **data, 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
             "issue_date": pendulum.parse(data.approval4.approved_at).format('DD-MM-YYYY'),
             "qr_code_url": generate_qr_code(f"{ id }"),
