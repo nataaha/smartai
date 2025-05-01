@@ -234,7 +234,7 @@ async def generate_pdf(
         html_content = template.render({ 
             **data, 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
-            "issue_date": pendulum.parse(data.approval4.get('approved_at')).format('DD-MM-YYYY'),
+            "issue_date": pendulum.parse(data_raw.approval4.get('approved_at')).format('DD-MM-YYYY'),
             "qr_code_url": generate_qr_code(f"{ id }"),
             "title":"Test",
             "content":"Test"
