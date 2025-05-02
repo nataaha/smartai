@@ -1,8 +1,13 @@
 from celery import Celery
+from smartai.database.config import get_init_cache
+
+cache_conf = get_init_cache()
+if cache_conf is None:
+    raise Exception("Cache configuration not found")
 
 scheduler = Celery('smartai_scheduler',
-    broker="redis://localhost:6379/0",
-    backend="redis://localhost:6379/0",
+    broker=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
+    backend=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
     include=['smartai.scheduler.tasks'],
     broker_connection_retry_on_startup = True,
     task_serializer="json",

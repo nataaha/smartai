@@ -116,3 +116,18 @@ def sync_init_opensearch():
         'username': username,
         "password": password
     }
+def get_init_cache():
+    config = sync_init_config()
+    cache_conf = config.get('cache')
+    if cache_conf is None:
+        return None
+    host = cache_conf.get('host') or 'localhost'
+    port = cache_conf.get('port') or 6379
+    username = cache_conf.get('username') or None
+    password = cache_conf.get('password') or None
+    return {
+        'host': host,
+        'port': port,
+        'username': username,
+        "password": password
+    }
