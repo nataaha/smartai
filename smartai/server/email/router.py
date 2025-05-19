@@ -26,7 +26,7 @@ async def create_and_update_email(document: EmailModel, email_sender: emailSende
         }
     data = EmailModel(**document.model_dump())
     await data.save()
-    email_sent = await email_sender.send_email(
+    email_sent = email_sender.send_email(
         to = user.email,
         cc = document.cc,
         bcc = document.bcc,
@@ -34,6 +34,7 @@ async def create_and_update_email(document: EmailModel, email_sender: emailSende
         body = document.body | "",
         body_html = document.body_html, 
     )
+    print("Email sent:",email_sent)
     return {
         "status": "success" if email_sent else "failed"
     }
