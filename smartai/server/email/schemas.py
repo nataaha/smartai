@@ -4,9 +4,10 @@ from typing import Any, List, Optional, Union
 from beanie import Document, before_event, Replace, Insert, Save
 from pydantic import ConfigDict
 import pymongo
+from smartai.core.schemas import CommonDocumentModel
 
 
-class EmailModel(Document):
+class EmailModel(Document, CommonDocumentModel):
     appName: Optional[str] = None
     appId: Optional[str] = None
     sender: Optional[str] = None
