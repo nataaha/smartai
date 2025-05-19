@@ -1,105 +1,142 @@
 from contextlib import asynccontextmanager
-from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
-from clickhouse_driver import Client as SyncClient
-from clickhouse_driver.dbapi import Connection as SyncConnection
-import logging
+from clickhouse_connect import get_async_client as Client
+from clickhouse_connect.driver.exceptions import ClickHouseError
+from dotenv import load_dotenv
+import os
+from typing import Any, Dict, List, Optional, Union
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-class ClickHouseConfig(BaseModel):
-    """Pydantic model for ClickHouse configuration"""
-    host: str = Field("localhost", description="ClickHouse server host")
-    port: int = Field(9000, description="ClickHouse native protocol port")
-    user: str = Field("default", description="ClickHouse user")
-    password: str = Field("", description="ClickHouse password")
-    database: str = Field("default", description="Default database")
-    settings: Optional[Dict[str, Any]] = Field(
-        None,
-        description="Dictionary of settings for ClickHouse connection"
-    )
-    connect_timeout: int = Field(10, description="Connection timeout in seconds")
+load_dotenv()
 
 
-class ClickHouseManager:
-    """Manager for ClickHouse connections"""
-    
-    def __init__(self, config: ClickHouseConfig):
-        self.config = config
-        self._connection_pool: List[SyncConnection] = []
-        self._max_pool_size = 5
+class ClickhouseManager:
+    def __init__(self, database: str = None, host: str = None, 
+                 user: str = None, password: str = None, port: int = 8123,table_definitions: Optional[Dict[str, str]] = None):
+        self.database = os.getenv("CLICKHOUSE_DATABASE") or database or 'default'
+        self.host = os.getenv("CLICKHOUSE_HOST") or host or 'localhost'
+        self.user = os.getenv("CLICKHOUSE_USERNAME") or user or 'default'
+        self.password = os.getenv("CLICKHOUSE_PASSWORD") or password or ''
+        self.port = int(os.getenv("CLICKHOUSE_PORT",8123)) or port or 8123
+        self._client: Optional[Client] = None 
+        self.table_definitions = table_definitions or {} 
+        self._initialized = False
+
+
+    async def initialize(self):
+        """Async initialization method to be called after construction"""
+        self._client = await Client(
+            host=self.host,
+            user=self.user,
+            password=self.password,
+            port=self.port
+        )
+        db_exists = await self._check_database_exists(client=self._client, db_name=self.database)
+        if not db_exists:
+            await self._create_database(client=self._client, db_name=self.database)
+            self._initialized = False
+        await self._client.close()
+        self._client = await Client(
+            host=self.host,
+            user=self.user,
+            password=self.password,
+            port=self.port,
+            database=self.database
+        )
+        return self
+    async def _check_database_exists(self, client, db_name: str) -> bool:
+        """Check if a database exists."""
+        result = await client.query(f"EXISTS DATABASE {db_name}")
+        return result.result_rows[0][0] == 1  # Returns 1 if exists, 0 otherwise
+
+    async def _create_database(self, client, db_name: str):
+        """Create a database if it doesn't exist."""
+        await client.command(f"CREATE DATABASE IF NOT EXISTS {db_name}")
+        await client.command("SET allow_experimental_object_type = 1")
+        await client.command(f"USE {db_name}")
+        
+
+    @classmethod
+    async def create(cls, **kwargs):
+        """Factory method for async construction"""
+        instance = cls(**kwargs)
+        await instance.initialize()
+        return instance
 
     @asynccontextmanager
-    async def get_client(self):
-        async with SyncClient(
-            host=self.config.host,
-            port=self.config.port,
-            user=self.config.user,
-            password=self.config.password,
-            database=self.config.database,
-            settings=self.config.settings,
-            connect_timeout=self.config.connect_timeout
-        ) as client:
-            try:
-                yield client
-            finally:
-                await client.close()
-
-
-    def get_connection(self) -> SyncConnection:
-        """Get a connection from the pool or create a new one"""
-        if self._connection_pool:
-            return self._connection_pool.pop()
+    async def get_connection(self):
+        """Async context manager for database connections"""
+        if not self._initialized:
+            await self.initialize()
+            self._initialized = True
+            
+        try:
+            yield self._client
+        except Exception as e:
+            await self._client.close()
+            self._client = None
+            raise e
+    async def query(self, query,**kwargs):
+        async with self.get_connection() as conn:
+            return await conn.query(query,**kwargs)
+    async def command(self, command):
+        async with self.get_connection() as conn:
+            return await conn.command(command)
+    async def insert(
+        self,
+        table: str,
+        data: Union[List[Dict[str, Any]], List[List[Any]], Dict[str, List[Any]]],
+        column_names: List[str] = None,
+        settings: Dict[str, Any] = None
+    ):
+        """
+        Insert data into ClickHouse table
         
-        return self._create_connection()
-    
-    def release_connection(self, conn: SyncConnection):
-        """Release a connection back to the pool"""
-        if len(self._connection_pool) < self._max_pool_size:
-            self._connection_pool.append(conn)
-        else:
-            conn.close()
-    
-    def _create_connection(self) -> SyncConnection:
-        """Create a new ClickHouse connection"""
-        client = SyncClient(
-            host=self.config.host,
-            port=self.config.port,
-            user=self.config.user,
-            password=self.config.password,
-            database=self.config.database,
-            settings=self.config.settings,
-            connect_timeout=self.config.connect_timeout
-        )
-        return client.connection
-    
-    def execute_query(self, query: str, params: Optional[Dict] = None) -> List[Dict]:
-        """Execute a query and return results as dictionaries"""
-        conn = self.get_connection()
-        try:
-            with conn.cursor() as cursor:
-                cursor.execute(query, params or {})
-                columns = [col[0] for col in cursor.description]
-                return [dict(zip(columns, row)) for row in cursor.fetchall()]
-        finally:
-            self.release_connection(conn)
-    
-    def execute_command(self, command: str, params: Optional[Dict] = None) -> None:
-        """Execute a command that doesn't return results"""
-        conn = self.get_connection()
-        try:
-            with conn.cursor() as cursor:
-                cursor.execute(command, params or {})
-        finally:
-            self.release_connection(conn)
-    
-    def close_all_connections(self):
-        """Close all connections in the pool"""
-        for conn in self._connection_pool:
+        Args:
+            table: Table name (including database if needed)
+            data: Data to insert in one of these formats:
+                - List of dictionaries (each dict represents a row)
+                - List of lists (each inner list represents a row)
+                - Dictionary of columns {column_name: [values]}
+            column_names: List of column names (required if data is List[List])
+            settings: Additional ClickHouse settings for the insert
+        """
+        async with self.get_connection() as client:
+            if isinstance(data, dict):
+                # Convert {column: [values]} format to column_names + row data
+                column_names = list(data.keys())
+                data = list(zip(*data.values()))
+            
+            await client.insert(
+                table=table,
+                data=data,
+                column_names=column_names,
+                settings=settings
+            )
+
+    async def batch_insert(
+        self,
+        table: str,
+        batch_data: List[Union[Dict[str, Any], List[Any]]],
+        column_names: List[str] = None,
+        batch_size: int = 1000,
+        settings: Dict[str, Any] = None
+    ):
+        """
+        Insert large datasets in batches
+        
+        Args:
+            table: Table name
+            batch_data: List of rows (either dicts or lists)
+            column_names: List of column names (required if data is List[List])
+            batch_size: Number of rows per batch
+            settings: ClickHouse settings for insert
+        """
+        for i in range(0, len(batch_data), batch_size):
+            batch = batch_data[i:i + batch_size]
+            await self.insert(table, batch, column_names, settings)
+    async def _initialize_tables(self, client):
+        """Create all tables defined in `table_definitions`."""
+        for table_name, create_sql in self.table_definitions.items():
             try:
-                conn.close()
-            except Exception as e:
-                logger.warning(f"Error closing ClickHouse connection: {e}")
-        self._connection_pool.clear()
+                client.command(create_sql)
+            except ClickHouseError as e:
+                raise RuntimeError(f"Failed to create table {table_name}: {e}") from e
