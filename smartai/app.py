@@ -290,7 +290,7 @@ async def post_sign_in( request: Request, params: AuthApiRequest) -> JSONRespons
     if isinstance(access_token, bytes):
         user = sdk.parse_jwt_token(access_token)
         if not user:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            return { "status_code": 401, "detail": "Invalid token"}
         request.session["casdoorUser"] = user
     """
     user_info = await casdoor_sdk.get_user_info(token["access_token"])
@@ -361,7 +361,6 @@ async def get_account(req: Request, params: Annotated[AppQueryRequest, Query()],
     Returns:
         Dict[str, Any]: A dictionary containing the status and user data.
     """
-    print(f"session USER: {user.model_dump()}")
     return user
 
 @app.get("/stream",response_class=StreamingResponse)
