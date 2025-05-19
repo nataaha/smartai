@@ -6,14 +6,14 @@ from pathlib import Path
 import time
 import tempfile
 from typing import Annotated, Any, AsyncGenerator, AsyncIterator, Dict, Union
-from fastapi.responses import Response, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 import httpx
 from fastapi.templating import Jinja2Templates
 
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User, UserResponse
 from smartai.auth.utils import get_current_user, get_user_from_session
-from smartai.connection.clickhouse_manager import ClickHouseManager
+from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
@@ -84,7 +84,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.auth_server = auth_config.get('server')
         const_model['secret_key'] = auth_config.get('secret_key')
         http_client = httpx.AsyncClient()
-        clickhouse_client = ClickHouseManager()
+        clickhouse_client = ClickhouseManager()
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
         while True:
