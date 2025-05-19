@@ -31,7 +31,7 @@ async def create_and_update_email(document: EmailModel, email_sender: emailSende
         cc = document.cc,
         bcc = document.bcc,
         subject = document.subject,
-        body = document.body | "",
+        body = document.body or "",
         body_html = document.body_html, 
     )
     print("Email sent:",email_sent)
