@@ -17,8 +17,8 @@ router = APIRouter(
 )
 emailSenderManager = Annotated[EmailSender, Depends(get_email_sender)]
 
-@router.put("", response_model=JSONResponse)
-@router.put("/", response_model=JSONResponse)
+@router.put("", response_class=JSONResponse)
+@router.put("/", response_class=JSONResponse)
 async def create_and_update_email(document: EmailModel, email_sender: emailSenderManager, user: User=Depends(get_current_user)):
     if not user:
         return {
