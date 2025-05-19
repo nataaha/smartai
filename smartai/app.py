@@ -24,6 +24,7 @@ from smartai.server.metadata.router import router as MetadataRouter
 from smartai.server.alkuistore.router import router as AlkuistoreRouter
 from smartai.server.integration.router import router as IntegrationRouter
 from smartai.server.uploads.router import router as UploadsRouter
+from smartai.server.email.router import router as EmailSenderRouter
 from smartai.auth.router import router as UsersRouter
 
 from smartai.video.KafkaProducer import streamVideoConsumer
@@ -155,6 +156,7 @@ app.include_router(MetadataRouter)
 app.include_router(AlkuistoreRouter)
 app.include_router(IntegrationRouter)
 app.include_router(UploadsRouter)
+app.include_router(EmailSenderRouter)
 #app.router.redirect_slashes = False
 
 
