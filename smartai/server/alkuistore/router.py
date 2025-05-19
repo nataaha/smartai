@@ -3,7 +3,6 @@ from fastapi import APIRouter, HTTPException, Query, Body, Depends
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.userModel import User
-from smartai.server.alkuistore.dependencies import get_email_sender
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest, generate_query_params, make_pipeline
