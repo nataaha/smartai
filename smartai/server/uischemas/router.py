@@ -3,7 +3,7 @@ from typing import Annotated, Any, Dict, List
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
-from smartai.auth.utils import get_user_from_session, get_user_groups, get_user_permissions, get_current_user
+from smartai.auth.utils import get_user_groups, get_current_user
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uischemas.utils import process_result_data
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
@@ -98,7 +98,7 @@ async def get_uischemas_count(user=Depends(get_current_user)):
 async def get_uischemas_by_id(id: ObjectId):
     data= await UiSchemasModel.find_one(UiSchemasModel.id == id)
     if data is None:
-        raise HTTPException(404)
+        return {}
     return data
 
 @mongo_json_encoder_decorator

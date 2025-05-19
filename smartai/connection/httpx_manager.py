@@ -146,11 +146,11 @@ class HTTPXManager(BaseModel):
                 **kwargs
             )
             if self.token[ext_url]:
-                client.headers.update({"Authorization": self.token })
+                client.headers.update({"Authorization": self.token[ext_url] })
             elif self.api_key[ext_url]:
-                client.headers.update({ [self.api_key_name]: self.api_key })
+                client.headers.update({ [self.api_key_name[ext_url]]: self.api_key[ext_url] })
             elif self.oauth_token[ext_url]:
-                client.auth=BearerAuth(self.oauth_token)
+                client.auth=BearerAuth(self.oauth_token[ext_url])
             else:
                 client.auth = (self.username[ext_url], self.password[ext_url])
         

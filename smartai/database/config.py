@@ -6,6 +6,7 @@ from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
 
 from smartai.database.vector import MilvusVectorHandler, VectorStoreDB
 from smartai.server.alkuistore.schemas import AlkuistoreModel
+from smartai.server.email.schemas import EmailModel
 from smartai.server.metadata.schemas import MetadataModel
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uploads.schemas import UploadModel
@@ -81,7 +82,7 @@ async def get_config_mongodb():
         **db_options
     )
     database = db_client[db_name]
-    await init_beanie(database=database, document_models=[SchemasModel, UiSchemasModel, MetadataModel, AlkuistoreModel, UploadModel])
+    await init_beanie(database=database, document_models=[SchemasModel, UiSchemasModel, MetadataModel, AlkuistoreModel, UploadModel,EmailModel])
     return db_client, database
 
 async def init_mongodb(app: FastAPI):

@@ -32,8 +32,8 @@ class ClickHouseManager:
         self._max_pool_size = 5
 
     @asynccontextmanager
-    async def get_conn(self):
-        with SyncClient(
+    async def get_client(self):
+        async with SyncClient(
             host=self.config.host,
             port=self.config.port,
             user=self.config.user,

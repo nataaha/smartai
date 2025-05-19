@@ -3,16 +3,19 @@ from fastapi import APIRouter, HTTPException, Query, Body, Depends
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.userModel import User
+from smartai.server.alkuistore.dependencies import get_email_sender
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest, generate_query_params, make_pipeline
 from smartai.auth.utils import can_user_approve, get_user_from_session, get_user_groups, get_user_permissions, get_current_user
+
 
 router = APIRouter(
     prefix="/alkuistore",
     tags =["alkuistore"],
     # dependencies=[Depends(getCurrentUser)]
 )
+
 
 @router.put("", response_model=AlkuistoreModel)
 @router.put("/", response_model=AlkuistoreModel)
@@ -101,8 +104,6 @@ async def get_data_count():
 @router.get("/{id}", response_class=JSONResponse)
 async def get_data_by_id(id: ObjectId | str):
     data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-    if data is None:
-        raise HTTPException(404)
     return data
   
 @mongo_json_encoder_decorator
@@ -110,5 +111,5 @@ async def get_data_by_id(id: ObjectId | str):
 async def delete_data_by_id(id: ObjectId):
     data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id).delete()
     if data is None:
-        raise HTTPException(404)
+        return {}
     return data

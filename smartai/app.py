@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from smartai.api.detect import detect_feed
 from smartai.auth.userModel import User, UserResponse
 from smartai.auth.utils import get_current_user, get_user_from_session
+from smartai.connection.clickhouse_manager import ClickHouseManager
 from smartai.database.config import create_vector_db, init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
@@ -79,10 +80,11 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.oauth2_scheme = auth_config.get('oauth2_scheme')
         app.REDIRECT_URI = auth_config.get('redirect_uri')
         app.SECRET_TYPE = auth_config.get('secret_type')
-        app_name = auth_config.get('application_name')
-        auth_server = auth_config.get('server')
+        app.auth_app_name = auth_config.get('application_name')
+        app.auth_server = auth_config.get('server')
         const_model['secret_key'] = auth_config.get('secret_key')
         http_client = httpx.AsyncClient()
+        clickhouse_client = ClickHouseManager()
         app.redis_client = await redis_conn.get_conn()
         # Run scheduler tasks
         while True:
@@ -102,7 +104,8 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         yield {
             'http_client': http_client,
             'db_client': app.db_conn,
-            'cache_client': app.redis_client
+            'cache_client': app.redis_client,
+            'clickhouse_client': clickhouse_client
         }
         ## Shutdown and close connections 
         for task in tasks:
@@ -178,6 +181,14 @@ async def get_http(request: Request) : #-> HTTPXManager:
 
 async def get_cache(request: Request) : #-> AsyncCacheClient:
     return request.app.extra["cache_client"]
+
+async def get_auth_config(request: Request) -> Dict[str,any]:
+    print(f"APP Name:{ request.app.extra} Name:{ request.app.auth_app_name}")
+    return {
+        'auth_app_name': request.app.auth_app_name,
+        'auth_server': request.app.auth_server
+    }
+
 # Start Routines
 
 @app.get("/")
@@ -228,16 +239,13 @@ async def generate_pdf(
     try:
         #if user.id is not None:
         template = templates.get_template("certificate.html")
-        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-        print("rawa data", data_raw)    
+        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)  
         data = data_raw.model_dump()
         html_content = template.render({ 
             **data, 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
             "issue_date": pendulum.parse(data_raw.approval4.get('approved_at')).format('DD-MM-YYYY'),
-            "qr_code_url": generate_qr_code(f"{ id }"),
-            "title":"Test",
-            "content":"Test"
+            "qr_code_url": generate_qr_code(f"{ id }")
         })
         pdf_bytes = HTML(string=html_content).write_pdf()
                
@@ -416,7 +424,6 @@ async def search_by_text(text: str):
 
 @app.post("/byodai/ask")
 async def ask(req: Annotated[ByodAiPromptRequest,Body()]=None):
-    print(f"prompt:{ req }")
     from ollama import AsyncClient
     ai_config = configuration.get('ai_server') 
     if ai_config is None:
