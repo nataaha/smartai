@@ -7,7 +7,7 @@ if cache_conf is None:
 
 broker_url = f'amqp://{cache_conf.get('user','admin')}:{cache_conf.get('password','')}@{cache_conf['host']}:{cache_conf['port'] or 5672}//'
 
-if cache_conf['type'] == 'redis':
+if cache_conf.get('type') == 'redis':
     broker_url=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
 
 scheduler = Celery('smartai_scheduler',
