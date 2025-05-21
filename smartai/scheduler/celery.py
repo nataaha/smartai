@@ -5,7 +5,7 @@ cache_conf = get_init_cache()
 if cache_conf is None:
     raise Exception("Cache configuration not found")
 
-broker_url = f'amqp://{cache_conf['user']}:{cache_conf['password']}@{cache_conf['host']}:{cache_conf['port'] or 5672}//'
+broker_url = f'amqp://{cache_conf.get('user','admin')}:{cache_conf.get('password','')}@{cache_conf['host']}:{cache_conf['port'] or 5672}//'
 
 if cache_conf['type'] == 'redis':
     broker_url=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
