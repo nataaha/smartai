@@ -1,4 +1,5 @@
 import os
+from typing import Optional, Tuple, Dict, Any
 
 from beanie import init_beanie
 from fastapi import FastAPI
@@ -117,18 +118,74 @@ def sync_init_opensearch():
         'username': username,
         "password": password
     }
-def get_init_cache():
+
+
+def get_init_cache() -> Optional[Tuple[str, Dict[str, Any]]]:
+    """
+    Return a tuple of (url, conf) of the cache configuration, or None if no cache configuration is found.
+    
+    The conf is a dictionary containing the keys:
+    - host: str, the host of the cache server
+    - port: int, the port of the cache server
+    - username: Optional[str], the username to use for authentication
+    - password: Optional[str], the password to use for authentication
+    - type: str, the type of cache server (e.g. 'redis' or 'memcached')
+    - vhost: Optional[str], the virtual host to use for the cache server (if applicable)
+    """
     config = sync_init_config()
     cache_conf = config.get('cache')
     if cache_conf is None:
-        return None
-    host = cache_conf.get('host') or 'localhost'
-    port = cache_conf.get('port') or 6379
-    username = cache_conf.get('username') or None
-    password = cache_conf.get('password') or None
-    return {
+        raise Exception("Cache configuration not found")
+    host: str = cache_conf.get('host', 'localhost')
+    port: int = cache_conf.get('port', 6379)
+    username: Optional[str] = cache_conf.get('username') or cache_conf.get('user')
+    password: Optional[str] = cache_conf.get('password')
+    cache_url: str = get_cache_url(
+        host=host, port=port, user=username, password=password,
+        type=cache_conf.get('type'), vhost=cache_conf.get('vhost')
+    )
+    return (cache_url, {
         'host': host,
         'port': port,
         'username': username,
-        "password": password
-    }
+        'password': password,
+        'type': cache_conf.get('type'),
+        'vhost': cache_conf.get('vhost')
+    })
+
+def get_cache_url(
+    host: str = 'localhost', 
+    port: int = 6379, 
+    type: str = 'amqp', 
+    user: Optional[str] = None, 
+    password: Optional[str] = None, 
+    **kwargs: Any
+) -> str:
+    """
+    Return a connection string for the given cache configuration.
+
+    :param host: str, the host of the cache server
+    :param port: int, the port of the cache server
+    :param type: str, the type of cache ('amqp' or 'redis')
+    :param user: Optional[str], the username to use for the connection
+    :param password: Optional[str], the password to use for the connection
+    :param **kwargs: any additional keyword arguments to pass to the connection string
+    :return: str, the connection string
+
+    Example:
+        >>> get_cache_url(host='localhost', port=6379, type='redis')
+        'redis://localhost:6379/0'
+        >>> get_cache_url(host='localhost', port=5672, type='amqp', user='guest', password='guest')
+        'amqp://guest:guest@localhost:5672//'
+    """
+    if type == 'redis' or type == 'valkey':
+        if user and password:
+            return f"redis://{user}:{password}@{host}:{port}/0"
+        return f"redis://{host}:{port}/0"
+    else:
+        if user and password:
+            if vhost := kwargs.get('vhost'):
+                return f'amqp://{user}:{password}@{host}:{ port or 5672}/{vhost}'
+            return f'amqp://{user}:{password}@{host}:{ port or 5672}//'
+        else:
+            return f'amqp://{host}:{ port or 5672}//'

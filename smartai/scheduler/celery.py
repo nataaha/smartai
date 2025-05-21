@@ -1,18 +1,11 @@
 from celery import Celery
 from smartai.database.config import get_init_cache
 
-cache_conf = get_init_cache()
-if cache_conf is None:
-    raise Exception("Cache configuration not found")
-
-broker_url = f'amqp://{cache_conf.get('user','admin')}:{cache_conf.get('password','')}@{cache_conf['host']}:{cache_conf['port'] or 5672}//'
-
-if cache_conf.get('type') == 'redis':
-    broker_url=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
+cache_url, cache_conf = get_init_cache()
 
 scheduler = Celery('smartai_scheduler',
-    broker=broker_url,
-    backend=broker_url,
+    broker=cache_url,
+    backend= 'rpc://' if cache_conf.get('type') == 'ampq' else cache_url,
     include=['smartai.scheduler.tasks'],
     broker_connection_retry_on_startup = True,
     task_serializer="json",
