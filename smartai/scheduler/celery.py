@@ -5,9 +5,13 @@ cache_conf = get_init_cache()
 if cache_conf is None:
     raise Exception("Cache configuration not found")
 
+broker_url = f'amqp://{cache_conf['user']}:{cache_conf['password']}@{cache_conf['host']}:{cache_conf['port'] or 5672}//'
 scheduler = Celery('smartai_scheduler',
-    broker=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
-    backend=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
+    
+    #broker=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
+    #backend=f"redis://{cache_conf['host']}:{cache_conf['port']}/0",
+    broker=broker_url,
+    backend=broker_url,
     include=['smartai.scheduler.tasks'],
     broker_connection_retry_on_startup = True,
     task_serializer="json",
