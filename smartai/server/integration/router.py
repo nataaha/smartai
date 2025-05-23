@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, HTTPException, Request, Query, Body
+from fastapi import APIRouter, Query, Body
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.utils import ApiClient
@@ -30,6 +30,8 @@ async def create_integration(params: Annotated[AppIntegrationQueryRequest, Body(
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
         response = await session.get(f"{url}/api/{params.resource}", params=query_params)
+        if response.json() is None:
+            return None
         return response.json()
     else:
         return []
@@ -41,6 +43,8 @@ async def create_integration_by_id(id: str, params: Annotated[AppIntegrationQuer
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
         response = await session.get(f"{url}/api/{params.resource}/{id}", params=query_params)
+        if response.json() is None:
+            return None
         return response.json()
     else:
         return []
@@ -53,6 +57,8 @@ async def get_integration(params: Annotated[AppIntegrationQueryRequest, Query()]
     session, url = await api_client.get_dhis2_auth_session(params=params.dict())
     if params.resource and session :
         response = await session.get(f"{url}/api/{params.resource}", params=query_params)
+        if response.json() is None:
+            return None
         return response.json()
     else:
         return []
@@ -70,7 +76,7 @@ async def get_integration_count():
 async def get_integration_by_id(id: ObjectId):
     data= await IntegrationModel.find_one(IntegrationModel.id == id)
     if data is None:
-        raise HTTPException(404)
+        return None
     return data
 
 @mongo_json_encoder_decorator
@@ -78,7 +84,7 @@ async def get_integration_by_id(id: ObjectId):
 async def update_integration_by_id(id: ObjectId,document: IntegrationModel):
     data= await IntegrationModel.find_one(IntegrationModel.id == id).get(document._id)
     if data is None:
-        raise HTTPException(status_code=404,detail="Not found")
+        return None
     updated_data = IntegrationModel(**document.model_dump())
     await updated_data.save()
     return updated_data
@@ -88,5 +94,5 @@ async def update_integration_by_id(id: ObjectId,document: IntegrationModel):
 async def delete_integration_by_id(id: ObjectId):
     data = await IntegrationModel.find_one(IntegrationModel.id == id).delete()
     if data is None:
-        raise HTTPException(404)
+        return None
     return data

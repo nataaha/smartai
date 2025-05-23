@@ -70,7 +70,6 @@ auth_server = auth['server']
       
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
-    try:
         app.db_conn = await init_mongodb(app=app)
         app.vectordb = await init_vector_db()
         const_model['vectordb'] = app.vectordb
@@ -108,6 +107,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
             'cache_client': app.redis_client,
             'clickhouse_client': clickhouse_client
         }
+        const_model.clear()
         ## Shutdown and close connections 
         for task in tasks:
             task.cancel()
@@ -116,7 +116,6 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         except asyncio.CancelledError:
             print("Task cancelled successfully.")
         await http_client.aclose()
-    finally:
         # Disconnent
         if app.get('db_conn') and hasattr(app,'db_conn'):
             try:
@@ -241,8 +240,12 @@ async def generate_pdf(
     try:
         #if user.id is not None:
         template = templates.get_template("certificate.html")
-        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)  
+        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+        if data_raw is None:
+            return None
         data = data_raw.model_dump()
+        if not data_raw.approval4:
+            data['issue_date'] = None
         html_content = template.render({ 
             **data, 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
