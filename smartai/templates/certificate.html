@@ -4,140 +4,194 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Certificate</title>
-        <style>
-            @page {
-                size: A4;
-                margin: 0;
-            }
-            body {
-                font-family: 'Times New Roman', serif;
-                margin: 0;
-                padding: 0;
-                width: 210mm;
-                height: 297mm;
-            }
-            .certificate-container {
-                width: 190mm;
-                height: 277mm;
-                margin: 10mm auto;
-                padding: 15mm;
-                background-color: #fff;
-                border: 2mm solid #1a5276;
-                position: relative;
-                box-sizing: border-box;
-            }
-            .border-pattern {
-                position: absolute;
-                width: calc(100% - 20mm);
-                height: calc(100% - 20mm);
-                border: 1mm dashed #3498db;
-                top: 10mm;
-                left: 10mm;
-                pointer-events: none;
-                box-sizing: border-box;
-            }
-            .header {
-                text-align: center;
-                margin-bottom: 15mm;
-            }
-            .header h1 {
-                color: #1a5276;
-                font-size: 7mm;
-                margin: 0;
-                text-transform: uppercase;
-                letter-spacing: 0.5mm;
-            }
-            .header p {
-                color: #555;
-                font-size: 4mm;
-                margin: 2mm 0 0;
-            }
-            .content {
-                text-align: center;
-                margin: 20mm 0;
-            }
-            .content h2 {
-                font-size: 6mm;
-                color: #2c3e50;
-                margin-bottom: 10mm;
-            }
-            .recipient {
-                font-size: 8mm;
-                font-weight: bold;
-                color: #1a5276;
-                margin: 10mm 0;
-                padding: 3mm;
-                border-bottom: 0.5mm solid #3498db;
-                display: inline-block;
-            }
-            .description {
-                font-size: 4.5mm;
-                line-height: 1.6;
-                margin: 5mm 0;
-            }
-            .signatures {
-                display: flex;
-                justify-content: space-between;
-                margin-top: 25mm;
-                padding: 0 10mm;
-            }
-            .signature {
-                width: 60mm;
-                text-align: center;
-            }
-            .signature-line {
-                border-top: 0.3mm solid #000;
-                width: 50mm;
-                margin: 0 auto;
-                padding-top: 2mm;
-            }
-            .qr-code {
-                position: absolute;
-                bottom: 15mm;
-                right: 15mm;
-                width: 25mm;
-                height: 25mm;
-                border: 0.2mm solid #ddd;
-                padding: 1mm;
-                background: white;
-            }
-            .certificate-id {
-                position: absolute;
-                bottom: 15mm;
-                left: 15mm;
-                font-size: 3mm;
-                color: #777;
-            }
-            .seal {
-                position: absolute;
-                top: 20mm;
-                right: 15mm;
-                width: 20mm;
-                opacity: 0.8;
-            }
-            .watermark {
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%) rotate(-45deg);
-                font-size: 30mm;
-                color: rgba(26, 82, 118, 0.1);
-                z-index: -1;
-                font-weight: bold;
-                pointer-events: none;
-            }
-        </style>
+    <style>
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        body {
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            padding: 0;
+            width: 210mm;
+            height: 297mm;
+            background-color: #f5f5f5;
+        }
+        .certificate-container {
+            width: 190mm;
+            height: 277mm;
+            margin: 10mm auto;
+            padding: 16mm;
+            background-color: #fff;
+            position: relative;
+            box-sizing: border-box;
+            
+            /* Innermost border (yellow) */
+            border: 1mm solid #efea68;
+        }
+        
+        /* Middle border (red) - 1px gap from yellow */
+        .border-red {
+            position: absolute;
+            width: calc(100% - 4.26mm); /* 2mm + 1px gap each side */
+            height: calc(100% - 4.26mm);
+            border: 1mm solid red;
+            top: 2.13mm; /* 1mm + 1px */
+            left: 2.13mm;
+            pointer-events: none;
+            box-sizing: border-box;
+        }
+        
+        /* Outermost border (black) - 1px gap from red */
+        .border-black {
+            position: absolute;
+            width: calc(100% - 8.52mm); /* 4mm + 1px gap each side */
+            height: calc(100% - 8.52mm);
+            border: 1mm solid #000;
+            top: 4.26mm; /* 2mm + 1px */
+            left: 4.26mm;
+            pointer-events: none;
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 5mm;
+        }
+        .header h1 {
+            color: #1a5276;
+            font-size: 7mm;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5mm;
+        }
+        .header-next {
+            text-align: center;
+            margin-bottom: 15mm;
+        }
+        
+        .header-next h1 {
+            color: #1a5276;
+            font-size: 5mm;
+            margin: 0;
+            padding-top: 24mm;
+            text-transform: uppercase;
+            letter-spacing: 0.5mm;
+        }
+        .header p {
+            color: #555;
+            font-size: 4mm;
+            margin: 2mm 0 0;
+        }
+        .content {
+            text-align: center;
+            margin: 20mm 0;
+        }
+        .content h2 {
+            font-size: 6mm;
+            color: #2c3e50;
+            margin-bottom: 10mm;
+        }
+        .recipient {
+            font-size: 8mm;
+            font-weight: bold;
+            color: #1a5276;
+            margin: 10mm 0;
+            padding: 3mm;
+            border-bottom: 0.5mm solid #000000;
+            display: inline-block;
+        }
+        .description {
+            font-size: 4.5mm;
+            line-height: 1.6;
+            margin: 5mm 0;
+        }
+        .signatures {
+            display: flex;
+            justify-content: center;
+            margin-top: 25mm;
+            padding: 0 10mm;
+        }
+        .signature {
+            width: 60mm;
+            padding-left: 20mm;
+            text-align: center;
+        }
+        .signature-line {
+            border-top: 0.3mm solid #000;
+            width: 50mm;
+            margin: 0 auto;
+            padding-top: 2mm;
+        }
+        .qr-code {
+            position: absolute;
+            bottom: 15mm;
+            right: 15mm;
+            width: 25mm;
+            height: 25mm;
+            border: 0.2mm solid #ddd;
+            padding: 1mm;
+            background: white;
+        }
+        .certificate-id {
+            position: absolute;
+            bottom: 15mm;
+            left: 15mm;
+            font-size: 3mm;
+            color: #777;
+        }
+        .seal {
+            position: absolute;
+            top: 25mm;
+            right: 15mm;
+            width: 20mm;
+            opacity: 0.8;
+        }
+        .seal-left {
+            position: absolute;
+            top: 25mm;
+            left: 15mm;
+            width: 20mm;
+            opacity: 0.8;
+        }
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            opacity: 0.1;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .watermark img {
+            width: 120mm;
+            height: auto;
+        }
+    </style>
 </head>
 <body>
     <div class="certificate-container">
-        <div class="border-pattern"></div>
+        <!-- Three Borders with 1px gaps -->
+        <div class="border-red"></div>
+        <div class="border-black"></div>
         
-        <!-- Organization Seal/Logo -->
-        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWE1Mjc2IiBzdHJva2Utd2lkdGg9IjMiLz48dGV4dCB4PSI1MCIgeT0iNTUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxNiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFhNTI3NiI+U0VBTCBPRjwvdGV4dD48L3N2Zz4=" 
-             alt="Organization Seal" class="seal">
+        <!-- Organization Seals/Logos -->
+        <img src="https://accreditation.uac.go.ug/static/images/logos/coa.png" 
+             alt="UAC" class="seal-left">
+        <img src="https://accreditation.uac.go.ug/static/images/logos/uac3.png" 
+             alt="UAC" class="seal">
+        
+        <!-- Watermark -->
+        <div class="watermark">
+            <img src="https://accreditation.uac.go.ug/static/images/logos/uac3.png" alt="Watermark">
+        </div>
         
         <!-- Certificate Header -->
         <div class="header">
+            <h1>UGANDA AIDS COMMISSION</h1>
+        </div>
+        
+        <div class="header-next">
             <h1>CERTIFICATE OF ACCREDITATION</h1>
         </div>
         
@@ -156,11 +210,9 @@
         <div class="signatures">
             <div class="signature">
                 <div class="signature-line"></div>
-                <p>Authorized Signature</p>
-            </div>
-            <div class="signature">
-                <div class="signature-line"></div>
-                <p>Date</p>
+                <p>Dr. Nelson Musoba</p>
+                <p>Director General</p>
+                <p>Uganda AIDS Commission</p>
             </div>
         </div>
         
@@ -170,7 +222,10 @@
         <!-- Certificate ID -->
         <div class="certificate-id">
             Certificate ID: {{ profile.id }}<br>
-            Issued on: {{ issue_date }}
+            Issued on: {{ issue_date }}<br><br>
+            Phone: +256 414 288065<br>
+			Email: uac@uac.go.ug<br>
+            Website: www.uac.go.ug
         </div>
     </div>
 </body>
