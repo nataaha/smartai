@@ -109,7 +109,7 @@ async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)
 @mongo_json_encoder_decorator
 @router.get("/latest", response_class=JSONResponse)
 async def get_latest_data_by_date(user: User=Depends(get_current_user)):
-    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).sort('-created_at').first_or_none()
+    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).sort(-AlkuistoreModel.created_at).first_or_none()
     return data
 
 @mongo_json_encoder_decorator
