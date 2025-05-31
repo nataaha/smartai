@@ -102,7 +102,7 @@ async def get_data_count(user: User=Depends(get_current_user)):
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
 async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)):
-    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find_one(AlkuistoreModel.id == id)
+    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
     return data
 
 
