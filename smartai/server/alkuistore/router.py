@@ -109,6 +109,7 @@ async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)
 @mongo_json_encoder_decorator
 @router.get("/latest", response_class=JSONResponse)
 async def get_latest_data_by_date(user: User=Depends(get_current_user)):
+    print(f"sort get")
     data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id)
     print(f'sortng:{data} user:{ user.id}')
     return data
