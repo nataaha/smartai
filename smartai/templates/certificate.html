@@ -58,6 +58,13 @@
             text-align: center;
             margin-bottom: 5mm;
         }
+        .header-img {
+            text-align: center;
+            margin-bottom: 5mm;
+            width: 100%;
+            height: 150px;
+            object-fit: contain;
+        }
         .header h1 {
             color: #1a5276;
             font-size: 7mm;
@@ -169,8 +176,7 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%) rotate(-45deg);
-            opacity: 0.5;
-            z-index: -1;
+            opacity: 0.2;
             pointer-events: none;
         }
         .watermark img {
@@ -190,12 +196,11 @@
              alt="UAC" class="seal">
         -->
         <!-- Watermark -->
-        <img class="watermark"src="https://accreditation.uac.go.ug/static/images/logos/uac3.png" alt="Watermark">
+        <img class="watermark" src="https://accreditation.uac.go.ug/static/images/logos/uac3.png" alt="Watermark">
         
         <!-- Certificate Header -->
         <div class="header">
-            <h1>UGANDA AIDS COMMISSION</h1>
-            <img src="https://accreditation.uac.go.ug/static/images/logos/header2.png" 
+            <img class="header-img" src="https://accreditation.uac.go.ug/static/images/logos/header2.png" 
              alt="UAC">
         </div>
         
