@@ -108,6 +108,7 @@
         }
         .signatures {
             display: flex;
+            font-size: 14px;
             justify-content: center;
             margin-top: 25mm;
             padding: 0 10mm;
@@ -216,7 +217,7 @@
         <!-- Signatures -->
         <div class="signatures">
             <div class="signature">
-                <img class="signing-authority" src="https://accreditation.uac.go.ug/static/images/logos/uac8.png"/>                
+                <img class="signing-authority" src="https://accreditation.uac.go.ug/static/images/signature.png"/>                
                 <p>Dr. Nelson Musoba</p>
                 <p>Director General</p>
                 <p>Uganda AIDS Commission</p>
@@ -229,7 +230,8 @@
         <!-- Certificate ID -->
         <div class="certificate-id">
             Certificate ID: {{ profile.id }}<br>
-            Issued on: {{ issue_date }}<br><br>
+            Issued on: {{ issue_date }}<br>
+            Expires on: {{ expiry_date }}<br><br></br>
             Phone: +256 414 288065<br>
 			Email: uac@uac.go.ug<br>
             Website: www.uac.go.ug

@@ -246,11 +246,13 @@ async def generate_pdf(
         data = data_raw.model_dump()
         if not data_raw.approval4:
             data['issue_date'] = None
+            data['expiry_date']
         html_content = template.render({ 
             **data, 
             "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
             "issue_date": pendulum.parse(data_raw.approval4.get('approved_at')).format('DD-MM-YYYY'),
-            "qr_code_url": generate_qr_code(f"{ id }")
+            "expiry_date": pendulum.parse(data_raw.approval4.get('approved_at')).add(years=1).format('DD-MM-YYYY'),
+            "qr_code_url": generate_qr_code(f"Accreditation for { data_raw.profile.get('legalName')} { id } { data_raw.approval4.get('status') }")
         })
         pdf_bytes = HTML(string=html_content).write_pdf()
                
