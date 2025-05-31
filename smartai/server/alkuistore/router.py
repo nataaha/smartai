@@ -102,17 +102,15 @@ async def get_data_count(user: User=Depends(get_current_user)):
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
 async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)):
-    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
-    return data
+    if id == 'latest':
+        print(f"sort get")
+        data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id).sort(-AlkuistoreModel.created_at).first_or_none()
+        print(f'sortng:{data} user:{ user.id}')
+        return data
+    else:
+      data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
+      return data
 
-
-@mongo_json_encoder_decorator
-@router.get("/latest", response_class=JSONResponse)
-async def get_latest_data_by_date(user: User=Depends(get_current_user)):
-    print(f"sort get")
-    data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id)
-    print(f'sortng:{data} user:{ user.id}')
-    return data
 
 @mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
