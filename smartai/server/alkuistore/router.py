@@ -103,9 +103,7 @@ async def get_data_count(user: User=Depends(get_current_user)):
 @router.get("/{id}", response_class=JSONResponse)
 async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)):
     if id == 'latest':
-        print(f"sort get")
-        data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id).sort(-AlkuistoreModel.created_at).first_or_none()
-        print(f'sortng:{data} user:{ user.id}')
+        data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id).sort(+AlkuistoreModel.created_at).first_or_none()
         return data
     else:
       data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
