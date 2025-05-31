@@ -123,6 +123,15 @@
             margin: 0 auto;
             padding-top: 2mm;
         }
+        .signing-authority {
+            font-size: 8mm;
+            font-weight: bold;
+            color: #1a5276;
+            margin: 1mm 0;
+            padding: 10mm 3mm 3mm 3mm;
+            border-bottom: 0.3mm solid #000000;
+            display: inline-block;
+        }
         .qr-code {
             position: absolute;
             bottom: 15mm;
@@ -159,7 +168,7 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%) rotate(-45deg);
-            opacity: 0.1;
+            opacity: 0.5;
             z-index: -1;
             pointer-events: none;
         }
@@ -172,8 +181,6 @@
 <body>
     <div class="certificate-container">
         <!-- Three Borders with 1px gaps -->
-        <div class="border-red"></div>
-        <div class="border-black"></div>
         
         <!-- Organization Seals/Logos -->
         <img src="https://accreditation.uac.go.ug/static/images/logos/coa.png" 
@@ -209,7 +216,7 @@
         <!-- Signatures -->
         <div class="signatures">
             <div class="signature">
-                <div class="signature-line"></div>
+                <img class="signing-authority" src="https://accreditation.uac.go.ug/static/images/logos/uac8.png"/>                
                 <p>Dr. Nelson Musoba</p>
                 <p>Director General</p>
                 <p>Uganda AIDS Commission</p>

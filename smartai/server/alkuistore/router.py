@@ -93,22 +93,29 @@ async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends
 
 
 @router.get("/count", response_model=int)
-async def get_data_count():
-    count = await AlkuistoreModel.count()
+async def get_data_count(user: User=Depends(get_current_user)):
+    count = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).count()
     return {
         "total": count,
         "type": "alkuistore"
     }
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
-async def get_data_by_id(id: ObjectId | str):
-    data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)):
+    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find_one(AlkuistoreModel.id == id)
     return data
-  
+
+
+@mongo_json_encoder_decorator
+@router.get("/latest", response_class=JSONResponse)
+async def get_latest_data_by_date(user: User=Depends(get_current_user)):
+    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).sort('-created_at').first_or_none()
+    return data
+
 @mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
-async def delete_data_by_id(id: ObjectId):
-    data = await AlkuistoreModel.find_one(AlkuistoreModel.id == id).delete()
+async def delete_data_by_id(id: ObjectId,user: User=Depends(get_current_user)):
+    data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id ).find_one(AlkuistoreModel.id == id).delete()
     if data is None:
         return {}
     return data
