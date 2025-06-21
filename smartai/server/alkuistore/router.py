@@ -70,9 +70,9 @@ async def get_data(params: Annotated[AppQueryRequest, Body()],user: User=Depends
       pipeline_query_params = [*aggregate_query,*pipeline_query,*default_pipeline]
       # Test if user has permissions to approve or is Admin
       if can_user_approve(user):
-        agg_data= await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+        agg_data= await AlkuistoreModel.aggregate(aggregation_pipeline=pipeline_query_params).sort(-AlkuistoreModel.created_at).to_list()
       else:
-        agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).aggregate(aggregation_pipeline=pipeline_query_params).to_list()
+        agg_data= await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).aggregate(aggregation_pipeline=pipeline_query_params).sort(-AlkuistoreModel.created_at).to_list()
       data = mongo_json_encoder(agg_data)
       if len(data) == 0:
         return {'data': [],'total': 0,'limit': limit,'skip': skip}
@@ -102,12 +102,20 @@ async def get_data_count(user: User=Depends(get_current_user)):
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
 async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)):
-    if id == 'latest':
-        data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id).sort(-AlkuistoreModel.created_at).first_or_none()
-        return data
+    if can_user_approve(user):
+        if id == 'latest':
+            data = await AlkuistoreModel.find_many().sort(-AlkuistoreModel.created_at).first_or_none()
+            return data
+        else:
+            data = await AlkuistoreModel.find(AlkuistoreModel.id == id).first_or_none()
+            return data
     else:
-      data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
-      return data
+        if id == 'latest':
+            data = await AlkuistoreModel.find_many(AlkuistoreModel.created_by == user.id).sort(-AlkuistoreModel.created_at).first_or_none()
+            return data
+        else:
+          data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id).find(AlkuistoreModel.id == id).first_or_none()
+          return data
 
 
 @mongo_json_encoder_decorator
