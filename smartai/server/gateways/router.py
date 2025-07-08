@@ -16,4 +16,5 @@ async def get_index():
 
 @router.post("/ussd", response_model=None)
 async def post_ussd(request: Any):
+    print(f"ussd:{ request}")
     return ussd_manager(request=request)
