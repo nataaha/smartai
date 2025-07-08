@@ -1,46 +1,50 @@
 from typing import Any
-from fastapi import APIRouter,HTTPException
-from fastapi.responses import JSONResponse, Request
+from fastapi import APIRouter,HTTPException, Depends
+from fastapi.responses import JSONResponse
+from smartai.auth.utils import get_current_user
+from smartai.core.dependencies import get_milvus_client
+from smartai.database.vector import MilvusVectorHandler
 
 
 router = APIRouter(
     prefix="/analytics",
     tags =["analytics"],
+    dependencies=[Depends(get_current_user)]
 )
 
-@router.post("/")
+@router.get("/")
 async def get_index():
     return JSONResponse(content={"message": "Data synced successfully"})
 
 @router.get("/search")
-async def search_results(req:Request, q: str | None =None) -> Any:
+async def search_results(q: str | None =None, milvus_client: MilvusVectorHandler = Depends(get_milvus_client)) -> Any:
     #return search.search(query=q)
-    return req.app.vectordb.client.search_db_index(q=q)
+    return milvus_client.search_by_index(q=q)
 
 
 @router.post("/vector/insert")
-async def insert_data(text: str, embedding: list):
+async def insert_data(text: str, embedding: list,milvus_client: MilvusVectorHandler = Depends(get_milvus_client)):
     """Insert a document into the Milvus collection."""
     try:
-        app.vectordb.milvus_handler.insert_data(text, embedding)
+        milvus_client.insert_data(text, embedding)
         return {"message": "Data inserted successfully!"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/vector/search/embedding")
-async def search_by_embedding(query_embedding: list, limit: int = 5):
+async def search_by_embedding(query_embedding: list, limit: int = 5,milvus_client: MilvusVectorHandler = Depends(get_milvus_client)):
     """Search for similar documents using a query embedding."""
     try:
-        results = app.vectordb.milvus_handler.search_by_embedding(query_embedding, limit)
+        results = milvus_client.search_by_embedding(query_embedding, limit)
         return {"results": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/vector/search/text")
-async def search_by_text(text: str):
+async def search_by_text(text: str,milvus_client: MilvusVectorHandler = Depends(get_milvus_client)):
     """Search for documents by text (metadata-based search)."""
     try:
-        results = app.vectordb.milvus_handler.search_by_text(text)
+        results = milvus_client.search_by_text(text)
         return {"results": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

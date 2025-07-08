@@ -1,16 +1,17 @@
 from io import BytesIO
 from typing import Any
-from fastapi import APIRouter, HTTPException, Request, UploadFile
+from fastapi import APIRouter, HTTPException, Request, UploadFile, Depends
 from fastapi.datastructures import QueryParams
 from fastapi.responses import JSONResponse, StreamingResponse
 from beanie import PydanticObjectId as ObjectId
+from smartai.auth.utils import get_current_user
 from smartai.server.uploads.schemas import UploadModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 
 router = APIRouter(
     prefix="/upload",
     tags =["upload"],
-    # dependencies=[Depends(getCurrentUser)]
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.post("", response_model=UploadModel)
@@ -30,7 +31,6 @@ async def create_upload(
     Returns:
         UploadModel: A dictionary containing the message, file_id, and filename.
     """
-    
     try:
         file_system = request.app.db_conn.get("fs")
         file_id = await file_system.upload_from_stream(
@@ -92,20 +92,7 @@ async def get_upload(req: Request, skip:int = 0, limit:int =10) -> Any:
           "data": 1
         }
     }]
-    aggregate: str | list = params.get('aggregation') or []
-    filter_model: str | None = params.get('filterModel')
-    if filter_model:
-        filter_model_items = filter_model.get('items') or []
-        filter_model_operator = filter_model.get('logicOperator') or 'or'
-        filter_model_quick_operator = filter_model.get('quickFilterLogicOperator') or 'and'
-        filter_model_quick_value = filter_model.get('quickFilterValues') or 'and'
-    else:
-        pass
-    """
-    makePipelineQuery = makePipeline(pipeline,params)
-    makeAggregateQuery = makePipeline(aggregate,params)
-    makeFilterModelQuery = makeFilterModel(filterModelItems,filterModelOperator)
-    """
+ 
     uploads = await UploadModel.aggregate(aggregation_pipeline=pipeline).to_list()
     data = mongo_json_encoder(uploads)
     return data[0]

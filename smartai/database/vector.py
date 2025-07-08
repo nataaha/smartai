@@ -70,6 +70,10 @@ class MilvusVectorHandler:
         """Search for documents by text (metadata-based search)."""
         results = self.doc_index.filter({"text": text})
         return [{"text": result.text, "embedding": result.embedding} for result in results]
+    def search_by_index(self, text: str):
+        """Search for documents by text (metadata-based search)."""
+        results = self.doc_index.filter({"text": text})
+        return [{"text": result.text, "embedding": result.embedding} for result in results]
     def _start_flush_timer(self):
         """Start a timer to flush the batch periodically."""
         self.timer = Timer(self.flush_interval, self._flush_batch)

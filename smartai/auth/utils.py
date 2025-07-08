@@ -29,13 +29,35 @@ async def get_current_session(request: Request,auth = Depends(get_auth_config)):
 
 async def get_user_from_session(request: Request, auth = Depends(get_auth_config)):
     if request.session is None or request.cookies.get('fastapi-session') is None:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(
+            status_code=HTTP_401_UNAUTHORIZED,
+            detail={
+                "error": "Not authenticated",
+                "status_code": HTTP_401_UNAUTHORIZED
+            },
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     user = auth.sdk.parse_jwt_token(request.cookies.get('fastapi-session'))
     if user is None:
-        raise HTTPException(status_code=401, detail="Unauthorized")
+        raise HTTPException(
+            status_code=HTTP_401_UNAUTHORIZED,
+            detail={
+                "error": "Token is invalid",
+                "status_code": HTTP_401_UNAUTHORIZED
+            },
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return user
 
 def authRequired(request: Request):
+    """
+    Verify if the user is authenticated.
+
+    Returns:
+        user (dict): User profile data
+    Raises:
+        HTTPException: 401 if the user is not authenticated
+    """
     if "casdoorUser" in request.session.keys():
         return request.session["casdoorUser"]
     else:
@@ -48,15 +70,24 @@ async def get_current_user(req: Request, auth = Depends(get_auth_config)):
     if not authorization or scheme.lower() != "bearer":
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
+            detail={
+                "error": "Not authenticated",
+                "status_code": HTTP_401_UNAUTHORIZED
+            },
             headers={"WWW-Authenticate": "Bearer"},
         )
     else:
-        pass
-    user_info = auth.sdk.parse_jwt_token(param)
-    if not user_info:
-        raise HTTPException(status_code=401, detail="Invalid token")
-    return User(**user_info)
+        user_info = auth.sdk.parse_jwt_token(param)
+        if not user_info:
+            raise HTTPException(
+                status_code=HTTP_401_UNAUTHORIZED,
+                detail={
+                    "error": "Token is invalid",
+                    "status_code": HTTP_401_UNAUTHORIZED
+                },
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return User(**user_info)
 
 def get_user_permissions(user: User):
     return [{**permission, **{ 'code': permission.get('name')}} for permission in user.permissions] if user.permissions is not None else []

@@ -1,13 +1,14 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Depends
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
+from smartai.auth.utils import get_current_user
 from smartai.server.metadata.schemas import MetadataModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 
 router = APIRouter(
     prefix="/metadata",
     tags =["metadata"],
-    # dependencies=[Depends(getCurrentUser)]
+    dependencies=[Depends(get_current_user)]
 )
 
 @router.post("", response_model=MetadataModel)
@@ -60,20 +61,7 @@ async def get_metadata(req: Request, skip:int = 0, limit:int =10):
           "data": 1
         }
     }]
-    aggregate = params.get('aggregation') or []
-    filter_model = params.get('filterModel')
-    if filter_model:
-        filter_model_items = filter_model.get('items') or []
-        filter_model_operator = filter_model.get('logicOperator') or 'or'
-        filter_model_quick_operator = filter_model.get('quickFilterLogicOperator') or 'and'
-        filter_model_quick_value = filter_model.get('quickFilterValues') or 'and'
-    else:
-        pass
-    """
-    makePipelineQuery = makePipeline(pipeline,params)
-    makeAggregateQuery = makePipeline(aggregate,params)
-    makeFilterModelQuery = makeFilterModel(filterModelItems,filterModelOperator)
-    """
+
     metadata = await MetadataModel.aggregate(aggregation_pipeline=pipeline).to_list()
     data = mongo_json_encoder(metadata)
     return data[0]

@@ -23,6 +23,8 @@ from smartai.server.alkuistore.router import router as AlkuistoreRouter
 from smartai.server.integration.router import router as IntegrationRouter
 from smartai.server.uploads.router import router as UploadsRouter
 from smartai.server.email.router import router as EmailSenderRouter
+from smartai.server.analytics.router import router as AnalyticsRouter
+from smartai.server.gateways.router import router as GatewaysRouter
 from smartai.auth.router import router as UsersRouter
 
 from smartai.auth.config import Config
@@ -56,7 +58,7 @@ keycloak_config = KeycloakConfiguration(
     client_id=auth['client_id'],
     client_secret=auth['client_secret'],
 )
-const_model ={}
+
 origins = configuration.get('origins',[])
 
 app_name = auth['application_name']
@@ -67,12 +69,12 @@ app_state: Dict[str, Any] = {}
       
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
-        app.db_client = await init_mongodb(app=app)
-        app.vectordb = await init_vector_db()
-        const_model['vectordb'] = app.vectordb
         sdk_config = Config()
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
+        app.db_client = await init_mongodb(app=app)
+        vector_db = await init_vector_db()
+        app.milvus_client = vector_db.get('client')
         app.auth_config = sdk_config
         app.httpx_client = get_httpx_manager()
         app.clickhouse_client = get_clickhouse_manager()
@@ -95,7 +97,6 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
  
         yield 
 
-        const_model.clear()
         ## Shutdown and close connections 
         for task in tasks:
             task.cancel()
@@ -132,6 +133,8 @@ app.include_router(AlkuistoreRouter)
 app.include_router(IntegrationRouter)
 app.include_router(UploadsRouter)
 app.include_router(EmailSenderRouter)
+app.include_router(AnalyticsRouter)
+app.include_router(GatewaysRouter)
 #app.router.redirect_slashes = False
 
 
@@ -249,38 +252,12 @@ async def post_sign_in( request: Request, params: AuthApiRequest,auth = Depends(
         if not user:
             return { "status_code": 401, "detail": "Invalid token"}
         request.session["casdoorUser"] = user
-    """
-    user_info = await casdoor_sdk.get_user_info(token["access_token"])
-
-    session_id = user_info["id"]
-    await redis.set(session_id, token["access_token"])
-
-    response = JSONResponse(content={"message": "Login successful"})
-    response.set_cookie(key="session_id", value=session_id)
-    return response
-    
-    try:
-    # Check user in local database
-        in_user = User.objects.get(username=user.get('name'))
-    except:
-    # Save user to local database
-        in_user = User.objects.create_user(user.get('name'), user.get('email'), user.get('password'))
-        in_user.save()"""
     response = JSONResponse(content={ "status":"ok", "token": token })
     response.set_cookie(key="fastapi-session", value=access_token)
     return response
 
 @app.post("/auth/logout", response_class=JSONResponse)
 async def post_sign_out(request: Request) -> dict[str, str]:
-    #print("Set cookie:",request.cookies.get("fastapi-session"))
-    """
-    session_id = request.cookies.get("session_id")
-    if session_id:
-        await redis.delete(session_id)
-    response = JSONResponse(content={"message": "Logged out successfully"})
-    response.delete_cookie(key="session_id")
-    return response
-    """
     if request.session.get("casdoorUser") is not None:
         del request.session["casdoorUser"]
     return await to_login(request=request)
