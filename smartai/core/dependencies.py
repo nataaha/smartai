@@ -1,5 +1,43 @@
-from smartai.connection.email_manager import EmailSender
+from fastapi import Request
+from casdoor import AsyncCasdoorSDK
 
+from smartai.connection.api_client_manager import ApiClient
+from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
+from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
+from smartai.connection.email_manager import EmailSender
+from smartai.connection.clickhouse_manager import ClickhouseManager
+from smartai.connection.httpx_manager import HTTPXManager
+
+
+def get_dhis2_clickhouse_sync_manager() -> DHIS2ClickHouseSyncManager:
+    return DHIS2ClickHouseSyncManager()
+
+def get_dhis2_client_manager() -> DHIS2ClientManager:
+    return DHIS2ClientManager()
+
+def get_clickhouse_manager(db_name: str = 'dhis2'):
+    return ClickhouseManager(database=db_name)
 
 def get_email_sender(profile: str = "default"):
     return EmailSender(profile=profile)
+
+def get_httpx_manager(**kwargs):
+    return HTTPXManager(**kwargs)
+
+def get_api_client_manager() -> ApiClient:
+    return ApiClient()
+
+async def get_mongo_client(request: Request) : #-> AsyncDatabaseClient:
+    return request.app.db_client
+
+async def get_httpx_client(request: Request) -> HTTPXManager:
+    return request.app.httpx_client
+
+async def get_cache(request: Request) : #-> AsyncCacheClient:
+    return request.app.cache_client
+
+async def get_auth_config(request: Request) -> AsyncCasdoorSDK:
+    return request.app.auth_config
+
+async def get_api_client(request: Request) -> ApiClient:
+    return request.app.api_client

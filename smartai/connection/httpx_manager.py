@@ -1,9 +1,9 @@
 from contextlib import asynccontextmanager
-from typing import Annotated, Any, AsyncGenerator, Dict, List, Optional, Tuple
+from typing import Annotated, Any, AsyncGenerator, Dict, List, Optional
 from fastapi import HTTPException, Query
 from httpx import AsyncClient, TimeoutException, RequestError, Limits, AsyncHTTPTransport
 from pydantic import BaseModel, ConfigDict
-from smartai.auth.utils import BearerAuth
+from smartai.connection.auth_manager import BearerAuth
 from smartai.utils.config import init_config
 from smartai.utils.query import AppIntegrationQueryRequest
 

@@ -1,18 +1,17 @@
 from typing import Annotated, Any, Dict, List
-from fastapi import APIRouter, HTTPException, Query, Body, Depends
+from fastapi import APIRouter, Body, Depends
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.userModel import User
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest, generate_query_params, make_pipeline
-from smartai.auth.utils import can_user_approve, get_user_from_session, get_user_groups, get_user_permissions, get_current_user
+from smartai.auth.utils import can_user_approve, get_current_user
 
 
 router = APIRouter(
     prefix="/alkuistore",
     tags =["alkuistore"],
-    # dependencies=[Depends(getCurrentUser)]
 )
 
 
@@ -120,7 +119,7 @@ async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)
 
 @mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
-async def delete_data_by_id(id: ObjectId,user: User=Depends(get_current_user)):
+async def delete_data_by_id(id: ObjectId, user: User=Depends(get_current_user)):
     data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id ).find(AlkuistoreModel.id == id).delete()
     if data is None:
         return {}

@@ -13,7 +13,6 @@ from smartai.auth.userModel import User
 router = APIRouter(
     prefix="/email",
     tags =["email"],
-    #dependencies=[Depends(getCurrentUser)]
 )
 emailSenderManager = Annotated[EmailSender, Depends(get_email_sender)]
 
@@ -41,6 +40,10 @@ async def create_and_update_email(document: EmailModel, email_sender: emailSende
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
 async def get_email(params: Annotated[AppQueryRequest, Body()],user: User=Depends(get_current_user)):
+    if not user:
+        return {
+            "error": "Unauthorized"
+        }
     dict_params = params.model_dump()
     limit = dict_params.get('$limit') or int(params.limit) or 10
     skip = dict_params.get('$skip') or int(params.skip)  or 0
@@ -109,7 +112,7 @@ async def get_email_count(user=Depends(get_current_user)):
     
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
-async def get_email_by_id(id: ObjectId, user=Depends(get_current_user)):
+async def get_email_by_id(id: ObjectId, user: User =Depends(get_current_user)):
     if not user:
         return {
             "error": "Unauthorized"
@@ -121,7 +124,7 @@ async def get_email_by_id(id: ObjectId, user=Depends(get_current_user)):
 
 @mongo_json_encoder_decorator
 @router.put("/{id}", response_class=JSONResponse)
-async def get_email_by_id(id: ObjectId,document: EmailModel, user=Depends(get_current_user)):
+async def get_email_by_id(id: ObjectId,document: EmailModel, user: User =Depends(get_current_user)):
     if not user:
         return {
             "error": "Unauthorized"
@@ -135,7 +138,7 @@ async def get_email_by_id(id: ObjectId,document: EmailModel, user=Depends(get_cu
   
 @mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
-async def get_email_by_id(id: ObjectId, user=Depends(get_current_user)):
+async def get_email_by_id(id: ObjectId, user: User =Depends(get_current_user)):
     if not user:
         return {
             "error": "Unauthorized"

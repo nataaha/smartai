@@ -1,5 +1,4 @@
 from typing import Any, List, Optional
-from beanie import Document
 from pydantic import BaseModel, ConfigDict
 
 class User(BaseModel):

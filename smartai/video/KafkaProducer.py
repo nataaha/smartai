@@ -76,6 +76,7 @@ class streamVideoProducer(Producer):
         )
         self.poll(0)
         self.flush()
+
 class streamVideoConsumer(Consumer):
     config: KafkaConsumerConfig
     def __post_init__(self):    
@@ -178,5 +179,3 @@ if __name__ == "__main__":
     #producer_thread.start(video_paths)
     producer_thread.start(1)
     
-
-

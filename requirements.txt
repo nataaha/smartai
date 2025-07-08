@@ -17,6 +17,8 @@ polars>=0.20.31
 pendulum>=3.0.0
 pydantic>=2.7.2
 tritonclient[all]
+triton==3.1.0
+torch==2.5.1
 httpx
 transformers
 casdoor
@@ -44,4 +46,4 @@ pyarrow
 pytest
 ollama
 qrcode
-clickhouse_connect
+clickhouse_connect>=0.8.18

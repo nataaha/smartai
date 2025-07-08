@@ -1,9 +1,14 @@
 from contextlib import asynccontextmanager
+import logging
 from clickhouse_connect import get_async_client as Client
 from clickhouse_connect.driver.exceptions import ClickHouseError
 from dotenv import load_dotenv
 import os
 from typing import Any, Dict, List, Optional, Union
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -51,6 +56,8 @@ class ClickhouseManager:
         """Create a database if it doesn't exist."""
         await client.command(f"CREATE DATABASE IF NOT EXISTS {db_name}")
         await client.command("SET allow_experimental_object_type = 1")
+        await client.command("SET allow_suspicious_types_in_group_by = 1")
+        await client.command("SET allow_suspicious_types_in_order_by = 1")
         await client.command(f"USE {db_name}")
         
 

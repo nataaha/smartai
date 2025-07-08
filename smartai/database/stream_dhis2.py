@@ -1,5 +1,5 @@
-from typing import Any, Dict, List, Optional, Tuple
-from smartai.auth.utils import ApiClient
+from typing import Any, Dict, Optional, Tuple
+from smartai.connection.api_client_manager import ApiClient
 from smartai.database.streaming import SinkKafka, sink_opensearch
 
 
