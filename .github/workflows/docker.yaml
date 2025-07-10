@@ -30,4 +30,4 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:1.0.23
+            ${{ secrets.DOCKERHUB_USERNAME }}/${{ github.event.repository.name }}:1.0.24

@@ -1,18 +1,20 @@
 import logging
 from typing import Any, Dict
+
+from smartai.server.gateways.schemas import UssdModel
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-def ussd_manager(request: Dict[str,Any]):
+def ussd_manager(request: UssdModel):
   # Read the variables sent via POST from our API
-  print(f"ussd:{request.get("sessionId")}")
-  session_id   = request.get("sessionId", None)
-  serviceCode  = request.get("serviceCode", None)
-  phone_number = request.get("phoneNumber", None)
-  text         = request.get("text", "")
+ 
+  session_id   = request.sessionId
+  serviceCode  = request.serviceCode
+  phone_number = request.phoneNumber
+  text         = request.text
 
-  if text      == '':
+  if text      == '' or text is None:
       # This is the first request. Note how we start the response with CON
       response  = "CON What would you want to check \n"
       response += "1. My Account \n"
@@ -27,7 +29,7 @@ def ussd_manager(request: Dict[str,Any]):
       # This is a terminal request. Note how we start the response with END
       response = "END Your phone number is " + phone_number
 
-  elif text          == '1*1':
+  elif text  == '1*1':
       # This is a second level response where the user selected 1 in the first instance
       accountNumber  = "ACC1001"
       # This is a terminal request. Note how we start the response with END
