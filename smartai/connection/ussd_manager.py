@@ -1,3 +1,7 @@
+import logging
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 #@app.route("/ussd", methods = ['POST'])
 def ussd_manager(request):
@@ -5,7 +9,7 @@ def ussd_manager(request):
   session_id   = request.get("sessionId", None)
   serviceCode  = request.get("serviceCode", None)
   phone_number = request.get("phoneNumber", None)
-  text         = request.get("text", "default")
+  text         = request.get("text", "")
 
   if text      == '':
       # This is the first request. Note how we start the response with CON

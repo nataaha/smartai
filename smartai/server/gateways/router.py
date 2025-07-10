@@ -1,8 +1,10 @@
-from typing import Any
+import logging
 from fastapi import APIRouter, Form
 from fastapi.responses import JSONResponse, PlainTextResponse
 from smartai.connection import ussd_manager
-
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/gateways",
@@ -20,9 +22,8 @@ async def post_ussd(
     service_code: str = Form(None, alias="serviceCode"),
     network_code: str = Form(None, alias="networkCode"),
     phone_number: str = Form(None, alias="phoneNumber"),
-    text: str = Form("default")
+    text: str = Form(None, alias="text")
 ):
-    print(f"ussd:{ phone_number}")
     response = ussd_manager(request={
         'sessionId': session_id,
         'serviceCode': service_code,
