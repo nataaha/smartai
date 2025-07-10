@@ -31,4 +31,4 @@ async def post_ussd(
         'network_code': network_code,
         'text': text
     })
-    return PlainTextResponse(response)
+    return PlainTextResponse(content=response)
