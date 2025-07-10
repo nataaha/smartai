@@ -1,12 +1,24 @@
+import datetime
 from io import BytesIO
-from typing import Any
-from fastapi import APIRouter, HTTPException, Request, UploadFile, Depends
+import os
+from pathlib import Path
+from typing import Annotated, Any
+import pendulum
+import tempfile
+
+from fastapi import APIRouter, HTTPException, Request, UploadFile, Depends, BackgroundTasks, Query
 from fastapi.datastructures import QueryParams
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse, FileResponse
+from fastapi.templating import Jinja2Templates
 from beanie import PydanticObjectId as ObjectId
+
 from smartai.auth.utils import get_current_user
+from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.uploads.schemas import UploadModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
+from smartai.utils.query import AppQueryRequest
+
+templates = Jinja2Templates(directory="smartai/templates")
 
 router = APIRouter(
     prefix="/upload",
@@ -154,3 +166,79 @@ async def delete_upload(id: ObjectId, req: Request):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail="File not deleted")
+
+@router.get("/pdf/{id}", response_model= None)
+async def generate_pdf(
+    id: ObjectId | str, 
+    params: Annotated[AppQueryRequest, Query()],
+    background_tasks: BackgroundTasks,
+    ):
+    """
+    Generate a PDF document for the given `id` using the `certificate.html` template.
+
+    Args:
+        id (ObjectId | str): The id of the document to generate.
+        params (AppQueryRequest): The query parameters to use for generating the PDF.
+        background_tasks (BackgroundTasks): The background tasks to add the PDF deletion task to.
+
+    Returns:
+        FileResponse: The generated PDF file as a `FileResponse`.
+
+    Raises:
+        HTTPException: If the PDF generation fails.
+    """
+    from weasyprint import HTML
+    import qrcode
+    import base64
+    from io import BytesIO
+
+    def generate_qr_code(data: str) -> str:
+        qr = qrcode.QRCode(version=1, box_size=10, border=4)
+        qr.add_data(data)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        buffered = BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        return f"data:image/png;base64,{img_str}"
+    try:
+        #if user.id is not None:
+        template = templates.get_template("certificate.html")
+        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
+        if data_raw is None:
+            return None
+        data = data_raw.model_dump()
+        if not data_raw.approval4:
+            data['issue_date'] = None
+            data['expiry_date']
+        html_content = template.render({ 
+            **data, 
+            "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
+            "issue_date": pendulum.parse(data_raw.approval4.get('approved_at')).format('DD-MM-YYYY'),
+            "expiry_date": pendulum.parse(data_raw.approval4.get('approved_at')).add(years=1).format('DD-MM-YYYY'),
+            "qr_code_url": generate_qr_code(f"Accreditation for { data_raw.profile.get('legalName')} { id } { data_raw.approval4.get('status') }")
+        })
+        pdf_bytes = HTML(string=html_content).write_pdf()
+               
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            tmp.write(pdf_bytes)
+            temp_file_path = tmp.name
+        background_tasks.add_task(lambda: Path(temp_file_path).unlink())
+        return FileResponse(
+            temp_file_path,
+            media_type='application/pdf',
+            filename='document.pdf'       
+         )
+
+    except HTTPException:
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
+        raise
+    except Exception as e:
+        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
+            os.unlink(temp_file_path)
+        raise HTTPException(
+            status_code=500,
+            detail=f"PDF generation failed: {str(e)}"
+        )

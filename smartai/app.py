@@ -1,12 +1,9 @@
 import asyncio
 from contextlib import asynccontextmanager
-import datetime
 import os
-from pathlib import Path
 import time
-import tempfile
 from typing import Annotated, Any, AsyncIterator, Dict
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from smartai.auth.userModel import User, UserResponse
@@ -15,7 +12,6 @@ from smartai.core.dependencies import get_api_client_manager, get_auth_config, g
 from smartai.database.config import  init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
-from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -31,15 +27,14 @@ from smartai.auth.config import Config
 from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body, BackgroundTasks
-from beanie import PydanticObjectId as ObjectId
+from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
 
 from starlette.middleware.sessions import SessionMiddleware
 
 from smartai.scheduler.celery import scheduler
-import pendulum
+
 
 configuration = sync_init_config()
 
@@ -173,68 +168,6 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
 
     return {"message": "Welcome!", "user": currentUser}
 
-@app.get("/generate/pdf/{id}", response_model= None)
-async def generate_pdf(
-    id: ObjectId | str, 
-    params: Annotated[AppQueryRequest, Query()],
-    background_tasks: BackgroundTasks,
-    ):
-    from weasyprint import HTML
-    import qrcode
-    import base64
-    from io import BytesIO
-
-    def generate_qr_code(data: str) -> str:
-        qr = qrcode.QRCode(version=1, box_size=10, border=4)
-        qr.add_data(data)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
-        
-        buffered = BytesIO()
-        img.save(buffered, format="PNG")
-        img_str = base64.b64encode(buffered.getvalue()).decode()
-        return f"data:image/png;base64,{img_str}"
-    try:
-        #if user.id is not None:
-        template = templates.get_template("certificate.html")
-        data_raw = await AlkuistoreModel.find_one(AlkuistoreModel.id == id)
-        if data_raw is None:
-            return None
-        data = data_raw.model_dump()
-        if not data_raw.approval4:
-            data['issue_date'] = None
-            data['expiry_date']
-        html_content = template.render({ 
-            **data, 
-            "now": datetime.datetime.now().strftime("%Y-%m-%d"), 
-            "issue_date": pendulum.parse(data_raw.approval4.get('approved_at')).format('DD-MM-YYYY'),
-            "expiry_date": pendulum.parse(data_raw.approval4.get('approved_at')).add(years=1).format('DD-MM-YYYY'),
-            "qr_code_url": generate_qr_code(f"Accreditation for { data_raw.profile.get('legalName')} { id } { data_raw.approval4.get('status') }")
-        })
-        pdf_bytes = HTML(string=html_content).write_pdf()
-               
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
-            tmp.write(pdf_bytes)
-            temp_file_path = tmp.name
-        background_tasks.add_task(lambda: Path(temp_file_path).unlink())
-        return FileResponse(
-            temp_file_path,
-            media_type='application/pdf',
-            filename='document.pdf'       
-         )
-
-    except HTTPException:
-        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
-            os.unlink(temp_file_path)
-        raise
-    except Exception as e:
-        if 'temp_file_path' in locals() and os.path.exists(temp_file_path):
-            os.unlink(temp_file_path)
-        raise HTTPException(
-            status_code=500,
-            detail=f"PDF generation failed: {str(e)}"
-        ) from e
-    
 @app.get("/login")
 async def login(auth = Depends(get_auth_config)) -> RedirectResponse:
     login_url = await auth.sdk.get_auth_link(redirect_uri=auth.redirect_uri)
