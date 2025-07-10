@@ -24,11 +24,12 @@ async def post_ussd(
     phone_number: str = Form(None, alias="phoneNumber"),
     text: str = Form(None, alias="text")
 ):
-    response = ussd_manager(request={
+    request = dict(**{
         'sessionId': session_id,
         'serviceCode': service_code,
         'phoneNumber': phone_number,
         'network_code': network_code,
         'text': text
     })
+    response = ussd_manager(request=request)
     return PlainTextResponse(content=response)

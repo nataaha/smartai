@@ -1,11 +1,12 @@
 import logging
+from typing import Any, Dict
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-#@app.route("/ussd", methods = ['POST'])
-def ussd_manager(request):
+def ussd_manager(request: Dict[str,Any]):
   # Read the variables sent via POST from our API
+  print(f"ussd:{request.get("sessionId")}")
   session_id   = request.get("sessionId", None)
   serviceCode  = request.get("serviceCode", None)
   phone_number = request.get("phoneNumber", None)
