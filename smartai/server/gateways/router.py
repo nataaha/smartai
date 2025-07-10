@@ -1,5 +1,5 @@
 from typing import Any
-from fastapi import APIRouter, Form, 
+from fastapi import APIRouter, Form
 from fastapi.responses import JSONResponse, PlainTextResponse
 from smartai.connection import ussd_manager
 
