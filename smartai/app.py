@@ -189,18 +189,21 @@ async def post_sign_in( request: Request, params: AuthApiRequest,auth = Depends(
     response.set_cookie(key="fastapi-session", value=access_token)
     return response
 
-@app.post("/auth/logout", response_class=JSONResponse)
-async def post_sign_out(request: Request) -> dict[str, str]:
-    if request.session.get("casdoorUser") is not None:
-        del request.session["casdoorUser"]
-    return await to_login(request=request)
-
-@app.get("/toLogin", response_class=JSONResponse)
-async def to_login(auth = Depends(get_auth_config)):
+async def to_login_url(auth = Depends(get_auth_config)):
     redirect_url = await auth.sdk.get_auth_link(redirect_uri=auth.redirect_uri)
     return { 
         'login_url': redirect_url
     }
+
+@app.post("/auth/logout", response_class=JSONResponse)
+async def post_sign_out(request: Request, data: dict = Depends(to_login_url)) -> dict[str, str]:
+    if request.session.get("casdoorUser") is not None:
+        del request.session["casdoorUser"]
+    return data
+
+@app.get("/toLogin", response_class=JSONResponse)
+async def to_login( data: dict = Depends(to_login_url)): 
+    return data
 
 @app.get("/auth/register", response_class=JSONResponse)
 async def register(auth = Depends(get_auth_config)):
