@@ -262,8 +262,14 @@ def set_access(uischema: UISchemaElement = UISchemaElement(), user: User =None, 
 def set_menu_access(page: UISchemaPageElement = UISchemaPageElement(), user: User = None, user_groups: Optional[List[str]] = None) -> UISchemaPageElement:    
     if page and page.get('access'):
         if 'canView' in page.get('access'):
-            granted = evaluate_access_group(page.get('access')['canView'], app=user.owner, user_groups=user_groups)
+            granted = evaluate_access_group(uischema_access=page.get('access')['canView'], app=user.owner, user_groups=user_groups)
             page['enabled'] = granted
+        if 'canUpdate' in page.get('access'):
+            can_update = evaluate_access_group(uischema_access=page.get('access')['canUpdate'], app=user.owner, user_groups=user_groups)
+            page['canUpdate'] = can_update
+        if 'canUpdate' in page.get('access'):
+            can_create = evaluate_access_group(uischema_access=page.get('access')['canCreate'], app=user.owner, user_groups=user_groups)
+            page['canCreate'] = can_create
     else:
         page['enabled'] = False
     
@@ -275,7 +281,7 @@ def process_result_data(data: Optional[List[dict]], user: User, permissions: Lis
     
     return [
         {
-            **set_menu_access(d, user=user, user_groups=user.groups),  
+            **set_menu_access(page=d, user=user, user_groups=user.groups),  
             'uischema': set_access(d.get('uischema'), user=user, user_groups=user.groups)
         }
         for d in data
