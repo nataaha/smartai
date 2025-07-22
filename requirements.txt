@@ -48,3 +48,4 @@ ollama
 qrcode
 clickhouse_connect>=0.8.18
 tenacity
+jsonlines
