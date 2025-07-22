@@ -35,3 +35,4 @@ memory
 oom
 *.onnx
 *.pt
+smartai/utils/migrate_data.py

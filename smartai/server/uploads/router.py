@@ -33,7 +33,7 @@ async def create_upload(
     file: UploadFile | None = None,
     request: Request = None,
     description: str = None,
-    db_client: Any = Annotated[Any,Depends(get_mongo_client)]
+    db_client: Any = Depends(get_mongo_client)
 ) -> UploadModel:
     """Uploads a file to GridFS and saves the file metadata to the database.
 
@@ -132,7 +132,7 @@ async def get_upload_by_id(id: ObjectId):
     #return FileResponse(file_path, media_type=data.content_type)
 
 @router.get("/{id}/download")
-async def get_file(id: str ,req: Request,db_client: Any = Annotated[Any,Depends(get_mongo_client)]):
+async def get_file(id: str ,req: Request,db_client: Any = Depends(get_mongo_client)):
     try:
         file_oid = ObjectId(id)
         fs = db_client.get('fs')
@@ -152,7 +152,7 @@ async def get_file(id: str ,req: Request,db_client: Any = Annotated[Any,Depends(
         raise HTTPException(status_code=500, detail="File download failed")
     
 @router.delete("/{id}")
-async def delete_upload(id: ObjectId, req: Request,db_client: Any = Annotated[Any,Depends(get_mongo_client)]):
+async def delete_upload(id: ObjectId, req: Request,db_client: Any = Depends(get_mongo_client)):
     file_oid = ObjectId(id)
     data = await UploadModel.get(file_oid)
     if data is None:
