@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from beanie import PydanticObjectId as ObjectId
 
 from smartai.auth.utils import get_current_user
+from smartai.core.dependencies import get_mongo_client
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.uploads.schemas import UploadModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
@@ -32,6 +33,7 @@ async def create_upload(
     file: UploadFile | None = None,
     request: Request = None,
     description: str = None,
+    db_client: any = Annotated[any,Depends(get_mongo_client)]
 ) -> UploadModel:
     """Uploads a file to GridFS and saves the file metadata to the database.
 
@@ -44,7 +46,7 @@ async def create_upload(
         UploadModel: A dictionary containing the message, file_id, and filename.
     """
     try:
-        file_system = request.app.db_conn.get("fs")
+        file_system = db_client.get("fs")
         file_id = await file_system.upload_from_stream(
             filename=file.filename, 
             source = file.file,
@@ -130,10 +132,10 @@ async def get_upload_by_id(id: ObjectId):
     #return FileResponse(file_path, media_type=data.content_type)
 
 @router.get("/{id}/download")
-async def get_file(id: str ,req: Request):
+async def get_file(id: str ,req: Request,db_client: any = Annotated[any,Depends(get_mongo_client)]):
     try:
         file_oid = ObjectId(id)
-        fs = req.app.db_conn.get('fs')
+        fs = db_client.get('fs')
         # Check if file exists
         file_meta = await UploadModel.get(file_oid)
         if not file_meta:
@@ -150,13 +152,13 @@ async def get_file(id: str ,req: Request):
         raise HTTPException(status_code=500, detail="File download failed")
     
 @router.delete("/{id}")
-async def delete_upload(id: ObjectId, req: Request):
+async def delete_upload(id: ObjectId, req: Request,db_client: any = Annotated[any,Depends(get_mongo_client)]):
     file_oid = ObjectId(id)
     data = await UploadModel.get(file_oid)
     if data is None:
         raise HTTPException(status_code=404, detail="File not found")
     try:
-        fs = req.app.db_conn.get('fs')
+        fs = db_client.get('fs')
         await fs.delete(data.upload_id)
         await data.delete()
         return {

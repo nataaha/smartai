@@ -1,5 +1,6 @@
 
 from enum import Enum
+from itertools import product
 from typing import Any, Callable, Dict, ForwardRef, List, Optional, Union
 from beanie import PydanticObjectId as ObjectId
 from odmantic import ObjectId
@@ -176,11 +177,14 @@ def evaluate_access(uischema: Union[UISchemaElement, Layout], user_groups: List[
         return any(acc['code'] in user_groups for acc in uischema.get('options')['access'][type])
     return False
 
-def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[str]] = None,app: Optional[str] = "demo") -> bool:
+def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optional[List[str]] = None, app: Optional[str] = "demo") -> bool:
     if not user_groups:
         user_groups = []
-    check_permission = [f"{app}/{acc.get('code').lower()}" in [ug.lower() for ug in user_groups] for acc in uischema_access]
-    return any(check_permission)
+    access_groups = [ug.lower() for ug in user_groups]
+    access_uischema_groups = [f"{app}/{acc.get('code').lower()}" for acc in uischema_access]
+    #check_permission = [f"{app}/{acc.get('code').lower()}" in [ug.lower() for ug in user_groups] for acc in uischema_access]
+    check_permission = any([(ag,aug,ag == aug) for (ag,aug) in product(access_groups,access_uischema_groups)])
+    return check_permission
 
 def set_property_value(value: bool, property: str = 'readonly') -> IterateCallback:
     def callback(child: Union[UISchemaElement, Layout]) -> Union[UISchemaElement, Layout]:
@@ -198,11 +202,11 @@ def apply_access(uischema: Union[UISchemaElement, Layout], user: User = None, us
     
     options = uischema.get('options', {})
     access_rules = options.get('access', {})
-
+    
     if access_rules:
         updated_options = {**options}
         access_results = {}
-
+        
         for access_rule, value in access_rules.items():
             if not isinstance(value, bool) and access_rule != 'source' and user:
                 try:
@@ -210,7 +214,6 @@ def apply_access(uischema: Union[UISchemaElement, Layout], user: User = None, us
                 except Exception as e:
                     granted = False  # Log exception if needed
                 access_results[access_rule] = granted
-        
         is_accessible = any(access_results.values())
 
         if not is_accessible:
@@ -230,7 +233,7 @@ def set_access_property_value(uischema: Optional[UISchemaElement] = None, user: 
     if not uischema or not isinstance(uischema, dict):
         return {}
 
-    is_accessible_layout = apply_access(uischema, user=user, user_groups=user_groups)
+    is_accessible_layout = apply_access(uischema=uischema, user=user, user_groups=user_groups)
     if not is_accessible_layout:
         return None
 
@@ -282,7 +285,7 @@ def process_result_data(data: Optional[List[dict]], user: User, permissions: Lis
     return [
         {
             **set_menu_access(page=d, user=user, user_groups=user.groups),  
-            'uischema': set_access(d.get('uischema'), user=user, user_groups=user.groups)
+            'uischema': set_access(uischema=d.get('uischema'), user=user, user_groups=user.groups)
         }
         for d in data
     ]

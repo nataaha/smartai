@@ -73,8 +73,8 @@ async def get_uischemas(params: Annotated[AppQueryRequest, Body()],user: User=De
 
     else:
       query_params = generate_query_params(params)
-      uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list() #.aggregate(aggregation_pipeline=default_pipeline).to_list()
-      data = mongo_json_encoder(uischemas)      
+      uischemas = await UiSchemasModel.find(query_params).limit(limit).skip(skip).to_list()
+      data = mongo_json_encoder(uischemas) 
       processed_data = process_result_data(data = data, user=user, permissions=user_permissions)
       return {
         'data': processed_data,
