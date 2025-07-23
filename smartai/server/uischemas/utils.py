@@ -183,7 +183,7 @@ def evaluate_access_group(uischema_access: List[dict] = [], user_groups: Optiona
     access_groups = [ug.lower() for ug in user_groups]
     access_uischema_groups = [f"{app}/{acc.get('code').lower()}" for acc in uischema_access]
     #check_permission = [f"{app}/{acc.get('code').lower()}" in [ug.lower() for ug in user_groups] for acc in uischema_access]
-    check_permission = any([(ag,aug,ag == aug) for (ag,aug) in product(access_groups,access_uischema_groups)])
+    check_permission = any([(ag == aug) for (ag,aug) in product(access_groups,access_uischema_groups)])
     return check_permission
 
 def set_property_value(value: bool, property: str = 'readonly') -> IterateCallback:
