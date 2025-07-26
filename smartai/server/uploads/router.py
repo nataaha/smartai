@@ -14,6 +14,7 @@ from beanie import PydanticObjectId as ObjectId
 
 from smartai.auth.utils import get_current_user
 from smartai.core.dependencies import get_mongo_client
+from smartai.core.utils.helpers import is_pydantic_object_id
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.uploads.schemas import UploadModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
@@ -121,25 +122,32 @@ async def get_upload_count():
     }
 @mongo_json_encoder_decorator
 @router.get("/{id}", response_class=JSONResponse)
-async def get_upload_by_id(id: ObjectId):
+async def get_upload_by_id(id: ObjectId | str):
     data = await UploadModel.find_one(UploadModel.id == id)
     
     if data is None:
-        raise HTTPException(status_code=404, detail="Upload not found")
+        file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
+        if not file_meta_by_file:
+            raise HTTPException(status_code=404, detail="File not found")
+        else:
+            data = file_meta_by_file
     return data
 
     #file_path = f"uploads/{data.filename}"
     #return FileResponse(file_path, media_type=data.content_type)
 
 @router.get("/{id}/download")
-async def get_file(id: str ,req: Request,db_client: Any = Depends(get_mongo_client)):
+async def get_file(id: ObjectId | str ,req: Request,db_client: Any = Depends(get_mongo_client)):
     try:
-        file_oid = ObjectId(id)
+        if is_pydantic_object_id(id):
+            file_oid = ObjectId(id)
+            file_meta = await UploadModel.get(file_oid)
+            print(f"1:{file_meta}")
         fs = db_client.get('fs')
-        # Check if file exists
-        file_meta = await UploadModel.get(file_oid)
+
         if not file_meta:
             file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
+            print(f"2:{file_meta_by_file}")
             if not file_meta_by_file:
                 raise HTTPException(status_code=404, detail="File not found")
             else:
@@ -156,11 +164,18 @@ async def get_file(id: str ,req: Request,db_client: Any = Depends(get_mongo_clie
         raise HTTPException(status_code=500, detail="File download failed")
     
 @router.delete("/{id}")
-async def delete_upload(id: ObjectId, req: Request,db_client: Any = Depends(get_mongo_client)):
-    file_oid = ObjectId(id)
-    data = await UploadModel.get(file_oid)
-    if data is None:
-        raise HTTPException(status_code=404, detail="File not found")
+async def delete_upload(id: ObjectId | str, req: Request,db_client: Any = Depends(get_mongo_client)):
+    if is_pydantic_object_id(id):
+        file_oid = ObjectId(id)
+        data = await UploadModel.get(file_oid)
+        if data is None:
+            raise HTTPException(status_code=404, detail="File not found")
+    else:  
+        file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
+        if not file_meta_by_file:
+            raise HTTPException(status_code=404, detail="File not found")
+        else:
+            data = file_meta_by_file
     try:
         fs = db_client.get('fs')
         await fs.delete(data.upload_id)

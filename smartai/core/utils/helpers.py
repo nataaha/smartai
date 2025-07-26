@@ -1,5 +1,8 @@
 from datetime import datetime, timezone
+from beanie import PydanticObjectId
 
+def is_pydantic_object_id(id_value):
+    return isinstance(id_value, PydanticObjectId)
 
 def get_duration_from_iso(iso_timestamp: str) -> int:
     """Calculate duration between ISO timestamp and current time."""
