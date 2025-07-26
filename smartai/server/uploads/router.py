@@ -138,22 +138,23 @@ async def get_upload_by_id(id: ObjectId | str):
 
 @router.get("/{id}/download")
 async def get_file(id: ObjectId | str ,req: Request,db_client: Any = Depends(get_mongo_client)):
+    if is_pydantic_object_id(id):
+        file_oid = ObjectId(id)
+        file_meta = await UploadModel.get(file_oid)
+        print(f"1:{file_meta}")
+        if file_meta is None:
+            raise HTTPException(status_code=404, detail="File not found")   
+
+    else:
+        file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
+        print(f"2:{file_meta_by_file}")
+        if not file_meta_by_file:
+            raise HTTPException(status_code=404, detail="File not found")
+        else:
+            file_meta = file_meta_by_file
     try:
-        if is_pydantic_object_id(id):
-            file_oid = ObjectId(id)
-            file_meta = await UploadModel.get(file_oid)
-            print(f"1:{file_meta}")
-        fs = db_client.get('fs')
-
-        if not file_meta:
-            file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
-            print(f"2:{file_meta_by_file}")
-            if not file_meta_by_file:
-                raise HTTPException(status_code=404, detail="File not found")
-            else:
-                file_meta = file_meta_by_file
-
         # Create a stream to download the file
+        fs = db_client.get('fs')
         stream = BytesIO()
         await fs.download_to_stream(file_meta.upload_id, stream)
         stream.seek(0)
