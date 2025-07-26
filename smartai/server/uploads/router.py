@@ -141,13 +141,10 @@ async def get_file(id: ObjectId | str ,req: Request,db_client: Any = Depends(get
     if is_pydantic_object_id(id):
         file_oid = ObjectId(id)
         file_meta = await UploadModel.get(file_oid)
-        print(f"1:{file_meta}")
         if file_meta is None:
             raise HTTPException(status_code=404, detail="File not found")   
-
     else:
         file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
-        print(f"2:{file_meta_by_file}")
         if not file_meta_by_file:
             raise HTTPException(status_code=404, detail="File not found")
         else:
@@ -182,7 +179,7 @@ async def delete_upload(id: ObjectId | str, req: Request,db_client: Any = Depend
         await fs.delete(data.upload_id)
         await data.delete()
         return {
-            "id": file_oid,
+            "id": id,
             "action":"deleted",
             "message": "File deleted successfully"
         }
