@@ -1,7 +1,7 @@
 import datetime
-from typing import Any, Optional
+from typing import Optional
 from beanie import Document, before_event, Replace, Insert, Save
-from pydantic import ConfigDict, Field
+from pydantic import ConfigDict
 import pymongo
 from smartai.core.schemas import CommonDocumentModel
 

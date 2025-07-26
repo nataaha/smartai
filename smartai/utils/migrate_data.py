@@ -1,5 +1,6 @@
 import jsonlines as jl
 import polars as pl
+import pendulum as pdate
 
 test_pl = pl.read_csv('/home/mickie/user_backup.csv')
 
@@ -76,10 +77,13 @@ with jl.open('/home/mickie/events.json') as reader:
                 up_df = test_pl.filter(pl.col('email').str.contains(tracking.get('updatedBy').get('email')))
                 if len(u_df['_idnew']) == 0:
                     u_df = test_pl.filter(pl.col('id').str.contains(tracking.get('owner').get('id')))
-                    #if len(u_df['_idnew']) == 0:
-                    #    print(f"Num:{i}")
-                ev['submitted_by'] = u_df['_idnew'][0]
-                ev['created_by']=u_df['_idnew'][0]
+                    if len(u_df['_idnew']) > 0:
+                        print(f"Num:{i}")
+                        ev['submitted_by'] = u_df['_idnew'][0]
+                        ev['created_by']=u_df['_idnew'][0]
+                else:
+                    ev['submitted_by'] = u_df['_idnew'][0]
+                    ev['created_by']=u_df['_idnew'][0]
                 ev['updated_by'] = up_df['_idnew'][0]
                 ev['created_at'] = tracking.get('createdAt') or tracking.get('created')
                 ev['updated_at'] = tracking.get('updatedAt') or tracking.get('updated')

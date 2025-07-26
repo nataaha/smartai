@@ -139,7 +139,11 @@ async def get_file(id: str ,req: Request,db_client: Any = Depends(get_mongo_clie
         # Check if file exists
         file_meta = await UploadModel.get(file_oid)
         if not file_meta:
-            raise HTTPException(status_code=404, detail="File not found")
+            file_meta_by_file = await UploadModel.find_one(UploadModel.file_id == id)
+            if not file_meta_by_file:
+                raise HTTPException(status_code=404, detail="File not found")
+            else:
+                file_meta = file_meta_by_file
 
         # Create a stream to download the file
         stream = BytesIO()
@@ -230,7 +234,7 @@ async def generate_pdf(
         return FileResponse(
             temp_file_path,
             media_type='application/pdf',
-            filename='document.pdf'       
+            filename=f'document { data_raw.profile.get('id')}.pdf'       
          )
 
     except HTTPException:
