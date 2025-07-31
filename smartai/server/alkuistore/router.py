@@ -1,5 +1,5 @@
 from typing import Annotated, Any, Dict, List
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import JSONResponse
 from beanie import PydanticObjectId as ObjectId
 from smartai.auth.userModel import User
@@ -123,16 +123,31 @@ async def delete_data_by_id(id: ObjectId | str, user: User=Depends(get_current_u
     if can_user_delete(user):
         if is_pydantic_object_id(id):
             file_oid = ObjectId(id)
-            data = await AlkuistoreModel.find(AlkuistoreModel.id == file_oid).delete()
-            return data
+            try:
+                data = await AlkuistoreModel.find(AlkuistoreModel.id == file_oid).delete()
+                print(f"Deleted { data}")
+                return {
+                    "id": id,
+                    "action":"deleted",
+                    "message": "File deleted successfully"
+                }
+            except Exception as e:
+                raise HTTPException(status_code=500, detail="File not deleted")
+              
         else:
-            return {}
+            raise HTTPException(status_code=500, detail="File not deleted")
     else:
         if is_pydantic_object_id(id):
             file_oid = ObjectId(id)
-            data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id ).find(AlkuistoreModel.id == id).delete()
-            if data is None:
-                return {}
-            return data
+            try:
+                data = await AlkuistoreModel.find(AlkuistoreModel.created_by == user.id ).find(AlkuistoreModel.id == id).delete()
+                print(f"Deleted by user { data}")
+                return {
+                    "id": id,
+                    "action":"deleted",
+                    "message": "File deleted successfully"
+                }
+            except Exception as e:
+                raise HTTPException(status_code=500, detail="File not deleted")
         else:
-           return {}
+            raise HTTPException(status_code=500, detail="File not deleted")
