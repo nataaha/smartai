@@ -98,6 +98,9 @@ def get_user_groups(user: User):
 
 def can_user_approve(user: User):
     return any([group.lower().endswith('approve') for group in user.groups] if user.groups is not None else [])
+
+def can_user_delete(user: User):
+    return any([group.lower().endswith('delete_approve') for group in user.groups] if user.groups is not None else [])
         
 def get_user_token(self, request: Request) -> Optional[str]:
     authorization = request.headers.get("Authorization")
