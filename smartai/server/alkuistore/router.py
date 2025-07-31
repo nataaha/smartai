@@ -118,7 +118,6 @@ async def get_data_by_id(id: ObjectId | str,user: User=Depends(get_current_user)
           return data
 
 
-@mongo_json_encoder_decorator
 @router.delete("/{id}", response_class=JSONResponse)
 async def delete_data_by_id(id: ObjectId | str, user: User=Depends(get_current_user)):
     if can_user_delete(user):
