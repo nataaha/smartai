@@ -14,3 +14,10 @@ class UssdModel(Document):
         parse_doc_with_default_factories= True,
         extra='allow'
     )
+
+
+class RegistrationData:
+    def __init__(self):
+        self.phone_number = None
+        self.name = None
+        self.last_activity = None

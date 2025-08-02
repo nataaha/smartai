@@ -2,7 +2,8 @@ from typing import Any
 from fastapi import APIRouter,HTTPException, Depends
 from fastapi.responses import JSONResponse
 from smartai.auth.utils import get_current_user
-from smartai.core.dependencies import get_milvus_client
+from smartai.connection.typesense_manager import TypesenseManager
+from smartai.core.dependencies import get_milvus_client, get_ts_client
 from smartai.database.vector import MilvusVectorHandler
 
 
@@ -46,5 +47,12 @@ async def search_by_text(text: str,milvus_client: MilvusVectorHandler = Depends(
     try:
         results = milvus_client.search_by_text(text)
         return {"results": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/v1/search")
+async def analytics_search(text: str,ts_client: TypesenseManager = Depends(get_ts_client)):
+    try:
+        return ts_client.search_collection(query=text)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

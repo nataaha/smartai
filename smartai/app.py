@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 
 from smartai.auth.userModel import User, UserResponse
 from smartai.auth.utils import get_current_user, get_user_from_session
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_clickhouse_manager, get_httpx_manager
+from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_clickhouse_manager, get_httpx_manager, get_typesense_manager
 from smartai.database.config import  init_mongodb, init_vector_db
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
@@ -75,6 +75,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.clickhouse_client = get_clickhouse_manager()
         app.redis_client = await redis_conn.get_conn()
         app.api_client = get_api_client_manager()
+        app.ts_client = get_typesense_manager()
         # Run scheduler tasks
         while True:
             try:

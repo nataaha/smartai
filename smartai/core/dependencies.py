@@ -7,8 +7,11 @@ from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
 from smartai.connection.email_manager import EmailSender
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
+from smartai.connection.typesense_manager import TypesenseManager
 from smartai.database.vector import MilvusVectorHandler
 
+def get_typesense_manager() -> TypesenseManager:
+    return TypesenseManager()
 
 def get_dhis2_clickhouse_sync_manager() -> DHIS2ClickHouseSyncManager:
     return DHIS2ClickHouseSyncManager()
@@ -44,4 +47,7 @@ async def get_api_client(request: Request) -> ApiClient:
     return request.app.api_client
 
 async def get_milvus_client(request: Request) -> MilvusVectorHandler:
+    return request.app.api_client
+
+async def get_ts_client(request: Request) -> TypesenseManager:
     return request.app.api_client
