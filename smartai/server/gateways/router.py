@@ -2,7 +2,7 @@ import logging
 from typing import Annotated
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse, PlainTextResponse
-from smartai.connection import ussd_manager
+from smartai.connection.ussd_manager import ussd_manager
 from smartai.server.gateways.schemas import UssdModel
 # Configure logging
 logging.basicConfig(level=logging.INFO)
