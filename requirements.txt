@@ -22,7 +22,7 @@ torch==2.5.1
 httpx
 transformers
 casdoor
-beanie==1.30.0
+beanie>=2.0.0
 docarray
 tf-keras
 redis
