@@ -1,6 +1,6 @@
 import logging
 from typing import Annotated
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Form
 from fastapi.responses import JSONResponse, PlainTextResponse
 from smartai.connection.ussd_manager import ussd_manager
 from smartai.server.gateways.schemas import UssdModel
@@ -18,12 +18,32 @@ async def get_index():
     return JSONResponse(content={"message": "List of gateways"})
 
 
-@router.post("/ussd", response_model=None, response_class=PlainTextResponse)
+@router.post("/ussd", response_class=PlainTextResponse)
 async def post_ussd(
-    request: Annotated[UssdModel, Body()]
+    text: str = Form(""),
+    phoneNumber: str = Form(None),
+    sessionId: str = Form(None),
+    serviceCode: str = Form(None),
+    networkCode: str = Form(None)
 ):
+    """
+    Handle USSD requests with x-www-form-urlencoded content type
+    
+    Expected form data:
+    - text: USSD input text
+    - phoneNumber: Caller's phone number (optional)
+    - sessionId: Session identifier (optional)
+    - serviceCode: USSD code dialed (optional)
+    """
+    request_data = UssdModel(
+        text=text,
+        phoneNumber=phoneNumber,
+        sessionId=sessionId,
+        serviceCode=serviceCode,
+        networkCode=networkCode
+    )
 
-    response = ussd_manager(request=request)
+    response = ussd_manager(request=request_data)
     return PlainTextResponse(
         content=response,
         media_type="text/plain",
