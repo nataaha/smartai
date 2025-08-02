@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 def ussd_manager(request: UssdModel):
   # Read the variables sent via POST from our API
- 
+  print(f"Request:{request}")
   session_id   = request.sessionId
   serviceCode  = request.serviceCode
   phone_number = request.phoneNumber

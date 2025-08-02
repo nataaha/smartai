@@ -3,7 +3,8 @@ name: Create Docker Image
 on:
   push:
     branches:
-      - master
+      #- master
+      - dev
 jobs:
   build:
     runs-on: ubuntu-latest
