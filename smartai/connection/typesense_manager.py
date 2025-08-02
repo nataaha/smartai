@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import Any, Dict, Iterable, List, Optional, Union
 from typesense import Client
 from pydantic import BaseModel, ConfigDict
-
+from smartai.utils.config import sync_init_config
 
 class TypesenseManager(BaseModel):
     client: Optional[Client] = None
@@ -17,6 +17,15 @@ class TypesenseManager(BaseModel):
     )
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.ts_config = self._load_config()
+        
+    def _load_config(self) -> dict:
+        """Load Search configuration from YAML file."""
+        try:
+            config = sync_init_config()
+            return config['search']
+        except KeyError:
+            raise Exception(f"Search profile not found in config file")
 
     @contextmanager
     def connect(self):
