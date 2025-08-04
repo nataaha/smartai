@@ -97,8 +97,8 @@ class TypesenseManager(BaseModel):
     async def collection_exists(self, name: str) -> bool:
         async with self.connect() as client:
             collections = client.collections.retrieve()
-            print(f"Typesense connection successful: {collections}")
-            if any(collection['name'] == name for collection in collections):
+            print(f"Typesense connection successful: {[collection['name'] == name for collection in collections]}")
+            if any([collection['name'] == name for collection in collections]):
                 return True
             else:
                 return False
