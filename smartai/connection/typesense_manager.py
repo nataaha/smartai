@@ -68,7 +68,7 @@ class TypesenseManager(BaseModel):
                 pass
     
     async def create_collection(self, name: str = 'default_analytics', fields: List[Dict[str,Any]] = [{"name": ".*", "type": "auto" }]):
-        #async with self.connect() as client:
+
         """
         Asynchronously creates a collection with the specified name and fields in the Typesense server.
 
@@ -76,16 +76,17 @@ class TypesenseManager(BaseModel):
         :param fields: A list of field definitions for the collection. Each field is specified as a dictionary.
                        Defaults to a single field with automatic type inference.
         """
-
-        self.client.collections.create({
-            'name': name,
-            'fields': fields
-        })
+        async with self.connect() as client:
+            client.collections.create({
+                'name': name,
+                'fields': fields
+            })
 
     async def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
-        results = self.client.collections[name].documents.search(query)
-        print(f"Results:",results)
-        return results
+        async with self.connect() as client:
+            results = client.collections[name].documents.search(query)
+            print(f"Results:",results)
+            return results
 
     def get_collection(self, name: str='default_analytics'):
         return self.client.collections[name]
