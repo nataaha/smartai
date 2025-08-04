@@ -46,7 +46,7 @@ class TypesenseManager(BaseModel):
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Client,None]:
-        ts_client = Client({
+        self.client = Client({
             'nodes': [{
                 'host': self.host, # For Typesense Cloud use xxx.a1.typesense.net
                 'port': self.port,      # For Typesense Cloud use 443
@@ -56,9 +56,8 @@ class TypesenseManager(BaseModel):
             'connection_timeout_seconds': self.connection_timeout_seconds
         })
         try:
-            self.client = ts_client
-            ts_client.collections.retrieve()
-            yield ts_client
+            self.client.collections.retrieve()
+            yield self.client
         except Exception as e:
             raise HTTPException(
                 status_code=500,
