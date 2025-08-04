@@ -26,6 +26,19 @@ class TypesenseManager(BaseModel):
         """Load Search configuration from YAML file."""
         try:
             config = sync_init_config()
+            if config.get('search') is None:
+                raise Exception("Search profile not found in config file")
+            else:
+                if config['search'].get('port'):
+                    self.port = config['search']['port']
+                if config['search'].get('api_key'):
+                    self.api_key = config['search']['api_key']
+                if config['search'].get('protocol'):
+                    self.protocol = config['search']['protocol']
+                if config['search'].get('connection_timeout_seconds'):
+                    self.connection_timeout_seconds = config['search']['connection_timeout_seconds']
+                if config['search'].get('host'):
+                    self.host = config['search']['host']
             return config['search']
         except KeyError:
             raise Exception(f"Search profile not found in config file")
@@ -43,7 +56,6 @@ class TypesenseManager(BaseModel):
         }) as ts_client:
             try:
                 self.client = ts_client
-                
                 yield ts_client
             except Exception as e:
                 raise HTTPException(
