@@ -47,7 +47,7 @@ async def get_api_client(request: Request) -> ApiClient:
     return request.app.api_client
 
 async def get_milvus_client(request: Request) -> MilvusVectorHandler:
-    return request.app.api_client
+    return request.app.milvus_client
 
 async def get_ts_client(request: Request) -> TypesenseManager:
-    return request.app.api_client
+    return request.app.ts_client
