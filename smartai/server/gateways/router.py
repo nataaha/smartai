@@ -57,6 +57,6 @@ async def post_ussd(
 async def analytics_search(q: Annotated[str | None,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
     try:
         await ts_client.create_collection()
-        return await ts_client.search_collection(name="analytics",query={ 'q': q,'query_by': 'name' })
+        return await ts_client.search_collection(name="analytics",query={ 'q': q })
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
