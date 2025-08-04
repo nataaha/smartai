@@ -46,7 +46,7 @@ class TypesenseManager(BaseModel):
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Client,None]:
-        async with Client({
+        with Client({
             'nodes': [{
                 'host': self.host, # For Typesense Cloud use xxx.a1.typesense.net
                 'port': self.port,      # For Typesense Cloud use 443
