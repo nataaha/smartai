@@ -13,7 +13,7 @@ class TypesenseManager(BaseModel):
     connection_timeout_seconds: Optional[int] = 2
     protocol: Optional[str] = 'http'
     ts_config: Optional[Dict[str, Any]] = None
-
+    
     model_config = ConfigDict(
         extra = 'allow',
         arbitrary_types_allowed=True
@@ -76,26 +76,39 @@ class TypesenseManager(BaseModel):
                        Defaults to a single field with automatic type inference.
         """
         async with self.connect() as client:
-            client.collections.create({
-                'name': name,
-                'fields': fields
-            })
+            if self.collection_exists(name):
+                return None
+            else:
+                return client.collections.create({
+                    'name': name,
+                    'fields': fields
+                })
 
     async def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
         async with self.connect() as client:
             results = client.collections[name].documents.search(query)
             print(f"Results:",results)
             return results
+    async def collection_exists(self, name: str) -> bool:
+        async with self.connect() as client:
+            collections = client.collections.retrieve()
+            if any(collection['name'] == name for collection in collections):
+                return True
+            else:
+                return False
+    async def get_collection(self, name: str='default_analytics'):
+        async with self.connect() as client:
+            return client.collections[name]
 
-    def get_collection(self, name: str='default_analytics'):
-        return self.client.collections[name]
+    async def upsert_documents(self, name: str='default_analytics', document:Dict[str,Any]=None):
+        async with self.connect() as client:
+            return client.collections[name].documents.upsert(document)
 
-    def upsert_documents(self, name: str='default_analytics', document:Dict[str,Any]=None):
-        return self.client.collections[name].documents.upsert(document)
-
-    def delete_documents(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
-        return self.client.collections[name].documents.delete(query)
+    async def delete_documents(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
+        async with self.connect() as client:
+            return client.collections[name].documents.delete(query)
 
 
-    def import_documents(self, name: str='default_analytics', documents: Iterable[Dict[str,Any]]=[]):
-        return self.client.collections[name].documents.import_(documents,{ 'action': 'emplace'})
+    async def import_documents(self, name: str='default_analytics', documents: Iterable[Dict[str,Any]]=[]):
+        async with self.connect() as client:
+            return client.collections[name].documents.import_(documents,{ 'action': 'emplace'})
