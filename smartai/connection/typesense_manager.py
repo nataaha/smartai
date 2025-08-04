@@ -59,8 +59,8 @@ class TypesenseManager(BaseModel):
             'connection_timeout_seconds': self.connection_timeout_seconds
         })
         try:
-            self.client.collections.retrieve()
-            
+            collections = self.client.collections.retrieve()
+            print(f"Connecting to Typesense successful: {collections}")
             yield self.client
         except Exception as e:
             raise HTTPException(
