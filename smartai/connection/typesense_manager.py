@@ -1,9 +1,12 @@
-from contextlib import asynccontextmanager, contextmanager
-from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union
+from contextlib import asynccontextmanager
+from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, TypeVar, Union
 from typesense import Client
+from typesense.types.document import DocumentSchema, SearchParameters, SearchResponse
 from pydantic import BaseModel, ConfigDict
 from fastapi import HTTPException
 from smartai.utils.config import sync_init_config
+
+TDoc = TypeVar("TDoc", bound=DocumentSchema)
 
 class TypesenseManager(BaseModel):
     client: Optional[Client] = None
@@ -84,7 +87,7 @@ class TypesenseManager(BaseModel):
                     'fields': fields
                 })
 
-    async def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
+    async def search_collection(self, name: str='default_analytics', query: SearchParameters = None) -> SearchResponse[TDoc]:
         async with self.connect() as client:
             print(f"Query:",query)
             results = client.collections[name].documents.search(query)
