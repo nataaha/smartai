@@ -86,6 +86,7 @@ class TypesenseManager(BaseModel):
 
     async def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
         async with self.connect() as client:
+            print(f"Query:",query)
             results = client.collections[name].documents.search(query)
             print(f"Results:",results)
             return results
