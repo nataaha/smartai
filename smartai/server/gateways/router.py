@@ -1,5 +1,5 @@
 import logging
-from typing import Annotated
+from typing import Annotated, Any
 from fastapi import APIRouter, Form, HTTPException, Depends, Query
 from typesense.types.document import SearchParameters
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -54,7 +54,7 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(query: Annotated[SearchParameters,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
+async def analytics_search(query: Annotated[Any,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
     try:
         await ts_client.create_collection()
         return await ts_client.search_collection(query=query)
