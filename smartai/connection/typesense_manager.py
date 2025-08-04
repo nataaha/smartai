@@ -46,7 +46,7 @@ class TypesenseManager(BaseModel):
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Client,None]:
-        with Client({
+        ts_client = Client({
             'nodes': [{
                 'host': self.host, # For Typesense Cloud use xxx.a1.typesense.net
                 'port': self.port,      # For Typesense Cloud use 443
@@ -54,18 +54,18 @@ class TypesenseManager(BaseModel):
             }],
             'api_key': self.api_key,
             'connection_timeout_seconds': self.connection_timeout_seconds
-        }) as ts_client:
-            try:
-                self.client = ts_client
-                ts_client.collections.retrieve()
-                yield ts_client
-            except Exception as e:
-                raise HTTPException(
-                    status_code=500,
-                    detail=f"Typesense connection error: {str(e)}"
-                )
-            finally:
-                pass
+        })
+        try:
+            self.client = ts_client
+            ts_client.collections.retrieve()
+            yield ts_client
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Typesense connection error: {str(e)}"
+            )
+        finally:
+            pass
     
     async def create_collection(self, name: str = 'default_analytics', fields: List[Dict[str,Any]] = [{"name": ".*", "type": "auto" }]):
 
