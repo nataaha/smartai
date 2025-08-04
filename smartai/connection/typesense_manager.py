@@ -15,7 +15,8 @@ class TypesenseManager(BaseModel):
     ts_config: Optional[Dict[str, Any]] = None
 
     model_config = ConfigDict(
-        extra = 'allow'
+        extra = 'allow',
+        arbitrary_types_allowed=True
     )
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
