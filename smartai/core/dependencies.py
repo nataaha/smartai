@@ -10,8 +10,8 @@ from smartai.connection.httpx_manager import HTTPXManager
 from smartai.connection.typesense_manager import TypesenseManager
 from smartai.database.vector import MilvusVectorHandler
 
-def get_typesense_manager() -> TypesenseManager:
-    return TypesenseManager()
+def get_typesense_manager(**kwargs) -> TypesenseManager:
+    return TypesenseManager(**kwargs)
 
 def get_dhis2_clickhouse_sync_manager() -> DHIS2ClickHouseSyncManager:
     return DHIS2ClickHouseSyncManager()

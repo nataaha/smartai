@@ -1,8 +1,9 @@
 import logging
-from typing import Annotated
-from fastapi import APIRouter, Body, Form
+from fastapi import APIRouter, Form, HTTPException, Depends
 from fastapi.responses import JSONResponse, PlainTextResponse
+from smartai.connection.typesense_manager import TypesenseManager
 from smartai.connection.ussd_manager import ussd_manager
+from smartai.core.dependencies import get_ts_client
 from smartai.server.gateways.schemas import UssdModel
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -49,3 +50,10 @@ async def post_ussd(
         media_type="text/plain",
         status_code=200
     )
+
+@router.get("/v1/search")
+async def analytics_search(text: str,ts_client: TypesenseManager = Depends(get_ts_client)):
+    try:
+        return ts_client.search_collection(query=text)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

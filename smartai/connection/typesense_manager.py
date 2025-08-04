@@ -1,7 +1,8 @@
 from contextlib import asynccontextmanager, contextmanager
-from typing import Any, Dict, Iterable, List, Optional, Union
+from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union
 from typesense import Client
 from pydantic import BaseModel, ConfigDict
+from fastapi import HTTPException
 from smartai.utils.config import sync_init_config
 
 class TypesenseManager(BaseModel):
@@ -11,6 +12,7 @@ class TypesenseManager(BaseModel):
     api_key: Optional[str] = None
     connection_timeout_seconds: Optional[int] = 2
     protocol: Optional[str] = 'http'
+    ts_config: Optional[Dict[str, Any]] = None
 
     model_config = ConfigDict(
         extra = 'allow'
@@ -19,6 +21,7 @@ class TypesenseManager(BaseModel):
         super().__init__(**kwargs)
         self.ts_config = self._load_config()
         
+
     def _load_config(self) -> dict:
         """Load Search configuration from YAML file."""
         try:
@@ -27,9 +30,9 @@ class TypesenseManager(BaseModel):
         except KeyError:
             raise Exception(f"Search profile not found in config file")
 
-    @contextmanager
-    def connect(self):
-        with Client({
+    @asynccontextmanager
+    async def connect(self) -> AsyncGenerator[Client,None]:
+        async with Client({
             'nodes': [{
                 'host': self.host, # For Typesense Cloud use xxx.a1.typesense.net
                 'port': self.port,      # For Typesense Cloud use 443
@@ -38,17 +41,26 @@ class TypesenseManager(BaseModel):
             'api_key': self.api_key,
             'connection_timeout_seconds': self.connection_timeout_seconds
         }) as ts_client:
-            self.client = ts_client
-
-            yield self.ts_client
+            try:
+                self.client = ts_client
+                
+                yield ts_client
+            except Exception as e:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Typesense connection error: {str(e)}"
+                )
+            finally:
+                pass
     
-    def create_collection(self, name: str = 'default_analytics', fields: List[Dict[str,Any]] = [{"name": ".*", "type": "auto" }]):
+    async def create_collection(self, name: str = 'default_analytics', fields: List[Dict[str,Any]] = [{"name": ".*", "type": "auto" }]):
+        #async with self.connect() as client:
         self.client.collections.create({
             'name': name,
             'fields': fields
         })
 
-    def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
+    async def search_collection(self, name: str='default_analytics', query: Union[str,Dict[str,Any]] = None):
         return self.client.collections[name].documents.search(query)
 
     def get_collection(self, name: str='default_analytics'):
