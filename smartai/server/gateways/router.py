@@ -57,9 +57,9 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(collection_name: str, query: Annotated[SearchRequest,Query()],ts_client: typesenseManager):
+async def analytics_search(collection: str, query: SearchRequest,ts_client: typesenseManager):
     try:
         await ts_client.create_collection()
-        return await ts_client.search_collection(name= collection_name or "analytics",query=query)
+        return await ts_client.search_collection(name= collection or "analytics",query=query)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
