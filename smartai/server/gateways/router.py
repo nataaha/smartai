@@ -57,7 +57,7 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(collection: str, query: SearchRequest,ts_client: typesenseManager):
+async def analytics_search(collection: str, ts_client: typesenseManager, query: SearchRequest = Depends()):
     try:
         await ts_client.create_collection()
         return await ts_client.search_collection(name= collection or "analytics",query=query)
