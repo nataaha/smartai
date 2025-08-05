@@ -8,6 +8,18 @@ from smartai.utils.config import sync_init_config
 
 TDoc = TypeVar("TDoc", bound=DocumentSchema)
 
+class SearchRequest(BaseModel):
+    q: str
+    query_by: str
+    filter_by: Optional[str] = None
+    sort_by: Optional[str] = None
+    per_page: Optional[int] = 10
+    page: Optional[int] = 1
+
+    model_config = ConfigDict(
+        extra = 'allow'
+    )
+
 class TypesenseManager(BaseModel):
     client: Optional[Client] = None
     host: Optional[str] = 'localhost'
@@ -97,8 +109,9 @@ class TypesenseManager(BaseModel):
     async def collection_exists(self, name: str) -> bool:
         async with self.connect() as client:
             collections = client.collections.retrieve()
-            print(f"Typesense connection successful: {[collection['name'] == name for collection in collections]}")
-            if any([collection['name'] == name for collection in collections]):
+            collection_names = [collection['name'] for collection in collections]
+            print(f"Typesense connection successful: {collection_names}")
+            if name in collection_names:
                 return True
             else:
                 return False

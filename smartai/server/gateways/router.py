@@ -1,12 +1,13 @@
 import logging
 from typing import Annotated, Any
 from fastapi import APIRouter, Form, HTTPException, Depends, Query
-from typesense.types.document import SearchParameters
+#from typesense.types.document import SearchParameters
 from fastapi.responses import JSONResponse, PlainTextResponse
-from smartai.connection.typesense_manager import TypesenseManager
+from smartai.connection.typesense_manager import SearchRequest, TypesenseManager
 from smartai.connection.ussd_manager import ussd_manager
 from smartai.core.dependencies import get_ts_client
 from smartai.server.gateways.schemas import UssdModel
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -54,9 +55,9 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(q: Annotated[str | None,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
+async def analytics_search(collection_name: str, query: Annotated[SearchRequest | None,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
     try:
         await ts_client.create_collection()
-        return await ts_client.search_collection(name="analytics",query={ 'q': q })
+        return await ts_client.search_collection(name= collection_name or "analytics",query=query)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
