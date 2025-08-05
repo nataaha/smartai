@@ -12,6 +12,8 @@ from smartai.server.gateways.schemas import UssdModel
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+typesenseManager = Annotated[TypesenseManager,Depends(get_ts_client)]
+
 router = APIRouter(
     prefix="/gateways",
     tags =["gateways"],
@@ -55,7 +57,7 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(collection_name: str, query: Annotated[SearchRequest | None,Query()]=None,ts_client: TypesenseManager = Depends(get_ts_client)):
+async def analytics_search(collection_name: str, query: Annotated[SearchRequest,Query()],ts_client: typesenseManager):
     try:
         await ts_client.create_collection()
         return await ts_client.search_collection(name= collection_name or "analytics",query=query)
