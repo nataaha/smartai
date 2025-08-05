@@ -9,7 +9,7 @@ retina-face>=0.0.1
 gunicorn>=20.1.0
 pymilvus[model]
 deepface
-fastapi
+fastapi >=0.116.0
 uvicorn[standard]
 fastapi-keycloak-middleware
 ultralytics>=8.3.59
