@@ -3,7 +3,7 @@ from typing import Any
 
 import requests
 from dotenv import load_dotenv
-from core.drupal.models import DrupalContent
+from smartai.connection.drupal.models import DrupalContent
 
 load_dotenv()
 
