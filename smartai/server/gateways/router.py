@@ -9,8 +9,9 @@ from smartai.core.dependencies import get_nlp_query_agent_manager, get_nlp_query
 from smartai.core.nlp.models import TaskRequest
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
+from smartai.core.nlp.ollama_agent import ollama_json_agent
 from smartai.server.gateways.schemas import UssdModel
-from core.nlp.ollama_agent import ollama_json_agent
+
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
