@@ -3,10 +3,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Form, HTTPException, Depends, Query
 #from typesense.types.document import SearchParameters
 from fastapi.responses import JSONResponse, PlainTextResponse
+from smartai.connection.clickhouse_manager import ClickhouseManager
+from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
 from smartai.connection.typesense_manager import SearchRequest, TypesenseManager
 from smartai.connection.ussd_manager import ussd_manager
-from smartai.core.dependencies import get_nlp_query_agent_manager, get_nlp_query_manager, get_ts_client
-from smartai.core.nlp.models import TaskRequest
+from smartai.core.dependencies import get_clickhouse_manager, get_dhis2_clickhouse_sync_manager, get_nlp_query_agent_manager, get_nlp_query_manager, get_ts_client
+from smartai.core.nlp.models import DataStream, TaskRequest
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.core.nlp.ollama_agent import ollama_json_agent
@@ -20,6 +22,7 @@ logger = logging.getLogger(__name__)
 nlpQueryManager = Annotated[NLPQueryManager, Depends(get_nlp_query_manager)] 
 nlpQueryAgentManager = Annotated[LocalLLMDatabaseAgent, Depends(get_nlp_query_agent_manager)]
 typesenseManager = Annotated[TypesenseManager,Depends(get_ts_client)]
+clickhouseManager = Annotated[ClickhouseManager, Depends(get_clickhouse_manager)]
 
 router = APIRouter(
     prefix="/gateways",
@@ -91,3 +94,39 @@ async def talk_to_me(task: TaskRequest,  nlp_query_manager: nlpQueryManager, nlp
         #return json.dumps(result, indent=2)
         return ollama_json_agent(query_results=query_result)
     
+@router.post("/datastream")
+async def save_datastream(data: DataStream, database_manager: clickhouseManager):
+    """Save a datastream to the database.
+    
+    Parameters:
+    data (Any): The datastream to be saved
+    database_manager (clickhouseManager): The database manager
+    """
+    
+    print(data)
+    return await database_manager.insert(table="data_store", data=data)
+
+@router.post("/sync-data")
+async def sync_data(sync: DHIS2ClickHouseSyncManager = Depends(get_dhis2_clickhouse_sync_manager)):
+    """
+    Asynchronously synchronize DHIS2 metadata resources with ClickHouse.
+
+    This function establishes a connection to ClickHouse, performs synchronization
+    of multiple DHIS2 resources including 'dataValueSets', 'organisationUnits',
+    'dataElements', and 'categoryOptionCombos', and then closes the connection.
+    It returns a JSONResponse indicating the success of the sync operation.
+
+    Args:
+        sync (DHIS2ClickHouseSyncManager): Dependency injected instance of the
+        DHIS2ClickHouseSyncManager responsible for managing the sync process.
+
+    Returns:
+        JSONResponse: A response with a message indicating successful data synchronization.
+    """
+
+    sync.get_ch_connection()
+    try:
+        await sync.sync_all(['dataValueSets', 'organisationUnits','dataElements','categoryOptionCombos'])
+    finally:
+        await sync.close()
+    return JSONResponse(content={"message": "Data synced successfully"})

@@ -120,7 +120,7 @@ class NLPQueryManager:
                 return {
                     'columns': result.column_names,
                     'data': result.result_rows,
-                    'rows':  {result.row_count}
+                    'rows':  result.row_count
                 }
             except Exception as e:
                 return {'error': str(e)}
