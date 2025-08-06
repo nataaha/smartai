@@ -33,7 +33,8 @@ class QueryStr(BaseModel):
     query: str
 
 class LocalLLMDatabaseAgent:
-    def __init__(self, model: str = "gemma3:1b"):
+    # gemma3:1b
+    def __init__(self, model: str = "llama3.2"):
         self.llm_model = model
         self.logger = logging.getLogger(self.__class__.__name__)
 
