@@ -1,13 +1,13 @@
 import os
 from typing import Any
 from smartai.connection.drupal.models import ContentType, DrupalContent
+from smartai.core.dependencies import get_drupal_manager
 from smartai.core.utils.helpers import parse_response, tuples_to_dicts
 from starlette.responses import StreamingResponse
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import OllamaLLM
-from langchain_core.output_parsers import StrOutputParser, JsonOutputParser
-from core.dependencies import get_drupal_manager
+from langchain_core.output_parsers import StrOutputParser, JsonOutputParse
 from dotenv import load_dotenv
 
 load_dotenv()
