@@ -53,3 +53,5 @@ motor[zstd]==3.6.1
 typesense
 sqlglot
 sqlModel
+openai
+langchain-ollama==0.3.0
