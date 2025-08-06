@@ -5,13 +5,19 @@ from fastapi import APIRouter, Form, HTTPException, Depends, Query
 from fastapi.responses import JSONResponse, PlainTextResponse
 from smartai.connection.typesense_manager import SearchRequest, TypesenseManager
 from smartai.connection.ussd_manager import ussd_manager
-from smartai.core.dependencies import get_ts_client
+from smartai.core.dependencies import get_nlp_query_agent_manager, get_nlp_query_manager, get_ts_client
+from smartai.core.nlp.models import TaskRequest
+from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
+from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.server.gateways.schemas import UssdModel
+from core.nlp.ollama_agent import ollama_json_agent
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+nlpQueryManager = Annotated[NLPQueryManager, Depends(get_nlp_query_manager)] 
+nlpQueryAgentManager = Annotated[LocalLLMDatabaseAgent, Depends(get_nlp_query_agent_manager)]
 typesenseManager = Annotated[TypesenseManager,Depends(get_ts_client)]
 
 router = APIRouter(
@@ -57,15 +63,30 @@ async def post_ussd(
     )
 
 @router.get("/v1/search")
-async def analytics_search(collection: str, ts_client: typesenseManager, q: str | None =None, query_by: str | None = None):
+async def analytics_search(collection: str, ts_client: typesenseManager, q: str | None =None, fields: str | None = None):
     try:
         await ts_client.create_collection()
         return await ts_client.search_collection(
             name= collection or "analytics",
             query={
                 'q': q,
-                'query_by': query_by
+                'query_by': fields
             }
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/ask", response_class=JSONResponse)
+async def talk_to_me(task: TaskRequest,  nlp_query_manager: nlpQueryManager, nlp_query_agent_manager: nlpQueryAgentManager):
+    question = task.job
+    if task.data_source == "database":
+        # Initialize with preferred model type
+        #processor = NLPQueryManager(model_type='ollama')  # or 'openai', 'local'
+        
+        # Process the prompt
+        sql = await nlp_query_agent_manager.process_query(prompt=question)
+        #result =  await nlp_query_manager.process_prompt(prompt=question)
+        query_result =  await nlp_query_manager.execute_query(sql)
+        #return json.dumps(result, indent=2)
+        return ollama_json_agent(query_results=query_result)
+    

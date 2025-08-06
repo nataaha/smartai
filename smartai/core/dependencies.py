@@ -4,10 +4,13 @@ from casdoor import AsyncCasdoorSDK
 from smartai.connection.api_client_manager import ApiClient
 from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
 from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
+from smartai.connection.drupal.drupal_manager import DrupalManager
 from smartai.connection.email_manager import EmailSender
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
 from smartai.connection.typesense_manager import TypesenseManager
+from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
+from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.database.vector import MilvusVectorHandler
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
@@ -30,6 +33,16 @@ def get_httpx_manager(**kwargs):
 
 def get_api_client_manager() -> ApiClient:
     return ApiClient()
+
+def get_nlp_query_manager():
+    return NLPQueryManager()
+
+def get_nlp_query_agent_manager(model: str = 'llama3.2'):
+    return LocalLLMDatabaseAgent(model=model)
+
+def get_drupal_manager():
+    return DrupalManager()
+
 
 async def get_mongo_client(request: Request) : #-> AsyncDatabaseClient:
     return request.app.db_client
