@@ -7,7 +7,7 @@ from starlette.responses import StreamingResponse
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import OllamaLLM
-from langchain_core.output_parsers import StrOutputParser, JsonOutputParse
+from langchain_core.output_parsers import StrOutputParser, JsonOutputParser
 from dotenv import load_dotenv
 
 load_dotenv()
