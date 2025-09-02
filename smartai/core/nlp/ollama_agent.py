@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 ollama_server_url = os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
 def ollama_agent(topic: str):
     from markdown import markdown
     prompt = ChatPromptTemplate.from_messages([
@@ -129,7 +131,7 @@ def ollama_tell_me(prompt: str, original_query: str, search_results: list[str], 
     # Return StreamingResponse
     return StreamingResponse(stream_response(), media_type="text/plain")
 
-def ollama_json_agent(query_results: Any):
+def ollama_json_agent(query_results: Any, model_type: str ="ollama"):
     from fastapi.responses import JSONResponse
     print(f"Query Results: {query_results}")
     """context_prompt = ChatPromptTemplate.from_messages([
@@ -153,68 +155,6 @@ def ollama_json_agent(query_results: Any):
     You are a helpful AI that generates Apache Charts Data visualizations and reports on query output data from clickhouse database. 
     If the user asks for a chart, return an echarts json response.
     Choose the most appropriate chart type from: Line, Bar, Stacked Bar, Pie, Polar, Gauge, or Scatter based on the data characteristics.
-    """
-
-    user_prompt1 = """
-    Your task: Analyze the provided data (delimited by triple backticks) and generate a valid JSON object representing the Apache ECharts Options configuration.
-
-    Follow these rules strictly:
-    - Output ONLY the JSON object that represents the Apache ECharts Options
-    - The output must be valid, properly formatted JSON
-    - The output must conform to Apache ECharts specification
-    - Include NO explanatory text or comments outside the JSON
-    - Analyze the data to determine the most appropriate chart type
-    - Honor explicit user chart type requests when provided
-    - Automatically determine axes if not specified
-
-    Data Handling Rules:
-    - Format dates appropriately based on their pattern (yyyy, yyyyMM, yyyyMMdd, yyyyQq)
-    - Use Quarter/Month names for axes when data contains period formats
-    - Always set legend type to 'plain'
-    - Always use the dataset approach (not inline series)
-    - Treat 'period' column as temporal dimension
-    - Treat 'value' column as quantitative measure
-    - Treat 'organisation_unit' as categorical dimension
-
-    Required JSON Structure:
-    {{
-        "title": {{ 
-            "text": "[Automatically generated descriptive title]",
-            "subtext": "[Additional context if needed]"
-        }},
-        "tooltip": {{
-            "trigger": "axis",
-            "axisPointer": {{ "type": "shadow" }}
-        }},
-        "legend": {{
-            "type": "plain",
-            "data": "[derived from data_element values]"
-        }},
-        "dataset": {{
-            "dimensions": "[derived from data_element values]",
-            "source": {data}
-        }},
-        "xAxis": {{
-            "type": "category",
-            "data": "[formatted period values]",
-            "axisLabel": {{ "rotate": 45 }}
-        }},
-        "yAxis": {{ "type": "value" }},
-        "series": [
-            {{
-                "type": "[automatically determined or user-specified]",
-                "encode": {{
-                    "x": "period",
-                    "y": "value",
-                    "itemGroupId": "organisation_unit",
-                    "seriesName": "data_element"
-                }},
-                "label": {{ "show": true, "position": "top" }}
-            }}
-        ],
-        "grid": {{ "containLabel": true }}
-    }}
-    Generate the ECharts configuration for this data: ```{query_results}```
     """
     user_prompt = """
 
@@ -349,26 +289,40 @@ def ollama_json_agent(query_results: Any):
         ("system", context),
         ("user", f"{user_prompt}"),
     ])
-    model = OllamaLLM(
-        model='hermes3:8b', 
-        temperature=0.3, 
-        base_url=ollama_server_url, 
-        prompt=f"{context_prompt}", 
-        format='json'
-    )
-    chain = context_prompt | model | JsonOutputParser()
-    #chain = context_prompt | model
-    query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
-    response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
-    # If response is already a dict, use it directly
-    if isinstance(response, dict):
-        json_content = response
-    # If response is a string, try to parse it as JSON
-    elif isinstance(response, str):
-        import json
-        json_content = json.loads(response)
+    if model_type == "ollama":
+
+        model = OllamaLLM(
+            model='hermes3:8b', 
+            temperature=0.3, 
+            base_url=ollama_server_url, 
+            prompt=f"{context_prompt}", 
+            format='json'
+        )
+
+
     else:
-        # Convert other types to dict
-        json_content = {"response": str(response)}
-        
+        from langchain_openai import ChatOpenAI
+        model = ChatOpenAI(
+            model="gpt-5",
+            api_key=OPENAI_API_KEY,
+            response_format={"type": "json_object"},
+        )
+        chain = context_prompt | model | JsonOutputParser()
+        query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
+        response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
+    try:
+        # If response is already a dict, use it directly
+        if isinstance(response, dict):
+            json_content = response
+        # If response is a string, try to parse it as JSON
+        elif isinstance(response, str):
+            import json
+            json_content = json.loads(response)
+        else:
+            # Convert other types to dict
+            json_content = {"response": str(response)}
+    except json.JSONDecodeError as e:
+        # Fallback if JSON parsing fails
+        json_content = {"error": "Failed to parse JSON response", "raw_response": str(response)}
+    
     return JSONResponse(content=json_content)
