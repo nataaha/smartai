@@ -2,6 +2,7 @@ from fastapi import Request
 from casdoor import AsyncCasdoorSDK
 
 from smartai.connection.api_client_manager import ApiClient
+from smartai.connection.cache_manager import ValkeyManager
 from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
 from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
 from smartai.connection.drupal.drupal_manager import DrupalManager
@@ -43,6 +44,11 @@ def get_nlp_query_agent_manager(model: str = 'llama3.2'):
 def get_drupal_manager():
     return DrupalManager()
 
+async def get_cache_manager() -> ValkeyManager:
+    return ValkeyManager()
+
+def get_cache_client(request: Request) -> ValkeyManager:
+    return request.app.cache_client
 
 async def get_mongo_client(request: Request) : #-> AsyncDatabaseClient:
     return request.app.db_client

@@ -34,7 +34,7 @@ from fastapi_keycloak_middleware import KeycloakConfiguration
 from starlette.middleware.sessions import SessionMiddleware
 
 from smartai.scheduler.celery import scheduler
-
+from fastapi_mcp import FastApiMCP
 
 configuration = sync_init_config()
 
@@ -76,6 +76,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.redis_client = await redis_conn.get_conn()
         app.api_client = get_api_client_manager()
         app.ts_client = get_typesense_manager()
+        app.cache_client = await get_cache_manager()
         # Run scheduler tasks
         while True:
             try:
@@ -133,6 +134,8 @@ app.include_router(AnalyticsRouter)
 app.include_router(GatewaysRouter)
 #app.router.redirect_slashes = False
 
+mcp = FastApiMCP(app)
+mcp.mount_http(AnalyticsRouter)
 
 # Add middleware with basic config
 """setup_keycloak_middleware(

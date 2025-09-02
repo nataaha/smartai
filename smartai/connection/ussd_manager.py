@@ -14,7 +14,6 @@ logger = logging.getLogger(__name__)
 sessions: Dict[str, dict] = {}
 
 def ussd_manager(request: UssdModel):
-  print(f"Request:{request}")
   session_id   = request.sessionId
   serviceCode  = request.serviceCode
   phone_number = request.phoneNumber
