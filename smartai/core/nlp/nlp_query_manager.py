@@ -118,7 +118,7 @@ class NLPQueryManager:
                 modified_sql = sql.replace('```sql', '').replace('```', '')
                 result = await client.query(modified_sql)
                 return {
-                    'columns': result.column_names,
+                    'columns': list(result.column_names),
                     'data': result.result_rows,
                     'rows':  result.row_count
                 }
