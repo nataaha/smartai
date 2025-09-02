@@ -307,9 +307,10 @@ def ollama_json_agent(query_results: Any, model_type: str ="ollama"):
             api_key=OPENAI_API_KEY,
             response_format={"type": "json_object"},
         )
-        chain = context_prompt | model | JsonOutputParser()
-        query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
-        response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
+    chain = context_prompt | model | JsonOutputParser()
+    query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
+    response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
+    
     try:
         # If response is already a dict, use it directly
         if isinstance(response, dict):
