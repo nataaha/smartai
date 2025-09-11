@@ -331,7 +331,7 @@ def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
             model= "claude-3-7-sonnet-20250219",
             api_key=OPENAI_API_KEY,
             rate_limiter = rate_limiter,
-            max_tokens = 100,
+            max_tokens = 1024,
             model_kwargs={
                 "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
             },
