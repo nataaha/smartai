@@ -1,5 +1,5 @@
 import os
-from typing import Any
+from typing import Any, Optional
 from smartai.connection.drupal.models import ContentType, DrupalContent
 from smartai.core.dependencies import get_drupal_manager
 from smartai.core.utils.helpers import parse_response, tuples_to_dicts
@@ -9,10 +9,17 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_ollama import OllamaLLM
 from langchain_core.output_parsers import StrOutputParser, JsonOutputParser
 from dotenv import load_dotenv
+from langchain_core.rate_limiters import InMemoryRateLimiter
 
 load_dotenv()
 ollama_server_url = os.getenv("OLLAMA_BASE_URL") or "http://localhost:11434"
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+rate_limiter = InMemoryRateLimiter(
+    requests_per_second=0.1,  # 1 request every 10 seconds
+    check_every_n_seconds=0.1,  # Check every 100ms
+    max_bucket_size=10,  # Max burst size
+)
 
 def ollama_agent(topic: str):
     from markdown import markdown
@@ -131,7 +138,7 @@ def ollama_tell_me(prompt: str, original_query: str, search_results: list[str], 
     # Return StreamingResponse
     return StreamingResponse(stream_response(), media_type="text/plain")
 
-def ollama_json_agent(query_results: Any, model_type: str ="ollama"):
+def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
     from fastapi.responses import JSONResponse
     print(f"Query Results: {query_results}")
     """context_prompt = ChatPromptTemplate.from_messages([
@@ -290,23 +297,47 @@ def ollama_json_agent(query_results: Any, model_type: str ="ollama"):
         ("user", f"{user_prompt}"),
     ])
     if model_type == "ollama":
-
         model = OllamaLLM(
-            model='hermes3:8b', 
+            #model='hermes3:8b', 
+            model="llama3.2",
             temperature=0.3, 
             base_url=ollama_server_url, 
             prompt=f"{context_prompt}", 
             format='json'
         )
 
+    elif model_type =="deepseek":
+        from langchain_deepseek import ChatDeepSeek
+        model = ChatDeepSeek(
+            model ="deepseek-chat",
+            api_key=OPENAI_API_KEY,
+        )
 
-    else:
+    elif model_type == "openai":
         from langchain_openai import ChatOpenAI
         model = ChatOpenAI(
-            model="gpt-5",
+            model="gpt-5-mini",
             api_key=OPENAI_API_KEY,
             response_format={"type": "json_object"},
+            rate_limiter = rate_limiter,
+            model_kwargs={
+                "verbosity": "low",  # For concise JSON output
+                "reasoning_effort": "minimal"  # For deterministic tasks like JSON generation
+            }
         )
+    else:
+        from langchain_anthropic  import ChatAnthropic
+        model = ChatAnthropic(
+            model= "claude-3-7-sonnet-20250219",
+            api_key=OPENAI_API_KEY,
+            rate_limiter = rate_limiter,
+            max_tokens = 100,
+            model_kwargs={
+                "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
+            },
+        )
+
+
     chain = context_prompt | model | JsonOutputParser()
     query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
     response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })

@@ -54,8 +54,8 @@ class DHIS2ClientManager:
         base_url: str = os.getenv("DHIS2_BASE_URL"),
         username: str = os.getenv("DHIS2_USERNAME"),
         password: str = os.getenv("DHIS2_PASSWORD"),
-        timeout: float = 30.0,
-        max_connections: int = 10,
+        timeout: float = 5.0,
+        max_connections: int = 100,
         rate_limit: Optional[int] = None
     ):
         self.base_url = base_url.rstrip('/')
@@ -75,15 +75,16 @@ class DHIS2ClientManager:
         """Managed async client with connection pooling and cleanup"""
         limits = httpx.Limits(
             max_connections=self.max_connections,
-            max_keepalive_connections=5,
-            keepalive_expiry=60
+            max_keepalive_connections=20,
+            keepalive_expiry=5
         )
         async with httpx.AsyncClient(
             base_url=self.base_url,
             auth=self.auth,
             timeout=self.timeout,
-            limits=limits,
+           # limits=limits,
             follow_redirects=True,
+            http2= True,
             event_hooks={
                 'request': [self._log_request],
                 'response': [self._log_response]
@@ -92,7 +93,6 @@ class DHIS2ClientManager:
             try:
                 yield client
             finally:
-                # Ensure all connections are properly closed
                 await client.aclose()
 
     async def _log_request(self, request: httpx.Request):
@@ -142,7 +142,7 @@ class DHIS2ClientManager:
         self,
         endpoint: str,
         params: Optional[dict] = None,
-        page_size: int = 500
+        page_size: int = 250
     ) -> AsyncIterator[dict]:
         """Generator for paginated DHIS2 API responses with special handling for dataValueSets"""
         if params is None:

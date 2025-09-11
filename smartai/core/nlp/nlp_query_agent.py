@@ -1,4 +1,5 @@
 # Code Basics
+from contextlib import asynccontextmanager
 from pydantic import BaseModel
 from typing import Any, Optional, List, Dict, Union
 import re
@@ -8,12 +9,20 @@ from langchain_ollama import ChatOllama  # or ChatOpenAI, ChatAnthropic, etc.
 import logging
 from dotenv import load_dotenv
 import os
+from langchain_core.rate_limiters import InMemoryRateLimiter
 
 load_dotenv()
 
 ollama_server_url = os.getenv("OLLAMA_BASE_URL") or "http://192.168.1.72:11434"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
 
+
+rate_limiter = InMemoryRateLimiter(
+    requests_per_second=0.1,  # 1 request every 10 seconds
+    check_every_n_seconds=0.1,  # Check every 100ms
+    max_bucket_size=10,  # Max burst size
+)
 """
 For maximum performance
 from langchain_community.llms import VLLM
@@ -24,7 +33,7 @@ class QueryIntent(BaseModel):
     table: Optional[str]= "dhis2_data_values"
     columns: List[str]
     filters: Dict[str, str] = {}
-    limit: int = 10
+    limit: int = 1000
     order_by: Optional[str] = None
     order_direction: str = "DESC"
 
@@ -33,85 +42,14 @@ class QueryStr(BaseModel):
     query: str
 
 class LocalLLMDatabaseAgent:
-    # gemma3:1b
-    def __init__(self, model: str = "llama3.2"):
+    def __init__(self, model: Optional[str] = None ,model_type: Optional[str] = None ):
         self.llm_model = model
+        self.model_type = model_type
         self.logger = logging.getLogger(self.__class__.__name__)
-
-        # Initialize LangChain components
-        self.llm = ChatOllama(model=model, temperature=0.3, base_url=ollama_server_url )
+        self.llm = None
         self.parser = JsonOutputParser(pydantic_object=QueryIntent)
+        self.get_llm_agent()
 
-        self.context = """
-        You are a helpful AI that generates SQL queries to retrieve data from a clickhouse database. You will be given natural language queries or sentences as input. You have knowledge about Health data like diseases, equipment used in laboratory, drugs and medicine used in pharmacy. You can identify diseases by diagnosis e.g malaria, cancer, diabetes, cholera, typhoid, etc. You can identify drugs by name e.g paracetamol, ibuprofen, chloroquine, etc. If the drug is very difficult to identify, you can consult ATC codes from WHO.
-        You can identify equipments by name e.g blood pressure machine, blood glucose meter, etc. If the equipment is very difficult to identify, you can consult ICD11 codes from WHO.
-        You can identify medicines by name e.g paracetamol, ibuprofen, chloroquine, etc. If the medicine is very difficult to identify, you can consult ATC codes from WHO.
-        You can identify laboratories by name e.g lab1, lab2, lab3, etc. If the laboratory is very difficult to identify, you can consult ICD11 codes from WHO.
-
-        You can identify diseases by diagnosis e.g malaria, cancer, diabetes, cholera, typhoid, etc. If the disease is very difficult to identify, you can consult ICD11 codes from WHO. This is a hard requirement.
-        """
-        self.user_prompt = """
-        Your task: Read the text below (delimited by triple backticks) and identify all data elements, organisation units, disaggregations, periods and indicators in each sentence. Then produce a single Clickhouse SQL Query for data retrieval.
-
-        Follow these rules carefully:
-
-        - Identify all data elements, organisation units, periods and indicators in each sentence.
-        - Data is stored in a table called dhis2_data_values with columns data_element_id, category_option_combo, attribute_option_combo, period, org_unit_id, value.
-        - Data elements, organisation units, periods and indicators are stored in a table called dhis2_metadata with columns id,entity_type,data.
-        - Organisation units are stored in a table called dhis2_metadata with entity_type as 'organisationUnits'.
-        - Data elements are stored in a table called dhis2_metadata with entity_type as 'dataElements'.
-        - Disaggregations are stored in a table called dhis2_metadata with entity_type as 'categoryOptionCombos'.
-        - Query data elements, organisation units, disaggregations by id or name or code using dhis2_metadata table. Example query: SELECT id, data.name AS name,data.code AS code FROM dhis2_metadata WHERE entity_type='dataElements';
-        - Identfiy any aggregation functions, such as sum, average, min, max, count, etc.
-        - Identify any filters, such as WHERE, HAVING, GROUP BY, etc.
-        - Identify any order by, such as ORDER BY, etc.
-        - Identify any limit, such as LIMIT, etc.
-        - Identify any offset, such as OFFSET, etc.
-        - Identify any join, such as JOIN, etc.
-        - Identify age disaggregation using name in dhis2_metadata table. Example query: SELECT id, data.name AS name,data.code AS code FROM dhis2_metadata WHERE entity_type='categoryOptionCombos' AND data.name='0-5';
-        - Identify gender disaggregation using name in dhis2_metadata table. Example query: SELECT id, data.name AS name,data.code AS code FROM dhis2_metadata WHERE entity_type='categoryOptionCombos' AND data.name='F' or data.name='Female';
-        - Identify a complex disaggregation using name in dhis2_metadata table. Example query: SELECT id, data.name AS name,data.code AS code FROM dhis2_metadata WHERE entity_type='categoryOptionCombos' AND data.name='0-5,Female'; Another query example: SELECT id, data.name AS name,data.code AS code FROM dhis2_metadata WHERE entity_type='categoryOptionCombos' AND data.name='Outreach,0-5';
-        - Output only the SQL Query that represents the Clickhouse database SQL Query specification.
-        - Output must be valid CLickhouse SQL Query and properly formatted.
-        - Output only SQL query matching to Clickhouse database SQL Query specification.
-        - Do not include any text or commentary outside of the SQL Query.
-        - Identify drugs by name e.g paracetamol, ibuprofen, chloroquine, etc. If the drug is very difficult to identify, you can consult ATC codes from WHO.
-        - Identify equipments by name e.g blood pressure machine, blood glucose meter, etc. If the equipment is very difficult to identify, you can consult ICD11 codes from WHO.
-        - Identify medicines by name e.g paracetamol, ibuprofen, chloroquine, etc. If the medicine is very difficult to identify, you can consult ATC codes from WHO.
-        - Identify laboratories by name e.g lab1, lab2, lab3, etc. If the laboratory is very difficult to identify, you can consult ICD11 codes from WHO.
-        - Identify diseases by diagnosis e.g malaria, cancer, diabetes, cholera, typhoid, etc. If the disease is very difficult to identify, you can consult ICD11 codes from WHO. This is a hard requirement.
-
-        Important Considerations:
-        - Aim for precision in choosing the data elements, organisation units, periods and indicators.
-        - Data elements are defined as entities that describe the data e.g drugs, diseases, equipments, etc.
-        - Data elements may be defined with text like "Number of malaria cases, Number of Malaria deaths, Malaria cases, malaria deaths, confirmed malaria cases, suspected malaria cases, people living with cancer, cancer cases, etc."
-        - Disaggregations are defined as entities that describe the attributuion of data elements e.g gender, age,cases, deaths, confirmed or suspected, etc.
-        - Age disaggregations are defined as entities that describe the age group e.g 0-5, 6-10, 11-15, 16-20, 21-25, 26-30, 31-35, 36-40, 41-45, 46-50, 51-55, 56-60, 61-65, 66-70, 71-75, 76-80, 81-85, 86-90, 91-95, 96-100. Other examples include 0-4, 5-9, 10-14, 15-19, 20-24, 25-29, 30-34, 35-39, 40-44, 45-49, 50-54, 55-59, 60-64, 65-69, 70-74, 75-79, 80-84, 85-89, 90-94, 95-99 and ranges can vary.
-        - Sex or gender disaggregations are defined as entities that describe the gender e.g male, female.
-        - Name column in dhis2_metadata table can be used to identify data elements, organisation units,disaggregations and indicators.
-        - Disaggregations may be a combination e.g Sex and age group would be "0-4,Male","0-4,female","10-14,female","10-14,male",etc. Other examples may include: "Confirmed,male", "Outreach,Urban".
-        - A complex disagggregation is comma separated e.g "Confirmed,0-4,male".
-        - Organisation units are defined as entities that describe the location or where the event occurred.
-        - Period is defined as entities that describe the time period.
-        - Period must be in the format yyyy or yyyymm or yyyymmdd.
-        - Quarterly period must be in the format yyyyQqq e.g 2023Q1,2023Q2.
-        - Monthly period must be in the format yyyyMM e.g 202308, 201212.
-        - Indicators are defined as entities that describe the sum or average or any calculation of data elements.
-
-        Output Requirements:
-
-        - Do not include any text or commentary outside of the Clickhouse SQL Query.
-        - Return only the Clickhouse SQL Query.
-        - Make sure the Clickhouse SQL Query is valid and properly formatted.
-        - Make sure the Clickhouse SQL Query is matching to the Clickhouse database SQL Query specification.
-
-        Examples of the desired output structure include the following:
-         - SELECT data_element, id, period, organisation_unit,value from dhis2_data_values where data_element like '%malaria%' and organisation_unit like '%kenya%' order by value desc;
-         - SELECT data_element, id, period, organisation_unit,value from dhis2_data_values where data_element like '%malaria%' order by value desc limit 10;
-
-        Important: Only output the Clickhouse valid SQL Query and nothing else
-        Based on the above context, please answer: {input}
-        """
         self.context_sql="""You are an expert SQL developer specializing in DHIS2 data and ClickHouse databases. Your task is to generate accurate and efficient SQL queries to retrieve health data from the provided database schema. 
 
             The database contains two main tables:
@@ -253,6 +191,41 @@ class LocalLLMDatabaseAgent:
             "filter_records": self._generate_filter_sql,
             "aggregate": self._generate_aggregate_sql
         }
+    @asynccontextmanager
+    async def get_llm_agent(self):
+        if self.model_type == 'ollama':
+            self.llm = ChatOllama(model=self.llm_model or "llama3.2", temperature=0.3, base_url=ollama_server_url )
+
+        elif self.model_type =="deepseek":
+            from langchain_deepseek import ChatDeepSeek
+            self.llm = ChatDeepSeek(
+                model= self.llm_model or "deepseek-chat",
+                api_key=OPENAI_API_KEY,
+            )
+        elif self.model_type == 'openai':
+            from langchain_openai import ChatOpenAI
+            self.llm = ChatOpenAI(
+                model= self.llm_model or "gpt-5-mini",
+                api_key=OPENAI_API_KEY,
+                rate_limiter = rate_limiter,
+                response_format={"type": "json_object"},
+                model_kwargs={
+                    "verbosity": "low",  # For concise JSON output
+                    "reasoning_effort": "minimal"  # For deterministic tasks like JSON generation
+                }
+            )
+        else:
+            from langchain_anthropic  import ChatAnthropic
+            self.llm = ChatAnthropic(
+                model= self.llm_model or "claude-3-7-sonnet-20250219",
+                api_key=OPENAI_API_KEY,
+                rate_limiter = rate_limiter,
+                max_tokens =100,
+                model_kwargs={
+                    "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
+                },
+            )
+        yield self.llm
 
     async def process_query(self, prompt: str) -> str:   
         extracted_data = self.extract_template_variables(prompt)
@@ -266,19 +239,15 @@ class LocalLLMDatabaseAgent:
         return await self.pre_process_query(prompt_vars)
     async def pre_process_query(self, prompt: Dict[str, Any]) -> str:
         try:
-            # Create LangChain pipeline
-            chain = self.prompt_template | self.llm | StrOutputParser(pydantic_output=QueryStr)
+            async with self.get_llm_agent() as llm:
+                chain = self.prompt_template | llm | StrOutputParser(pydantic_output=QueryStr)
 
-            # Get structured intent
-            #intent = await chain.ainvoke({"input": prompt})
+                intent = await chain.ainvoke(prompt)
 
-            intent = await chain.ainvoke(prompt)
-
-            # Generate SQL
-            #sql = self.generate_sql(intent)
-            self.logger.info(f"Generated SQL: {intent}")
-            print(f"NLP Generated SQL: {intent}")
-            return intent
+                # Generate SQL
+                #sql = self.generate_sql(intent)
+                self.logger.info(f"Generated SQL: {intent}")
+                return intent
 
         except Exception as e:
             self.logger.error(f"Error processing query: {str(e)}")

@@ -35,11 +35,14 @@ def get_httpx_manager(**kwargs):
 def get_api_client_manager() -> ApiClient:
     return ApiClient()
 
+def get_milvus_manager():
+    return MilvusVectorHandler()
+
 def get_nlp_query_manager():
     return NLPQueryManager()
 
-def get_nlp_query_agent_manager(model: str = 'llama3.2'):
-    return LocalLLMDatabaseAgent(model=model)
+def get_nlp_query_agent_manager():
+    return LocalLLMDatabaseAgent()
 
 def get_drupal_manager():
     return DrupalManager()

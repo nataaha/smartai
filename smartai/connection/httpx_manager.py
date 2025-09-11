@@ -95,6 +95,7 @@ class HTTPXManager(BaseModel):
         async with AsyncClient(
             base_url=url,
             timeout=timeout,
+            http2 =True,
             **kwargs
         ) as client:
             try:

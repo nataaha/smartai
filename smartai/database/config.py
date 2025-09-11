@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
 from pymongo import AsyncMongoClient
 
-from smartai.database.vector import MilvusVectorHandler, VectorStoreDB
+from smartai.database.vector import MilvusVectorHandler
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.email.schemas import EmailModel
 from smartai.server.gateways.schemas import UssdModel
