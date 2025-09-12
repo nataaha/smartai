@@ -202,6 +202,12 @@ class LocalLLMDatabaseAgent:
                 model= self.llm_model or "deepseek-chat",
                 api_key=OPENAI_API_KEY,
             )
+        elif self.model_type =="google":
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            self.llm = ChatGoogleGenerativeAI(
+                model= self.llm_model or "gemini-2.5-flash",
+                api_key=OPENAI_API_KEY,
+            )
         elif self.model_type == 'openai':
             from langchain_openai import ChatOpenAI
             self.llm = ChatOpenAI(

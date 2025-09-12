@@ -87,17 +87,20 @@ class DHIS2ClickHouseSyncManager:
             if not datasets or not org_units:
                 yield []
                 return
-
-            params = {
-                'dataSet': ','.join(dataset for dataset in datasets),
-                'lastUpdatedDuration': f"{get_duration_from_iso(last_sync_iso)}s",
-                'startDate': last_sync_iso,
-                'orgUnit': org_units[0]['id'],
-                'includeDeleted': False,
-                'children': True
-            }
-            async for page in self.dhis2_client.get_paginated_data(f"/{resource}", params=params):
-                yield page.get('dataValues', [])
+            dataValues = []
+            for dataset in datasets:
+                if dataset not in 'eZDhcZi6FLP':
+                    params = {
+                        'dataSet': dataset,
+                        'lastUpdatedDuration': f"{get_duration_from_iso(last_sync_iso)}s",
+                        'startDate': last_sync_iso,
+                        'orgUnit': org_units[0]['id'],
+                        'includeDeleted': False,
+                        'children': True
+                    }
+                    async for page in self.dhis2_client.get_paginated_data(f"/{resource}", params=params):
+                        dataValues.extend(page.get('dataValues', []))
+            yield dataValues
         else:
             params = {
                 'fields': 'id,name,code,shortName, parent[id,name,code],aggregationType, categoryCombo[id,name],created,lastUpdated',

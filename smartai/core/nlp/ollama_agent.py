@@ -312,7 +312,13 @@ def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
             model ="deepseek-chat",
             api_key=OPENAI_API_KEY,
         )
+    elif model_type =="google":
+        from langchain_google_genai import ChatGoogleGenerativeAI
 
+        model = ChatGoogleGenerativeAI(
+            model="gemini-2.5-flash",
+            api_key=OPENAI_API_KEY,
+        )
     elif model_type == "openai":
         from langchain_openai import ChatOpenAI
         model = ChatOpenAI(

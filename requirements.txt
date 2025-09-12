@@ -58,5 +58,6 @@ langchain-ollama==0.3.0
 langchain-openai
 langchain-anthropic
 langchain-deepseek
+langchain-google-genai
 fastapi-mcp
 asyncpg
