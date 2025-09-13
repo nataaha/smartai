@@ -2,6 +2,7 @@ import os
 from typing import Any, Optional
 from smartai.connection.drupal.models import ContentType, DrupalContent
 from smartai.core.dependencies import get_drupal_manager
+from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.utils.helpers import parse_response, tuples_to_dicts
 from starlette.responses import StreamingResponse
 
@@ -141,6 +142,7 @@ def ollama_tell_me(prompt: str, original_query: str, search_results: list[str], 
 def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
     from fastapi.responses import JSONResponse
     print(f"Query Results: {query_results}")
+    model = LocalLLMDatabaseAgent(model_type=model_type)
     """context_prompt = ChatPromptTemplate.from_messages([
         ("system", "You are an expert data visualization assistant specializing in converting raw database query results into Apache ECharts configuration JSON. Your task is to analyze ClickHouse query results and generate appropriate ECharts options.
 
@@ -296,6 +298,7 @@ def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
         ("system", context),
         ("user", f"{user_prompt}"),
     ])
+    """
     if model_type == "ollama":
         model = OllamaLLM(
             #model='hermes3:8b', 
@@ -342,25 +345,21 @@ def ollama_json_agent(query_results: Any, model_type: Optional[str]= None):
                 "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
             },
         )
-
+    """
 
     chain = context_prompt | model | JsonOutputParser()
     query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
     response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
     
     try:
-        # If response is already a dict, use it directly
         if isinstance(response, dict):
             json_content = response
-        # If response is a string, try to parse it as JSON
         elif isinstance(response, str):
             import json
             json_content = json.loads(response)
         else:
-            # Convert other types to dict
             json_content = {"response": str(response)}
     except json.JSONDecodeError as e:
-        # Fallback if JSON parsing fails
         json_content = {"error": "Failed to parse JSON response", "raw_response": str(response)}
     
     return JSONResponse(content=json_content)
