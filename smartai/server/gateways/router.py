@@ -11,7 +11,6 @@ from smartai.core.dependencies import get_clickhouse_manager, get_dhis2_clickhou
 from smartai.core.nlp.models import DataStream, TaskRequest
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
-from smartai.core.nlp.ollama_agent import ollama_json_agent
 from smartai.server.gateways.schemas import UssdModel
 
 
@@ -92,7 +91,7 @@ async def talk_to_me(task: TaskRequest,  nlp_query_manager: nlpQueryManager, nlp
         #result =  await nlp_query_manager.process_prompt(prompt=question)
         query_result =  await nlp_query_manager.execute_query(sql)
         #return json.dumps(result, indent=2)
-        return ollama_json_agent(query_results=query_result)
+        return await nlp_query_agent_manager.llm_json_agent(query_results=query_result)
     
 @router.post("/datastream")
 async def save_datastream(data: DataStream, database_manager: clickhouseManager):
