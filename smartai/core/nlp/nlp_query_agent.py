@@ -220,19 +220,8 @@ class LocalLLMDatabaseAgent:
                     "reasoning_effort": "minimal"  # For deterministic tasks like JSON generation
                 }
             )
-        elif self.model_type == "claude" or self.model_type == "anthropic":
-            from langchain_anthropic  import ChatAnthropic
-            self.llm = ChatAnthropic(
-                model= self.llm_model or "claude-3-7-sonnet-20250219",
-                api_key=OPENAI_API_KEY,
-                rate_limiter = rate_limiter,
-                max_tokens =1024,
-                model_kwargs={
-                    "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
-                },
-            )
-            
-        else:
+
+        elif self.model_type == "openrouter":
             from langchain_openai import ChatOpenAI
             self.llm = ChatOpenAI(
                 model= self.llm_model or "openai/gpt-oss-20b:free",
@@ -244,6 +233,18 @@ class LocalLLMDatabaseAgent:
                     "verbosity": "low",
                     "reasoning_effort": "minimal"  
                 }
+            )
+        #elif self.model_type == "claude" or self.model_type == "anthropic":
+        else:
+            from langchain_anthropic  import ChatAnthropic
+            self.llm = ChatAnthropic(
+                model= self.llm_model or "claude-3-7-sonnet-20250219",
+                api_key=OPENAI_API_KEY,
+                rate_limiter = rate_limiter,
+                max_tokens =1024,
+                model_kwargs={
+                    "extra_headers": {"anthropic-beta": "token-efficient-tools-2025-02-19"}
+                },
             )
         yield self.llm
 
