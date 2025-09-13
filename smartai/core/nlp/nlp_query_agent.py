@@ -235,7 +235,7 @@ class LocalLLMDatabaseAgent:
         else:
             from langchain_openai import ChatOpenAI
             self.llm = ChatOpenAI(
-                model= self.llm_model or "gpt-5-mini",
+                model= self.llm_model or "openai/gpt-oss-20b:free",
                 api_key=OPENAI_API_KEY,
                 base_url = OPENAI_API_URL,
                 rate_limiter = rate_limiter,
