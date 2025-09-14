@@ -43,6 +43,17 @@ class QueryStr(BaseModel):
     query: str
 
 class LocalLLMDatabaseAgent:
+    # Run the agent
+    """import asyncio
+
+
+    # Initialize the agent
+    agent = LocalLLMDatabaseAgent(model="llama3.2")  # or "mistral", "gemma"
+
+    # Ask the question
+    input_sentence = "How many [fields: follow-up] cases for year [periods: months in 2024] for [location: Yakaji]"
+    asyncio.run(agent.process_query(input_sentence))"""
+
     def __init__(self, model: Optional[str] = None ,model_type: Optional[str] = None ):
         self.llm_model = model
         self.model_type = model_type
@@ -362,33 +373,17 @@ class LocalLLMDatabaseAgent:
         from fastapi.responses import JSONResponse
         print(f"Query Results: {query_results}")
         async with self.get_llm_agent() as model:
-            """context_prompt = ChatPromptTemplate.from_messages([
-                ("system", "You are an expert data visualization assistant specializing in converting raw database query results into Apache ECharts configuration JSON. Your task is to analyze ClickHouse query results and generate appropriate ECharts options.
-
-                    Guidelines:
-                    1. Carefully examine the column names and data types from the ClickHouse results
-                    2. Determine the most appropriate chart type (line, bar, pie, scatter, etc.) based on the data
-                    3. Structure the output as valid JSON matching ECharts specification
-                    4. Include all necessary options like title, legend, axis, series, tooltip, etc.
-                    5. Handle date/time fields appropriately with axis type: 'time'
-                    6. For categorical data, use axis type: 'category'
-                    7. Preserve all meaningful data from the query results"
-                ),
-                    
-                ("human", f"ClickHouse Query Results: {query_results} 
-
-                Please generate Apache ECharts options JSON for this data. Include only the JSON output in your response, without additional explanations or markdown formatting.")
-            ])"""
             context = """
-            You are a helpful AI that generates Apache Charts Data visualizations and reports on query output data from clickhouse database. 
+            You are an expert data visualization specialist using Apache ECharts. 
+            Generate a complete ECharts configuration in JSON format based on the query result data from clickhouse database. 
             If the user asks for a chart, return an echarts json response.
             Choose the most appropriate chart type from: Line, Bar, Stacked Bar, Pie, Polar, Gauge, or Scatter based on the data characteristics.
             """
             user_prompt = """
 
             Objective:
-            Generate a valid Apache Charts JSON configuration based on the results of a ClickHouse query. 
-            The AI should interpret the query response and automatically determine the best chart type, structure the data, and apply appropriate styling.
+            Generate a valid  and well formatted Apache ECharts JSON configuration based on the results of a ClickHouse query. 
+            The AI Apache ECharts Analytics and Visualization Developer should interpret the query response and automatically determine the best chart type, structure the data, and apply appropriate styling.
             
             Input Format (ClickHouse Query Results):
                 The input will be a ClickHouse query result in one of these formats:
@@ -415,6 +410,7 @@ class LocalLLMDatabaseAgent:
                 1. Chart Type Identification - Detect requested chart type (bar, line, pie, etc.)
                 2. Data Interpretation - Extract dimensions, measures, and categories
                 3. Styling Preferences - Apply any specified visual customizations
+                4. Ensure the title of the chart fits - Allow word breaks and a minimum font size of 8px
 
             Interpretation Guidelines:
                 1. Style Preference Translation:
@@ -443,6 +439,11 @@ class LocalLLMDatabaseAgent:
                     "Highlight [X]"	   | "emphasis": {{"seriesIndex": N}}
                     "Show exact values"| "dataLabels": {{"enabled": true}}
 
+            CRITICAL REQUIREMENTS:
+                1. Minimum Font Size: All text elements (axis labels, legend, title, data labels) must have a minimum font size of 8px
+                2. Title Optimization: The chart title must use word breaks and appropriate styling to ensure it fits properly
+                3. Auto-Detection Rules: Apply the following chart type detection logic:
+
             Auto-Detection Rules:
                 A. Chart Type Detection
                     Data Pattern	                | Recommended Chart
@@ -457,10 +458,18 @@ class LocalLLMDatabaseAgent:
                     - Y-axis: First numerical column (additional series become extra bars/lines).
 
                 C. Default Styling
-                    - Bar charts: width: 0.8, borderRadius: 3
-                    - Line charts: markers: true if <20 points
-                    - Pie charts: innerSize: "40%" (donut style if >5 categories)
-                    - Heatmaps: showLegend: false
+                    - Bar charts: `barWidth: 0.8`, `itemStyle: { borderRadius: 3 }`
+                    - Line charts: Enable markers if dataset has <20 data points
+                    - Pie charts: Use `innerSize: "40%"` for donut style when >5 categories
+                    - Heatmaps: `showLegend: false` (if applicable)
+                    - Title: Implement word breaking with `textStyle: { overflow: 'break', width: '90%' }`
+
+                D. Font Size Enforcement
+                    - All text elements MUST have minimum 8px font size:
+                    - `axisLabel: { fontSize: 10 }` (minimum 8, adjust based on data density)
+                    - `legend: { textStyle: { fontSize: 10 } }`
+                    - `title: { textStyle: { fontSize: 12 } }` (adjust based on title length)
+                    - `label: { fontSize: 8 }` for data labels
 
             Best Practices:
                 1. Data Validation: Always verify numerical data matches category count
@@ -485,25 +494,45 @@ class LocalLLMDatabaseAgent:
                         "status": "success",
                         "chart_type": "bar",  // auto-detected
                         "config": {{
-                            // Full Apache Charts JSON
+                            // Full Apache Charts JSON with title formatted like "title": {{
+                                "text": "Chart Title",
+                                "textStyle": {{
+                                    "fontSize": 10,
+                                    "overflow": "break",
+                                    "width": "90%"
+                                }},
+                                "left": "center",
+                                "top": 10
+                            }},
                         }},
                         "explanations": [
                             "Detected time-based X-axis, using months as categories.",
                             "Two numerical series (revenue, expenses), using grouped bars.",
                             "Applied a corporate color scheme."
-                        ]
+                        ],
+                        "description":"summary of the analysis of chart"
                     }}
                 B. Clarification Needed:
                     {{
                         "status": "clarification_needed",
+                        "config": {{
+                            // Full Apache Charts JSON - Probably to generate an empty chart.
+                        }},
                         "questions": [
                             "Should the Y-axis start at zero or auto-scale?",
                             "Would you prefer a stacked or grouped bar chart?"
                         ]
                     }}
 
-
-            Generate the ECharts configuration for this data: ```{query_results}```
+            Response Rules:
+                - Analyze the data structure and apply the appropriate chart type detection
+                - Ensure all font sizes meet minimum 8px requirement
+                - Optimize title display with word breaking
+                - Include appropriate tooltips and legends
+                - Set reasonable margins and padding for good visual presentation
+                - Ensure text labels are not overlapping 
+                - Return ONLY the JSON configuration, no additional text
+            Generate the Apache ECharts configuration for this data: ```{query_results}```
             """
 
             # Additional notes for implementation:
@@ -534,14 +563,3 @@ class LocalLLMDatabaseAgent:
                 json_content = {"error": "Failed to parse JSON response", "raw_response": str(response)}
             
             return JSONResponse(content=json_content)
-
-# Run the agent
-"""import asyncio
-
-
-# Initialize the agent
-agent = LocalLLMDatabaseAgent(model="llama3.2")  # or "mistral", "gemma"
-
-# Ask the question
-input_sentence = "How many [fields: follow-up] cases for year [periods: months in 2024] for [location: Yakaji]"
-asyncio.run(agent.process_query(input_sentence))"""
