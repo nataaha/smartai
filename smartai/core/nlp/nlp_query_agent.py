@@ -458,18 +458,18 @@ class LocalLLMDatabaseAgent:
                     - Y-axis: First numerical column (additional series become extra bars/lines).
 
                 C. Default Styling
-                    - Bar charts: `barWidth: 0.8`, `itemStyle: { borderRadius: 3 }`
+                    - Bar charts: `barWidth: 0.8`, `itemStyle: {{ borderRadius: 3 }}`
                     - Line charts: Enable markers if dataset has <20 data points
                     - Pie charts: Use `innerSize: "40%"` for donut style when >5 categories
                     - Heatmaps: `showLegend: false` (if applicable)
-                    - Title: Implement word breaking with `textStyle: { overflow: 'break', width: '90%' }`
+                    - Title: Implement word breaking with `textStyle: {{ overflow: 'break', width: '90%' }}`
 
                 D. Font Size Enforcement
                     - All text elements MUST have minimum 8px font size:
-                    - `axisLabel: { fontSize: 10 }` (minimum 8, adjust based on data density)
-                    - `legend: { textStyle: { fontSize: 10 } }`
-                    - `title: { textStyle: { fontSize: 12 } }` (adjust based on title length)
-                    - `label: { fontSize: 8 }` for data labels
+                    - axisLabel: {{ fontSize: 10 }} (minimum 8, adjust based on data density)
+                    - legend: {{ textStyle: {{ fontSize: 10 }} }}
+                    - title: {{ textStyle: {{ fontSize: 12 }} }} (adjust based on title length)
+                    - label: {{ fontSize: 8 }} for data labels
 
             Best Practices:
                 1. Data Validation: Always verify numerical data matches category count
