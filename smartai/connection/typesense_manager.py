@@ -43,7 +43,7 @@ class TypesenseManager(BaseModel):
         try:
             config = sync_init_config()
             if config.get('search') is None:
-                raise Exception("Search profile not found in config file")
+                print(f"Search profile not found in config file")
             else:
                 if config['search'].get('port'):
                     self.port = config['search']['port']
@@ -57,7 +57,8 @@ class TypesenseManager(BaseModel):
                     self.host = config['search']['host']
             return config['search']
         except KeyError:
-            raise Exception(f"Search profile not found in config file")
+            print(f"Search profile not found in config file")
+            return None
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Client,None]:

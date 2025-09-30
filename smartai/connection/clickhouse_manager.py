@@ -5,6 +5,9 @@ from clickhouse_connect.driver.exceptions import ClickHouseError
 from dotenv import load_dotenv
 import os
 from typing import Any, Dict, List, Optional, Union
+from pydantic import BaseModel, ConfigDict
+
+from smartai.utils.config import sync_init_config
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -13,19 +16,45 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 
-class ClickhouseManager:
-    def __init__(self, database: str = None, host: str = None, 
-                 user: str = None, password: str = None, port: int = 8123,table_definitions: Optional[Dict[str, str]] = None):
-        self.database = os.getenv("CLICKHOUSE_DATABASE") or database or 'default'
-        self.host = os.getenv("CLICKHOUSE_HOST") or host or 'localhost'
-        self.user = os.getenv("CLICKHOUSE_USERNAME") or user or 'default'
-        self.password = os.getenv("CLICKHOUSE_PASSWORD") or password or ''
-        self.port = int(os.getenv("CLICKHOUSE_PORT",8123)) or port or 8123
-        self._client: Optional[Client] = None 
-        self.table_definitions = table_definitions or {} 
-        self._initialized = False
+class ClickhouseManager(BaseModel):
+    database: Optional[str] = os.getenv("CLICKHOUSE_DATABASE") or 'default'
+    host: Optional[str] = os.getenv("CLICKHOUSE_HOST") or 'localhost'
+    user: Optional[str] = os.getenv("CLICKHOUSE_USERNAME") or 'default'
+    password: Optional[str] = os.getenv("CLICKHOUSE_PASSWORD") or ''
+    port: Optional[int] = int(os.getenv("CLICKHOUSE_PORT",8123)) or 8123
+    client: Optional[Client] = None 
+    table_definitions: Optional[Any] = {} 
+    _initialized: Optional[bool] = False
+
+    model_config = ConfigDict(
+        extra = 'allow',
+        arbitrary_types_allowed=True
+    )
+    def __init__(self,**kwargs):
+        super().__init__(**kwargs)
+        self.dw_config = self._load_config()
 
 
+    def _load_config(self) -> dict:
+        """Load Data Lake configuration from YAML file."""
+        try:
+            config = sync_init_config()
+            if config.get('dw') is None:
+                raise Exception("Data lake profile not found in config file")
+            else:
+                if config['dw'].get('port'):
+                    self.port = config['dw']['port'] or 8123
+                if config['dw'].get('user'):
+                    self.user = config['dw']['user'] or 'default'
+                if config['dw'].get('password'):
+                    self.password = config['dw']['password']
+                if config['dw'].get('database'):
+                    self.database = config['dw']['database']
+                if config['dw'].get('host'):
+                    self.host = config['dw']['host'] or 'localhost'
+            return config['dw']
+        except KeyError:
+            raise Exception(f"Search profile not found in config file")
     async def initialize(self):
         """Async initialization method to be called after construction"""
         self._client = await Client(

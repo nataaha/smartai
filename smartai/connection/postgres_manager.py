@@ -36,8 +36,8 @@ class PostgreSQLManager(BaseModel):
         """Load Database configuration from YAML file."""
         try:
             config = get_config()
-            if config.get('database') is None:
-                raise Exception("Database not found in config file")
+            if config.get('database') is None :
+                print(f"Database not found in config file")
             else:
                 if config['database'].get('port'):
                     self.port = config['database']['port'] or 5432
@@ -52,7 +52,8 @@ class PostgreSQLManager(BaseModel):
                     self.db_name= config['database']['db_name'] or ''
             return config['database']
         except KeyError:
-            raise Exception(f"Database profile not found in config file")
+            print(f"Database profile not found in config file")
+            return None
         
     def connect(self):
         """Create database engine and initialize tables"""
