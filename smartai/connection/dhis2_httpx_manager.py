@@ -69,12 +69,13 @@ class DHIS2ClientManager(BaseModel):
         **kwargs
     ):
         super().__init__(**kwargs)
+        self.httpx_config = self._load_config()
         self.base_url = self.base_url.rstrip('/')
         self.auth = (self.username, self.password)
         self._semaphore = asyncio.Semaphore(self.max_connections)
         if self.rate_limit:
             self._rate_limiter = asyncio.Semaphore(self.rate_limit)
-        self.httpx_config = self._load_config()
+        
 
 
     def _load_config(self) -> dict:
@@ -85,11 +86,11 @@ class DHIS2ClientManager(BaseModel):
                 print(f"DHIS2 profile not found in config file")
             else:
                 if config['dhis2'].get('username'):
-                    self.username = config['dhis2']['username'] or 'default'
+                    self.username = config['dhis2']['username']
                 if config['dhis2'].get('password'):
                     self.password = config['dhis2']['password']
                 if config['dhis2'].get('url'):
-                    self.base_url = config['dhis2']['url'] or 'localhost'
+                    self.base_url = config['dhis2']['url'] or 'https://localhost'
             return config['dhis2']
         except KeyError:
             print(f"DHIS2 profile not found in config file")
