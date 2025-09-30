@@ -2,16 +2,18 @@ from datetime import datetime, timezone
 import httpx
 import asyncio
 from contextlib import asynccontextmanager
-from typing import AsyncIterator, Optional
+from typing import Any, AsyncIterator, Optional, Tuple
 from smartai.core.utils.helpers import get_duration_from_iso
+from smartai.utils.config import sync_init_config
 from tenacity import retry, stop_after_attempt, wait_exponential
 from dotenv import load_dotenv
+from pydantic import BaseModel, ConfigDict
 import os
 from dateutil.relativedelta import relativedelta
 
 
 load_dotenv()
-class DHIS2ClientManager:
+class DHIS2ClientManager(BaseModel):
     """
     # Usage Example
     async def main():
@@ -49,26 +51,49 @@ class DHIS2ClientManager:
     if __name__ == "__main__":
         asyncio.run(main())
     """
+    base_url: Optional[str] = os.getenv("DHIS2_BASE_URL") or 'http://localhost',
+    username: Optional[str] = os.getenv("DHIS2_USERNAME") or None,
+    password: Optional[str] = os.getenv("DHIS2_PASSWORD") or None,
+    timeout: float = 5.0,
+    max_connections: Optional[int] = 100,
+    rate_limit: Optional[int] = None
+    auth: Optional[Tuple] = None
+    _rate_limiter: Optional[Any] = None
+
+    model_config = ConfigDict(
+        extra = 'allow',
+        arbitrary_types_allowed=True
+    )
     def __init__(
         self,
-        base_url: str = os.getenv("DHIS2_BASE_URL"),
-        username: str = os.getenv("DHIS2_USERNAME"),
-        password: str = os.getenv("DHIS2_PASSWORD"),
-        timeout: float = 5.0,
-        max_connections: int = 100,
-        rate_limit: Optional[int] = None
+        **kwargs
     ):
-        self.base_url = base_url.rstrip('/')
-        self.username = username
-        self.password = password
+        super().__init__(**kwargs)
+        self.base_url = self.base_url.rstrip('/')
         self.auth = (self.username, self.password)
-        self.timeout = timeout
-        self.max_connections = max_connections
-        self.rate_limit = rate_limit  # requests per second
-        self._semaphore = asyncio.Semaphore(max_connections)
-        self._rate_limiter = None
-        if rate_limit:
-            self._rate_limiter = asyncio.Semaphore(rate_limit)
+        self._semaphore = asyncio.Semaphore(self.max_connections)
+        if self.rate_limit:
+            self._rate_limiter = asyncio.Semaphore(self.rate_limit)
+        self.httpx_config = self._load_config()
+
+
+    def _load_config(self) -> dict:
+        """Load Data Lake configuration from YAML file."""
+        try:
+            config = sync_init_config()
+            if config.get('dhis2') is None:
+                print(f"DHIS2 profile not found in config file")
+            else:
+                if config['dhis2'].get('username'):
+                    self.username = config['dhis2']['username'] or 'default'
+                if config['dhis2'].get('password'):
+                    self.password = config['dhis2']['password']
+                if config['dhis2'].get('url'):
+                    self.base_url = config['dhis2']['url'] or 'localhost'
+            return config['dhis2']
+        except KeyError:
+            print(f"DHIS2 profile not found in config file")
+            return None
 
     @asynccontextmanager
     async def client_session(self) -> AsyncIterator[httpx.AsyncClient]:
