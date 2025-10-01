@@ -1,6 +1,6 @@
 # Code Basics
 from contextlib import asynccontextmanager
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Any, Optional, List, Dict, Union
 import re
 from langchain_core.prompts import ChatPromptTemplate
@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 import os
 from langchain_core.rate_limiters import InMemoryRateLimiter
 from smartai.core.utils.helpers import tuples_to_dicts
+from smartai.utils.config import sync_init_config
 
 load_dotenv()
 
@@ -42,7 +43,7 @@ class QueryIntent(BaseModel):
 class QueryStr(BaseModel):
     query: str
 
-class LocalLLMDatabaseAgent:
+class LocalLLMDatabaseAgent(BaseModel):
     # Run the agent
     """import asyncio
 
@@ -53,13 +54,30 @@ class LocalLLMDatabaseAgent:
     # Ask the question
     input_sentence = "How many [fields: follow-up] cases for year [periods: months in 2024] for [location: Yakaji]"
     asyncio.run(agent.process_query(input_sentence))"""
+    llm_model: Optional[str] = None
+    model_type: Optional[str] = None
+    logger: Optional[logging.Logger] = None
+    llm: Optional[Any] = None
+    parser = JsonOutputParser(pydantic_object=QueryIntent)
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    api_url: Optional[str] = None
+    context_sql: Optional[str] = None
+    user_prompt_sql: Optional[str] = None
+    prompt_template: Optional[ChatPromptTemplate] = None
+    sql_strategies: Optional[Dict[str, Any]] = None
 
-    def __init__(self, model: Optional[str] = None ,model_type: Optional[str] = None ):
-        self.llm_model = model
-        self.model_type = model_type
+    model_config = ConfigDict(
+        extra = 'allow',
+        arbitrary_types_allowed=True
+    )
+    def __init__(
+        self,
+        **kwargs
+    ):
+        super().__init__(**kwargs)
         self.logger = logging.getLogger(self.__class__.__name__)
-        self.llm = None
-        self.parser = JsonOutputParser(pydantic_object=QueryIntent)
+        self.nlp_config = self._load_config()
         self.get_llm_agent()
 
         self.context_sql="""You are an expert SQL developer specializing in DHIS2 data and ClickHouse databases. Your task is to generate accurate and efficient SQL queries to retrieve health data from the provided database schema. 
@@ -203,28 +221,44 @@ class LocalLLMDatabaseAgent:
             "filter_records": self._generate_filter_sql,
             "aggregate": self._generate_aggregate_sql
         }
+    def _load_config(self) -> dict:
+        """Load AI API configuration from YAML file."""
+        try:
+            config = sync_init_config()
+            if config.get('ai') is None:
+                print(f"AI profile not found in config file")
+            else:
+                if config['ai'].get('api_key'):
+                    self.api_key = config['api']['api_key'] or OPENAI_API_KEY
+                if config['api'].get('url'):
+                    self.api_url = f"{config['ai']['url']}" or OPENAI_API_URL
+            return config['ai']
+        except KeyError:
+            print(f"AI profile not found in config file")
+            return None
+
     @asynccontextmanager
     async def get_llm_agent(self):
         if self.model_type == 'ollama':
-            self.llm = ChatOllama(model=self.llm_model or "llama3.2", temperature=0.3, base_url=ollama_server_url )
+            self.llm = ChatOllama(model=self.llm_model or "llama3.2", temperature=0.3, base_url=self.api_url )
 
         elif self.model_type =="deepseek":
             from langchain_deepseek import ChatDeepSeek
             self.llm = ChatDeepSeek(
                 model= self.llm_model or "deepseek-chat",
-                api_key=OPENAI_API_KEY,
+                api_key=self.api_key,
             )
         elif self.model_type =="google":
             from langchain_google_genai import ChatGoogleGenerativeAI
             self.llm = ChatGoogleGenerativeAI(
                 model= self.llm_model or "gemini-2.5-flash",
-                api_key=OPENAI_API_KEY,
+                api_key=self.api_key,
             )
         elif self.model_type == 'openai':
             from langchain_openai import ChatOpenAI
             self.llm = ChatOpenAI(
                 model= self.llm_model or "gpt-5-mini",
-                api_key=OPENAI_API_KEY,
+                api_key=self.api_key,
                 rate_limiter = rate_limiter,
                 response_format={"type": "json_object"},
                 model_kwargs={
@@ -237,8 +271,8 @@ class LocalLLMDatabaseAgent:
             from langchain_openai import ChatOpenAI
             self.llm = ChatOpenAI(
                 model= self.llm_model or "openai/gpt-oss-20b:free",
-                api_key=OPENAI_API_KEY,
-                base_url = OPENAI_API_URL,
+                api_key=self.api_key,
+                base_url = self.api_url,
                 rate_limiter = rate_limiter,
                 response_format={"type": "json_object"},
                 model_kwargs={
@@ -251,7 +285,7 @@ class LocalLLMDatabaseAgent:
             from langchain_anthropic  import ChatAnthropic
             self.llm = ChatAnthropic(
                 model= self.llm_model or "claude-3-7-sonnet-20250219",
-                api_key=OPENAI_API_KEY,
+                api_key=self.api_key,
                 rate_limiter = rate_limiter,
                 max_tokens =1024,
                 model_kwargs={
