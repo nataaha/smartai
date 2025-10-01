@@ -229,8 +229,8 @@ class LocalLLMDatabaseAgent(BaseModel):
                 print(f"AI profile not found in config file")
             else:
                 if config['ai'].get('api_key'):
-                    self.api_key = config['api']['api_key'] or OPENAI_API_KEY
-                if config['api'].get('url'):
+                    self.api_key = config['ai']['api_key'] or OPENAI_API_KEY
+                if config['ai'].get('url'):
                     self.api_url = f"{config['ai']['url']}" or OPENAI_API_URL
             return config['ai']
         except KeyError:
