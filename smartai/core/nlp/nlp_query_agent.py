@@ -605,10 +605,11 @@ class LocalLLMDatabaseAgent(BaseModel):
                 elif isinstance(response, str):
                     json_content = json.loads(response.text())
                 else:
-                    print(f"RES:{response}")
-                    print(f"RES1:{response.text()}")
-                    print(f"RES2:{json.loads(response.text())}")
-                    json_content = {"response": str(response)}
+                    text = response.text()
+                    if isinstance(text, dict):
+                        json_content = text
+                    else:
+                        json_content = {"response": str(response)}
             except json.JSONDecodeError as e:
                 json_content = {"error": "Failed to parse JSON response", "raw_response": str(response)}
             
