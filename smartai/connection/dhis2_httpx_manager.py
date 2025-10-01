@@ -90,7 +90,7 @@ class DHIS2ClientManager(BaseModel):
                 if config['dhis2'].get('password'):
                     self.password = config['dhis2']['password']
                 if config['dhis2'].get('url'):
-                    self.base_url = config['dhis2']['url'] or 'https://localhost'
+                    self.base_url = f"{config['dhis2']['url']}/api" or 'https://localhost'
             return config['dhis2']
         except KeyError:
             print(f"DHIS2 profile not found in config file")
@@ -105,7 +105,7 @@ class DHIS2ClientManager(BaseModel):
             keepalive_expiry=5
         )
         async with httpx.AsyncClient(
-            base_url=self.base_url,
+            base_url= self.base_url,
             auth=self.auth,
            # timeout=self.timeout,
            # limits=limits,
