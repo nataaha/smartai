@@ -606,7 +606,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                     json_content = json.loads(response.text())
                 else:
                     text = response.text()
-                    if isinstance(text, dict):
+                    if text:
                         json_content = text
                     else:
                         json_content = {"response": str(response)}
