@@ -107,7 +107,7 @@ class DHIS2ClientManager(BaseModel):
         async with httpx.AsyncClient(
             base_url=self.base_url,
             auth=self.auth,
-            timeout=self.timeout,
+           # timeout=self.timeout,
            # limits=limits,
             follow_redirects=True,
             http2= True,

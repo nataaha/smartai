@@ -94,7 +94,7 @@ class HTTPXManager(BaseModel):
         url = await self.get_config(params=self.params)
         async with AsyncClient(
             base_url=url,
-            timeout=timeout,
+            #timeout=timeout,
             http2 =True,
             **kwargs
         ) as client:
@@ -141,8 +141,8 @@ class HTTPXManager(BaseModel):
         if ext_url not in self._clients:
             self._clients[ext_url] = AsyncClient(
                 base_url= ext_url,
-                timeout=timeout or self._default_timeout,
-                limits=limits or self._default_limits,
+                #timeout=timeout or self._default_timeout,
+                #limits=limits or self._default_limits,
                 transport= AsyncHTTPTransport(retries=2),
                 **kwargs
             )
