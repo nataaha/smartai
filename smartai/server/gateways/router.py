@@ -83,14 +83,9 @@ async def analytics_search(collection: str, ts_client: typesenseManager, q: str 
 async def talk_to_me(task: TaskRequest,  nlp_query_manager: nlpQueryManager, nlp_query_agent_manager: nlpQueryAgentManager):
     question = task.job
     if task.data_source == "database":
-        # Initialize with preferred model type
-        #processor = NLPQueryManager(model_type='ollama')  # or 'openai', 'local'
-        
-        # Process the prompt
         sql = await nlp_query_agent_manager.process_query(prompt=question)
-        #result =  await nlp_query_manager.process_prompt(prompt=question)
-        query_result =  await nlp_query_manager.execute_query(sql)
-        #return json.dumps(result, indent=2)
+        #query_result =  await nlp_query_manager.execute_query(sql)
+        query_result =  await nlp_query_agent_manager.execute_query(sql)
         return await nlp_query_agent_manager.llm_json_agent(query_results=query_result)
     
 @router.post("/datastream")

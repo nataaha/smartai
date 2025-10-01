@@ -10,6 +10,7 @@ import logging
 from dotenv import load_dotenv
 import os
 from langchain_core.rate_limiters import InMemoryRateLimiter
+from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.core.utils.helpers import tuples_to_dicts
 from smartai.utils.config import sync_init_config
 
@@ -65,7 +66,7 @@ class LocalLLMDatabaseAgent(BaseModel):
     user_prompt_sql: Optional[str] = None
     prompt_template: Optional[ChatPromptTemplate] = None
     sql_strategies: Optional[Dict[str, Any]] = None
-
+    clickhouse: Optional[ClickhouseManager] = None 
     model_config = ConfigDict(
         extra = 'allow',
         arbitrary_types_allowed=True
@@ -78,7 +79,7 @@ class LocalLLMDatabaseAgent(BaseModel):
         self.logger = logging.getLogger(self.__class__.__name__)
         self.nlp_config = self._load_config()
         self.get_llm_agent()
-
+        self.clickhouse = ClickhouseManager() 
         self.context_sql="""You are an expert SQL developer specializing in DHIS2 data and ClickHouse databases. Your task is to generate accurate and efficient SQL queries to retrieve health data from the provided database schema. 
 
             The database contains two main tables:
@@ -196,19 +197,6 @@ class LocalLLMDatabaseAgent(BaseModel):
 
             Important: Only output the Clickhouse valid SQL Query and nothing else
             """
-        # System prompt template
-        #self.prompt_template = ChatPromptTemplate.from_messages([
-        #    ("system", """Convert NLP to JSON with:
-        #    1. intent (top_records, filter_records, aggregate)
-        #    2. table name
-        #    3. relevant columns
-        #    4. filters (key-value pairs)
-        #    5. default limit 10
-        #    Examples:
-        #    - "Top 10 users" → {{"intent":"top_records","table":"users","columns":["id","name"],"limit":10}}
-        #    - "Users from California" → {{"intent":"filter_records","table":"users","columns":["*"],"filters":{{"state":"California"}}}}"""),
-        #    ("user", "{input}")
-        #])
 
         self.prompt_template = ChatPromptTemplate.from_messages([
             ("system", self.context_sql),
@@ -235,6 +223,16 @@ class LocalLLMDatabaseAgent(BaseModel):
         except KeyError:
             print(f"AI profile not found in config file")
             return None
+        
+    @asynccontextmanager
+    async def ch_connection(self):
+        async with self.clickhouse.get_connection() as conn: 
+            try:
+                yield conn
+            except Exception as e:
+                print("Error:",e)
+            finally:
+                pass
 
     @asynccontextmanager
     async def get_llm_agent(self):
@@ -293,6 +291,20 @@ class LocalLLMDatabaseAgent(BaseModel):
             )
         yield self.llm
 
+    async def execute_query(self, sql):
+        """Execute query and return results in JSON format"""
+        async with self.ch_connection() as client:
+            try:
+                modified_sql = sql.replace('```sql', '').replace('```', '')
+                result = await client.query(modified_sql)
+                return {
+                    'columns': list(result.column_names),
+                    'data': result.result_rows,
+                    'rows':  result.row_count
+                }
+            except Exception as e:
+                return {'error': str(e)}
+            
     async def process_query(self, prompt: str) -> str:   
         extracted_data = self.extract_template_variables(prompt)
         prompt_vars = {
@@ -392,10 +404,12 @@ class LocalLLMDatabaseAgent(BaseModel):
             result["location"] = location_str
             
             # Simple heuristic to determine location type
-            if location_str.lower() in ['karamoja', 'kampala', 'nairobi']:
-                result["location_type"] = "region"
-            elif any(word in location_str.lower() for word in ['district', 'county', 'ward']):
-                result["location_type"] = "district"
+            if any(level2 in location_str.lower() for  level2 in ['region', 'province', 'level 2']):
+                result["location_type"] = "region, province"
+            elif any(word in location_str.lower() for word in ['district', 'county']):
+                result["location_type"] = "district, county"
+            elif any(word in location_str.lower() for word in ['sector', 'subcounty', 'ward']):
+                result["location_type"] = "sector, subcounty, ward"
             else:
                 result["location_type"] = "area"  # default
         
@@ -404,7 +418,6 @@ class LocalLLMDatabaseAgent(BaseModel):
 
     async def llm_json_agent(self, query_results: Any):
         from fastapi.responses import JSONResponse
-        print(f"Query Results: {query_results}")
         async with self.get_llm_agent() as model:
             context = """
             You are an expert data visualization specialist using Apache ECharts. 
@@ -413,7 +426,6 @@ class LocalLLMDatabaseAgent(BaseModel):
             Choose the most appropriate chart type from: Line, Bar, Stacked Bar, Pie, Polar, Gauge, or Scatter based on the data characteristics.
             """
             user_prompt = """
-
             Objective:
             Generate a valid  and well formatted Apache ECharts JSON configuration based on the results of a ClickHouse query. 
             The AI Apache ECharts Analytics and Visualization Developer should interpret the query response and automatically determine the best chart type, structure the data, and apply appropriate styling.
@@ -444,6 +456,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                 2. Data Interpretation - Extract dimensions, measures, and categories
                 3. Styling Preferences - Apply any specified visual customizations
                 4. Ensure the title of the chart fits - Allow word breaks and a minimum font size of 8px
+                5. If the title of the chart does not fit or long, re-summarize the title to keep short.
 
             Interpretation Guidelines:
                 1. Style Preference Translation:
@@ -515,7 +528,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                     - Ensure minimum contrast ratios
                 4. Performance:
                     - Limit data points to 100 for client-side rendering
-                    - Suggest aggregation for large datasets
+                    - Suggest aggregation for large datasets and display the first 20 data points.
                 5. Always include a legend
 
             Output Format:
@@ -580,7 +593,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                 ("user", f"{user_prompt}"),
             ])
 
-            chain = context_prompt | model | JsonOutputParser()
+            chain = context_prompt | model #| JsonOutputParser()
             query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
             response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
             

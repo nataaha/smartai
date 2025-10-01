@@ -19,6 +19,7 @@ class DateTimeEncoder(json.JSONEncoder):
         if isinstance(obj, datetime):
             return obj.isoformat()
         return super().default(obj)
+    
 class NLPQueryManager:
     """
     # Initialize with preferred model type
