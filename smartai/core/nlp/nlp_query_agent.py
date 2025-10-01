@@ -594,7 +594,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                 ("user", f"{user_prompt}"),
             ])
 
-            chain = context_prompt | model #| JsonOutputParser()
+            chain = context_prompt | model | JsonOutputParser()
             query_results_dict = tuples_to_dicts(data=query_results.get('data',[]), columns=query_results.get('columns',[]))
             response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
             
@@ -603,11 +603,13 @@ class LocalLLMDatabaseAgent(BaseModel):
                 if isinstance(response, dict):
                     json_content = response
                 elif isinstance(response, str):
-                    json_content = json.loads(response.text())
+                    json_content = json.loads(response)
                 else:
                     text = response.text()
+                    print("X",text)
+                    print("Type:",type(text))
                     if text:
-                        json_content = json.loads(text)
+                        json_content = text
                     else:
                         json_content = {"response": str(response)}
             except json.JSONDecodeError as e:
