@@ -607,7 +607,7 @@ class LocalLLMDatabaseAgent(BaseModel):
                 else:
                     text = response.text()
                     if text:
-                        json_content = text
+                        json_content = json.loads(text)
                     else:
                         json_content = {"response": str(response)}
             except json.JSONDecodeError as e:
