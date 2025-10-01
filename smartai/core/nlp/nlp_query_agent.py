@@ -66,6 +66,7 @@ class LocalLLMDatabaseAgent(BaseModel):
     user_prompt_sql: Optional[str] = None
     prompt_template: Optional[ChatPromptTemplate] = None
     sql_strategies: Optional[Dict[str, Any]] = None
+    db_name: Optional[str] = 'dhis2'
     clickhouse: Optional[ClickhouseManager] = None 
     model_config = ConfigDict(
         extra = 'allow',
@@ -79,7 +80,7 @@ class LocalLLMDatabaseAgent(BaseModel):
         self.logger = logging.getLogger(self.__class__.__name__)
         self.nlp_config = self._load_config()
         self.get_llm_agent()
-        self.clickhouse = ClickhouseManager() 
+        self.clickhouse = ClickhouseManager(database=self.db_name) 
         self.context_sql="""You are an expert SQL developer specializing in DHIS2 data and ClickHouse databases. Your task is to generate accurate and efficient SQL queries to retrieve health data from the provided database schema. 
 
             The database contains two main tables:
