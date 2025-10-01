@@ -599,12 +599,15 @@ class LocalLLMDatabaseAgent(BaseModel):
             response = chain.invoke({ "query_results": query_results, "data": query_results_dict, "columns": query_results.get('columns',[]) })
             
             try:
+                import json
                 if isinstance(response, dict):
                     json_content = response
                 elif isinstance(response, str):
-                    import json
                     json_content = json.loads(response.text())
                 else:
+                    print(f"RES:{response}")
+                    print(f"RES1:{response.text()}")
+                    print(f"RES2:{json.loads(response.text())}")
                     json_content = {"response": str(response)}
             except json.JSONDecodeError as e:
                 json_content = {"error": "Failed to parse JSON response", "raw_response": str(response)}
