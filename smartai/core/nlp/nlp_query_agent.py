@@ -58,7 +58,6 @@ class LocalLLMDatabaseAgent(BaseModel):
     model_type: Optional[str] = None
     logger: Optional[logging.Logger] = None
     llm: Optional[Any] = None
-    parser = JsonOutputParser(pydantic_object=QueryIntent)
     base_url: Optional[str] = None
     api_key: Optional[str] = None
     api_url: Optional[str] = None
