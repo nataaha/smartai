@@ -10,7 +10,11 @@ class Device(Document):
     public_key_pem: str
     revoked: bool = False
     revoked_at: datetime | None = None
-    created_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    rotated_at: datetime | None = None
+    ios_attested: bool = False
+    android_attested: bool = False
+    integrity_level: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "devices"
@@ -22,7 +26,7 @@ class RefreshToken(Document):
     token_hash: str
     revoked: bool = False
     expires_at: datetime
-    created_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "refresh_tokens"
@@ -39,7 +43,7 @@ class AuditLog(Document):
     org: Optional[str] = None
     user_agent: str
     risk_score: int = 0
-    created_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "audit_logs"
@@ -59,7 +63,7 @@ class OAuthState(Document):
 class RevokedUser(Document):
     user_id: str
     reason: str | None = None
-    revoked_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    revoked_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     class Settings:
         name = "revoked_users"
@@ -67,7 +71,7 @@ class RevokedUser(Document):
 class RevokedToken(Document):
     jti: str
     reason: str | None = None
-    revoked_at: datetime = Field(default_factory=datetime.now(timezone.utc))
+    revoked_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     expires_at: datetime
 
     class Settings:

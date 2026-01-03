@@ -24,6 +24,11 @@ async  def is_device_revoked(device_id: str) -> bool:
     device = await Device.get(device_id)
     return not device or device.revoked
 
+async def rotate_device_key(device_id: str, new_pubkey: str):
+    device = await Device.get(device_id)
+    device.public_key_pem = new_pubkey
+    device.rotated_at = datetime.now(timezone.utc)
+    await device.save()
 
 
 

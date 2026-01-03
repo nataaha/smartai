@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from smartai.core.models.security_models import RevokedToken, RevokedUser
+from smartai.core.models.security_models import Device, RevokedToken, RevokedUser
 
 
 

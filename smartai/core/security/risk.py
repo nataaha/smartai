@@ -1,6 +1,6 @@
 from math import radians, sin, cos, sqrt, atan2
-
-from smartai.core.models.security_models import AuditLog
+from fastapi import Request
+from smartai.core.models.security_models import AuditLog, Device
 
 def haversine(lat1, lon1, lat2, lon2):
     R = 6371  # km
@@ -44,3 +44,21 @@ async def geo_risk_score(
             score += 25
 
     return score
+
+
+def calculate_risk(request: Request, device:Device, claims: any) -> int:
+    risk = 0
+
+    if geo_changed(request, device):
+        risk += 20
+
+    if request.platform == "ios" and not device.ios_attested:
+        risk += 30
+
+    if request.platform == "android" and device.integrity_level != "STRONG":
+        risk += 30
+
+    if replay_detected(request, claims):
+        risk += 80
+
+    return risk
