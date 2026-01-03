@@ -40,7 +40,7 @@ class ClickhouseManager(BaseModel):
         try:
             config = sync_init_config()
             if config.get('dw') is None:
-                raise Exception("Data lake profile not found in config file")
+                print(f"Data lake profile not found in config file")
             else:
                 if config['dw'].get('port'):
                     self.port = config['dw']['port'] or 8123
@@ -54,7 +54,8 @@ class ClickhouseManager(BaseModel):
                     self.host = config['dw']['host'] or 'localhost'
             return config['dw']
         except KeyError:
-            raise Exception(f"Search profile not found in config file")
+            print(f"Data lake profile not found in config file")
+            return None
     async def initialize(self):
         """Async initialization method to be called after construction"""
         self._client = await Client(

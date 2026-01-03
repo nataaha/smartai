@@ -9,6 +9,7 @@ class AuthApiRequest(BaseModel):
     
     code: str = None
     state: str = None
+    device_public_key: str = None
     
 class AppIntegrationQueryRequest(BaseModel):
     model_config = ConfigDict(extra='allow')

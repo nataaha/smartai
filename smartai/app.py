@@ -6,10 +6,10 @@ from typing import Annotated, Any, AsyncIterator, Dict
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from smartai.auth.userModel import User, UserResponse
-from smartai.auth.utils import get_current_user, get_user_from_session
+from smartai.auth.userModel import User
+from smartai.auth.utils import get_user_from_session
 from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_typesense_manager
-from smartai.database.config import  init_mongodb, init_vector_db
+from smartai.database.config import  init_mongodb
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
 from smartai.server.schemas.router import router as SchemasRouter
@@ -24,10 +24,10 @@ from smartai.server.gateways.router import router as GatewaysRouter
 from smartai.auth.router import router as UsersRouter
 
 from smartai.auth.config import Config
-from smartai.utils.query import AppQueryRequest, AuthApiRequest, ByodAiPromptRequest
+from smartai.utils.query import AuthApiRequest, ByodAiPromptRequest
 from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, Query, HTTPException, Request, Body
+from fastapi import FastAPI, Depends, HTTPException, Request, Body, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_keycloak_middleware import KeycloakConfiguration
 
@@ -172,7 +172,9 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
 @app.get("/login")
-async def login(auth = Depends(get_auth_config)) -> RedirectResponse:
+async def login(redirect_uri : str | None = Query(None), auth = Depends(get_auth_config)) -> RedirectResponse:
+    if redirect_uri:
+        auth.redirect_uri = redirect_uri
     login_url = await auth.sdk.get_auth_link(redirect_uri=auth.redirect_uri)
     return RedirectResponse(url=login_url)
 
@@ -198,41 +200,13 @@ async def to_login_url(auth = Depends(get_auth_config)):
         'login_url': redirect_url
     }
 
-@app.post("/auth/logout", response_class=JSONResponse)
-async def post_sign_out(request: Request, data: dict = Depends(to_login_url)) -> dict[str, str]:
-    if request.session.get("casdoorUser") is not None:
-        del request.session["casdoorUser"]
-    return data
+
 
 @app.get("/toLogin", response_class=JSONResponse)
 async def to_login( data: dict = Depends(to_login_url)): 
     return data
 
-@app.get("/auth/register", response_class=JSONResponse)
-async def register(auth = Depends(get_auth_config)):
-    return { 
-        'register_url': f"{auth.server}/signup/{auth.app_name}"
-    }
-@app.get("/auth/forgot", response_class=JSONResponse)
-async def forgot(auth = Depends(get_auth_config)):
-    return { 
-        'forgot_url': f"{auth.server}/forget/{auth.app_name}"
-    }
-      
-      
-@app.get("/auth/account", response_model=UserResponse)
-async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = Depends(get_current_user)) -> Dict[str, Any]:
-    """
-    Retrieve account information for the authenticated user.
 
-    Args:
-        params (AppQueryRequest): Query parameters for the request.
-        user (User): The authenticated user object.
-
-    Returns:
-        Dict[str, Any]: A dictionary containing the status and user data.
-    """
-    return user
 
 
 @app.post("/byodai/ask")

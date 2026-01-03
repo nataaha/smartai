@@ -3,7 +3,6 @@ from enum import Enum
 from itertools import product
 from typing import Any, Callable, Dict, ForwardRef, List, Optional, Union
 from beanie import PydanticObjectId as ObjectId
-from odmantic import ObjectId
 from pydantic import BaseModel, Field
 from smartai.auth.userModel import User
 

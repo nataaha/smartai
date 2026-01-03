@@ -3,9 +3,10 @@ from typing import Optional, Tuple, Dict, Any
 
 from beanie import init_beanie
 from fastapi import FastAPI
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
 from pymongo import AsyncMongoClient
+from gridfs import AsyncGridFSBucket
 
+from smartai.core.models.security_models import AuditLog, Device, OAuthState, RefreshToken, RevokedToken, RevokedUser
 from smartai.database.vector import MilvusVectorHandler
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.email.schemas import EmailModel
@@ -76,7 +77,7 @@ async def get_config_mongodb():
     db_username = db_settings.get('user') or 'admin'
     db_password = db_settings.get('password') or ''
     db_auth_source = db_settings.get('authSource') or 'admin'
-    db_client = AsyncIOMotorClient(
+    db_client = AsyncMongoClient(
         host = db_url,
         port = int(db_port),
         username = db_username,
@@ -85,14 +86,14 @@ async def get_config_mongodb():
         **db_options
     )
     database = db_client[db_name]
-    await init_beanie(database=database, document_models=[SchemasModel, UiSchemasModel, MetadataModel, AlkuistoreModel, UploadModel,EmailModel, UssdModel])
+    await init_beanie(database=database, document_models=[SchemasModel, UiSchemasModel, MetadataModel, AlkuistoreModel, UploadModel,EmailModel, UssdModel,Device, RefreshToken, AuditLog, OAuthState, RevokedUser, RevokedToken])
     return db_client, database
 
 async def init_mongodb(app: FastAPI):
     model = {}
     mongodb_client, default_db = await get_config_mongodb()
     model['db'] = mongodb_client 
-    model['fs'] = AsyncIOMotorGridFSBucket(default_db)
+    model['fs'] = AsyncGridFSBucket(default_db)
     ping_response = await default_db.command("ping")
     if int(ping_response["ok"]) != 1:
         raise Exception("Problem connecting to database cluster.")

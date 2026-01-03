@@ -2,7 +2,6 @@ from valkey.asyncio import Valkey
 from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator, Dict, List, Optional, Union
 import json
-from datetime import datetime, timedelta
 
 class ValkeyManager:
     """Async Valkey connection manager with USSD-specific operations."""
