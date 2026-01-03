@@ -53,7 +53,7 @@ class OAuthState(Document):
     nonce: str
     redirect_uri: str
     code_verifier_hash: str
-    tenant_id: str
+    tenant_id: Optional[str] = None 
     used: bool = False
     expires_at: datetime
 
