@@ -4,7 +4,7 @@ from smartai.core.security.core import thumbprint
 from smartai.core.security.device import load_device_key
 from smartai.core.security.refresh import create_refresh_token
 
-PRIVATE_KEY = open("jwt.key").read()
+#PRIVATE_KEY = open("jwt.key").read()
 
 
 def issue_tokens(user_id: str, device_id: str):
@@ -19,7 +19,8 @@ def issue_tokens(user_id: str, device_id: str):
                 "jkt": thumbprint(load_device_key(device_id))
             },
         },
-        PRIVATE_KEY,
+        'private_key',
+        #PRIVATE_KEY,
         algorithm="RS256",
     )
 
