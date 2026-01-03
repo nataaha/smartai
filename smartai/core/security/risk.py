@@ -49,8 +49,8 @@ async def geo_risk_score(
 def calculate_risk(request: Request, device:Device, claims: any) -> int:
     risk = 0
 
-    if geo_changed(request, device):
-        risk += 20
+    #if geo_changed(request, device):
+    #    risk += 20
 
     if request.platform == "ios" and not device.ios_attested:
         risk += 30
@@ -58,7 +58,7 @@ def calculate_risk(request: Request, device:Device, claims: any) -> int:
     if request.platform == "android" and device.integrity_level != "STRONG":
         risk += 30
 
-    if replay_detected(request, claims):
-        risk += 80
+    #if replay_detected(request, claims):
+    #    risk += 80
 
     return risk

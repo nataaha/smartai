@@ -1,16 +1,11 @@
 import time, jwt
-from cryptography.hazmat.primitives import hashes
-import base64, json
 
+from smartai.core.security.core import thumbprint
 from smartai.core.security.device import load_device_key
 from smartai.core.security.refresh import create_refresh_token
 
 PRIVATE_KEY = open("jwt.key").read()
 
-def thumbprint(pem: str) -> str:
-    h = hashes.Hash(hashes.SHA256())
-    h.update(pem.encode())
-    return base64.urlsafe_b64encode(h.finalize()).decode().rstrip("=")
 
 def issue_tokens(user_id: str, device_id: str):
     now = int(time.time())

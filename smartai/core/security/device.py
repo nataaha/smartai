@@ -4,7 +4,7 @@ from smartai.core.models.security_models import Device
 import uuid
 
 from smartai.core.security import audit
-from smartai.core.security.tokens import thumbprint
+from smartai.core.security.core import thumbprint
 
 async def load_device_key(device_id: str) -> str:
     device = await Device.get(device_id)
