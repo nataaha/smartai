@@ -6,7 +6,7 @@ import json
 
 
 from smartai.core.security import audit
-from smartai.core.security.geoip import lookup_ip
+#from smartai.core.security.geoip import lookup_ip
 from smartai.core.security.jwt import decode_jwt
 from smartai.core.security.risk import geo_risk_score
 from smartai.core.security.device import revoke_device, load_device_key
