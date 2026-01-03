@@ -37,13 +37,13 @@ async def verify_pop(request: Request):
     )
 
     ip = request.client.host
-    geo = lookup_ip(ip)
+    #geo = lookup_ip(ip)
 
-    geo["ts"] = time.time()
+    #geo["ts"] = time.time()
     risk = await geo_risk_score(
         claims["sub"],
         claims["did"],
-        geo,
+        #geo,
     )
 
     await audit(
@@ -51,7 +51,7 @@ async def verify_pop(request: Request):
         claims,
         event="api_call",
         risk_score=risk,
-        geo=geo,
+        #geo=geo,
     )
 
     if risk >= 30:

@@ -13,7 +13,7 @@ def haversine(lat1, lon1, lat2, lon2):
 async def geo_risk_score(
     user_id: str,
     device_id: str,
-    geo: dict,
+    geo: dict | None = None,
 ) -> int:
     last = await (
         AuditLog.find(AuditLog.user_id == user_id)
@@ -24,24 +24,25 @@ async def geo_risk_score(
     score = 0
     if not last:
         return score
+    if geo:
+        # Country change
+        if last.country and last.country != geo["country"]:
+            score += 15
 
-    # Country change
-    if last.country and last.country != geo["country"]:
-        score += 15
+        # ASN change
 
-    # ASN change
-    if last.asn and last.asn != geo["asn"]:
-        score += 10
+        if last.asn and last.asn != geo["asn"]:
+            score += 10
 
-    # Impossible travel
-    if last.lat and geo["lat"]:
-        distance = haversine(
-            last.lat, last.lon,
-            geo["lat"], geo["lon"]
-        )
-        hours = (geo["ts"] - last.created_at.timestamp()) / 3600
-        if hours > 0 and distance / hours > 900:  # km/h
-            score += 25
+        # Impossible travel
+        if last.lat and geo["lat"]:
+            distance = haversine(
+                last.lat, last.lon,
+                geo["lat"], geo["lon"]
+            )
+            hours = (geo["ts"] - last.created_at.timestamp()) / 3600
+            if hours > 0 and distance / hours > 900:  # km/h
+                score += 25
 
     return score
 
