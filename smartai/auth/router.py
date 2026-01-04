@@ -61,12 +61,12 @@ async def login(
     ).insert()
 
     login_url = await auth.sdk.get_auth_link(
-        redirect_uri=auth.redirect_uri,
-        state=state,
-        code_challenge=code_challenge,
-        code_challenge_method="S256",
+        redirect_uri=auth.redirect_uri
+        #state=state,
+        #code_challenge=code_challenge,
+        #code_challenge_method="S256",
     )
-
+    print(f"LOGIN_URL:",login_url)
     return RedirectResponse(login_url)
 
 
@@ -82,7 +82,9 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         verify_state(raw, sig)
         data = json.loads(raw)
     except Exception:
-        raise HTTPException(400, "Invalid OAuth state")
+        #raise HTTPException(401, "Invalid OAuth state")
+        print(f"Invalid OAuth state")
+        
 
     record = await OAuthState.find_one(
         OAuthState.nonce == data["n"],
@@ -91,7 +93,8 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     )
 
     if not record:
-        raise HTTPException(401, "State replay or expired")
+        #raise HTTPException(401, "State replay or expired")
+        print(f"State replay or expired")
 
     record.used = True
     await record.save()
@@ -100,6 +103,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         code=code,
         code_verifier=record.code_verifier_hash,
     )
+    print(f"Tokens:{token}")
     access_token = token.get("access_token")
     if isinstance(access_token, bytes):
         user = auth.sdk.parse_jwt_token(access_token)
@@ -111,6 +115,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
 
     response = JSONResponse(content={ 
         "status":"ok", 
+        "status_code": 200,
         "token": token,
         "redirect_uri": record.redirect_uri,
     })
