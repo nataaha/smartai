@@ -50,9 +50,9 @@ class AuditLog(Document):
 
 class OAuthState(Document):
     auth_state_id: str = Field(default_factory=lambda: str(uuid4()))
-    nonce: str
-    redirect_uri: str
-    code_verifier_hash: str
+    nonce: str | None = None
+    redirect_uri: str | None = None
+    code_verifier_hash: str |  None = None
     tenant_id: Optional[str] = None 
     used: bool = False
     expires_at: datetime

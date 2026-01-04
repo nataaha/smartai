@@ -1,9 +1,8 @@
 from fastapi import Request, HTTPException
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-import base64, time
-import json
-
+import base64
+import hmac, hashlib, json, time
 
 from smartai.core.security import audit
 #from smartai.core.security.geoip import lookup_ip
@@ -99,3 +98,19 @@ def verify_signature(
         )
     except Exception:
         raise HTTPException(401, "Invalid PoP signature")
+
+
+
+
+def verify_request(secret, payload, signature, ts, nonce):
+    if abs(time.time() - ts) > 300:
+        raise Exception("Expired request")
+
+    expected = hmac.new(
+        secret,
+        payload.encode(),
+        hashlib.sha256
+    ).hexdigest()
+
+    if not hmac.compare_digest(expected, signature):
+        raise Exception("Invalid signature")
