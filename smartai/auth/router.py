@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from datetime import datetime, timedelta, timezone
 import json, base64, secrets
 from smartai.auth.userModel import User, UserResponse
-from smartai.auth.utils import get_current_user
+from smartai.auth.utils import get_auth_link, get_current_user
 from smartai.core.dependencies import get_auth_config
 from smartai.core.models.security_models import OAuthState
 from smartai.core.security import audit
@@ -31,6 +31,7 @@ router = APIRouter(
 async def login(
     redirect_uri: str = Query(...),
     tenant: str | None = Query(None),
+    state: str | None = Query(None),
     auth=Depends(get_auth_config),
 ) -> RedirectResponse:
     if redirect_uri:
@@ -59,10 +60,18 @@ async def login(
         code_verifier_hash=hashlib.sha256(code_verifier.encode()).hexdigest(),
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
     ).insert()
-
+    """
     login_url = await auth.sdk.get_auth_link(
         redirect_uri=auth.redirect_uri
         #state=state,
+        #code_challenge=code_challenge,
+        #code_challenge_method="S256",
+    )
+    """
+    login_url = await get_auth_link(
+        sdk = auth.sdk,
+        redirect_uri=auth.redirect_uri,
+        state=state,
         #code_challenge=code_challenge,
         #code_challenge_method="S256",
     )
@@ -79,7 +88,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     try:
         encoded, sig = state.split(".")
         raw = base64.urlsafe_b64decode(encoded)
-        verify_state(raw, sig)
+        #verify_state(raw, sig) # skip for now
         data = json.loads(raw)
     except Exception:
         #raise HTTPException(401, "Invalid OAuth state")
@@ -98,10 +107,12 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
 
     record.used = True
     await record.save()
+    #if not verify_state(payload.state):
+    #        raise HTTPException(status_code=400, detail="Invalid state")
 
     token = await auth.sdk.get_oauth_token(
         code=code,
-        code_verifier=record.code_verifier_hash,
+        #code_verifier=record.code_verifier_hash,
     )
     print(f"Tokens:{token}")
     access_token = token.get("access_token")

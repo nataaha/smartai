@@ -5,6 +5,8 @@ from smartai.auth.userModel import User
 from smartai.core.dependencies import get_auth_config
 from starlette.status import HTTP_401_UNAUTHORIZED
 from fastapi.security.utils import get_authorization_scheme_param
+from casdoor import AsyncCasdoorSDK
+from yarl import URL
 
 
 async def get_auth_scheme(req: Request,auth = Depends(get_auth_config)):
@@ -115,3 +117,22 @@ def get_user_token(self, request: Request) -> Optional[str]:
         else:
             return None  # pragma: nocover
     return param
+
+
+async def get_auth_link(
+        sdk: AsyncCasdoorSDK,
+        redirect_uri: str,
+        response_type: str = "code",
+        scope: str = "read",
+        state: str | None = None
+    ) -> str:
+    url = sdk.front_endpoint + "/login/oauth/authorize"
+    params = {
+        "client_id": sdk.client_id,
+        "response_type": response_type,
+        "redirect_uri": redirect_uri,
+        "scope": scope,
+        "app_name": sdk.application_name,
+        "state": state
+    }
+    return str(URL(url).with_query(params))
