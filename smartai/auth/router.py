@@ -27,6 +27,24 @@ router = APIRouter(
     #dependencies=[Depends(get_current_user)]
 )
 
+@router.get("/state")
+async def get_state(tenant: str | None = Query(None)):
+    code_verifier = secrets.token_urlsafe(64)
+    code_challenge = pkce_challenge(code_verifier)
+
+    nonce = secrets.token_urlsafe(16)
+
+    payload = json.dumps({
+        "n": nonce,
+        "t": tenant,
+    }).encode()
+
+    state_sig = hmac_state(payload)
+    state = base64.urlsafe_b64encode(payload).decode() + "." + state_sig
+
+    return {
+        "state": state
+    }
 @router.get("/login")
 async def login(
     redirect_uri: str = Query(...),
@@ -51,7 +69,7 @@ async def login(
     }).encode()
 
     state_sig = hmac_state(payload)
-    state = base64.urlsafe_b64encode(payload).decode() + "." + state_sig
+    req_state = base64.urlsafe_b64encode(payload).decode() + "." + state_sig
 
     await OAuthState(
         nonce=nonce,
