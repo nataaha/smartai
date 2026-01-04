@@ -102,7 +102,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     state = payload.state
     code = payload.code
     device_pub = payload.device_public_key
-
+    print(f"Before 0")
     try:
         encoded, sig = state.split(".")
         raw = base64.urlsafe_b64decode(encoded)
@@ -112,22 +112,23 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         #raise HTTPException(401, "Invalid OAuth state")
         print(f"Invalid OAuth state")
         
-
+    print(f"Before 00")
     record = await OAuthState.find_one(
         OAuthState.nonce == data["n"],
         OAuthState.used == False,
         OAuthState.expires_at > datetime.now(timezone.utc),
     )
-
+    print(f"Before 01")
     if not record:
         #raise HTTPException(401, "State replay or expired")
         print(f"State replay or expired")
 
     record.used = True
+    print(f"Before 1")
     await record.save()
     #if not verify_state(payload.state):
     #        raise HTTPException(status_code=400, detail="Invalid state")
-
+    print(f"Before token")
     token = await auth.sdk.get_oauth_token(
         code=code,
         #code_verifier=record.code_verifier_hash,
