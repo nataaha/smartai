@@ -107,13 +107,12 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         #verify_state(raw, sig) # skip for now
         #verify_request() # skip for now
         data = json.loads(raw)
-        print(f"Before 00")
+
         record = await OAuthState.find_one(
             OAuthState.nonce == data.get("n"),
             OAuthState.used == False,
             OAuthState.expires_at > datetime.now(timezone.utc),
         )
-        print(f"Before 01")
         if not record:
             #raise HTTPException(401, "State replay or expired")
             print(f"State replay or expired")
@@ -128,12 +127,11 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
 
     #if not verify_state(payload.state):
     #        raise HTTPException(status_code=400, detail="Invalid state")
-    print(f"Before token")
     token = await auth.sdk.get_oauth_token(
         code=code,
         #code_verifier=record.code_verifier_hash,
     )
-    print(f"Tokens:{token}")
+
     access_token = token.get("access_token")
     if isinstance(access_token, bytes):
         user = auth.sdk.parse_jwt_token(access_token)
@@ -158,6 +156,14 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     #return issue_tokens(user["sub"], device_id)
     return response
 
+@router.post("/refresh", response_class=JSONResponse)
+async def refresh_token( token: str =  Body(...), auth = Depends(get_auth_config)) -> JSONResponse:
+    token = auth.sdk.refresh_token(refresh_token=token)
+    return JSONResponse(content ={
+        "ok": True,
+        "access_token": token,
+        "token": token
+    })
 
 @router.get("/secure", dependencies=[Depends(verify_pop)])
 async def secure():
