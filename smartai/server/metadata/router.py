@@ -64,10 +64,10 @@ async def get_metadata(req: Request, skip:int = 0, limit:int =10):
 
     metadata = await MetadataModel.aggregate(aggregation_pipeline=pipeline).to_list()
     data = mongo_json_encoder(metadata)
-    return data[0]
+    return data
 
 
-@router.get("/count", response_model=int)
+@router.get("/count", response_class=JSONResponse)
 async def get_metadata_count():
     count = await MetadataModel.count()
     return {
