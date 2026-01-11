@@ -16,9 +16,10 @@ router = APIRouter(
 )
 
 
-@router.put("", response_model=AlkuistoreModel)
-@router.put("/", response_model=AlkuistoreModel)
-async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_user)):
+@router.put("", response_model=AlkuistoreModel | List[AlkuistoreModel])
+@router.put("/", response_model=AlkuistoreModel | List[AlkuistoreModel])
+async def create_data(document: AlkuistoreModel | List[AlkuistoreModel],user: User=Depends(get_current_user)):
+  if isinstance(document, dict):
     old_document = await AlkuistoreModel.get(document.id)
     if old_document is None:
       document.created_by = user.id
@@ -26,6 +27,37 @@ async def create_data(document: AlkuistoreModel,user: User=Depends(get_current_u
     data = AlkuistoreModel(**document.model_dump())
     await data.save()
     return data
+  else:
+    for doc in document:
+      old_doc = await AlkuistoreModel.get(doc.id)
+      if old_doc is None:
+        doc.created_by = user.id
+      doc.updated_by = user.id
+      data = AlkuistoreModel(**doc.model_dump())
+      await data.save()
+    return document
+  
+@router.put("/{id}", response_model=AlkuistoreModel )
+async def create_data(id: ObjectId | str, document: AlkuistoreModel,user: User=Depends(get_current_user)):
+  if str(id) == str(document.id):
+    old_document = await AlkuistoreModel.get(document.id)
+    if old_document is None:
+      document.created_by = user.id
+    document.updated_by = user.id
+    data = AlkuistoreModel(**document.model_dump())
+    await data.save()
+    return data
+  else:
+    document = AlkuistoreModel.set({AlkuistoreModel.id: id})
+    old_document = await AlkuistoreModel.get(document.id)
+    if old_document is None:
+      document.created_by = user.id
+    document.updated_by = user.id
+    data = AlkuistoreModel(**document.model_dump())
+    await data.save()
+    return data
+  
+     
 
 @router.post("",response_class=JSONResponse)
 @router.post("/",response_class=JSONResponse)
