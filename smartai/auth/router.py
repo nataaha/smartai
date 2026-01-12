@@ -158,7 +158,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
 
 @router.post("/refresh", response_class=JSONResponse)
 async def refresh_token( payload: RefreshBody, auth = Depends(get_auth_config)) -> JSONResponse:
-    token = auth.sdk.refresh_token(refresh_token=payload.token)
+    token = auth.sdk.refresh_oauth_token(refresh_token=payload.token)
     return JSONResponse(content ={
         "ok": True,
         "access_token": token,
