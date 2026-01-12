@@ -34,3 +34,6 @@ class UserResponse(BaseModel):
         parse_doc_with_default_factories= True,
         extra='allow'
     )
+
+class RefreshBody(BaseModel):
+    token: str

@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from datetime import datetime, timedelta, timezone
 import json, base64, secrets
-from smartai.auth.userModel import User, UserResponse
+from smartai.auth.userModel import RefreshBody, User, UserResponse
 from smartai.auth.utils import get_auth_link, get_current_user
 from smartai.core.dependencies import get_auth_config
 from smartai.core.models.security_models import OAuthState
@@ -157,8 +157,8 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     return response
 
 @router.post("/refresh", response_class=JSONResponse)
-async def refresh_token( token: str =  Body(...), auth = Depends(get_auth_config)) -> JSONResponse:
-    token = auth.sdk.refresh_token(refresh_token=token)
+async def refresh_token( payload: RefreshBody, auth = Depends(get_auth_config)) -> JSONResponse:
+    token = auth.sdk.refresh_token(refresh_token=payload.token)
     return JSONResponse(content ={
         "ok": True,
         "access_token": token,
