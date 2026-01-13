@@ -19,6 +19,7 @@ router = APIRouter(
 @router.put("", response_model=AlkuistoreModel | List[AlkuistoreModel])
 @router.put("/", response_model=AlkuistoreModel | List[AlkuistoreModel])
 async def create_data(document: AlkuistoreModel | List[AlkuistoreModel],user: User=Depends(get_current_user)):
+  print(f"Saving:{document}")
   if isinstance(document, dict):
     old_document = await AlkuistoreModel.get(document.id)
     if old_document is None:
@@ -38,25 +39,29 @@ async def create_data(document: AlkuistoreModel | List[AlkuistoreModel],user: Us
     return document
   
 @router.put("/{id}", response_model=AlkuistoreModel )
-async def create_data(id: ObjectId | str, document: AlkuistoreModel,user: User=Depends(get_current_user)):
-  if str(id) == str(document.id):
-    old_document = await AlkuistoreModel.get(document.id)
-    if old_document is None:
-      document.created_by = user.id
-    document.updated_by = user.id
-    data = AlkuistoreModel(**document.model_dump())
-    await data.save()
-    return data
-  else:
-    document = AlkuistoreModel.set({AlkuistoreModel.id: id})
-    old_document = await AlkuistoreModel.get(document.id)
-    if old_document is None:
-      document.created_by = user.id
-    document.updated_by = user.id
-    data = AlkuistoreModel(**document.model_dump())
-    await data.save()
-    return data
-  
+async def update_data(id: ObjectId | str, document: AlkuistoreModel,user: User=Depends(get_current_user)):
+  print(f"{is_pydantic_object_id(id)}:{is_pydantic_object_id(document.id)}:ID:{id}::: doc::{document}")
+  try:
+    if is_pydantic_object_id(id) and is_pydantic_object_id(document.id):
+      old_document = await AlkuistoreModel.get(document.id)
+      if old_document is None:
+        document.created_by = user.id
+      document.updated_by = user.id
+      data = AlkuistoreModel(**document.model_dump())
+      await data.save()
+      return data
+    else:
+      document = AlkuistoreModel.set({AlkuistoreModel.id: id})
+      old_document = await AlkuistoreModel.get(document.id)
+      if old_document is None:
+        document.created_by = user.id
+      document.updated_by = user.id
+      data = AlkuistoreModel(**document.model_dump())
+      await data.save()
+      return data
+  except Exception as e:
+     print(f"Error: {e}")
+     return document
      
 
 @router.post("",response_class=JSONResponse)
