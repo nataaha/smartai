@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
-from typing import Optional, Dict, Any, AsyncIterator, Type, TypeVar
+from typing import Optional, Dict, Any, AsyncIterator, Type, TypeVar, Deque
+from collections import deque
+import asyncio
 
 from pydantic import BaseModel, ConfigDict
 from fastapi import UploadFile
 
-from pymongo.asynchronous import AsyncMongoClient
-from pymongo.asynchronous.database import AsyncDatabase
-from pymongo.asynchronous.gridfs import AsyncGridFSBucket
+from pymongo import AsyncMongoClient, AsyncDatabase, AsyncClientSession
+from gridfs import AsyncGridFSBucket
+
 
 from beanie import init_beanie
 
@@ -19,6 +21,7 @@ from smartai.core.models.security_models import (
     RevokedToken,
     RevokedUser,
 )
+from smartai.core.schemas import ApiAuditLog, OutboxEvent
 from smartai.core.utils.helpers import is_pydantic_object_id
 from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.email.schemas import EmailModel
@@ -47,6 +50,8 @@ ALL_BEANIE_MODELS = [
     OAuthState,
     RevokedUser,
     RevokedToken,
+    ApiAuditLog,
+    OutboxEvent
 ]
 
 
@@ -54,12 +59,24 @@ class MongoDBManager(BaseModel):
     """
     Application-level MongoDB manager.
     Lifecycle controlled by FastAPI lifespan.
+
+    Usage:
+        async with mongo.transaction() as session:
+        await MyModel.insert(doc, session=session)
+        await OtherModel.find_one(...).update(
+            {"$set": {...}},
+            session=session,
+        )
+
     """
 
     db_name: str = "alkuiserver"
-
+    enable_encryption: bool = False
     client: Optional[AsyncMongoClient] = None
     database: Optional[AsyncDatabase] = None
+
+    write_client: AsyncMongoClient | None = None
+    read_client: AsyncMongoClient | None = None
 
     model_config = ConfigDict(
         arbitrary_types_allowed=True,
@@ -72,14 +89,22 @@ class MongoDBManager(BaseModel):
 
     def _load_config(self) -> Dict[str, Any]:
         cfg = sync_init_config()["database"]
-
+        self.enable_encryption = cfg.get('encryption',False)
         return {
             "host": cfg.get("url", "localhost"),
             "port": int(cfg.get("port", 27017)),
             "username": cfg.get("user", "admin"),
             "password": cfg.get("password", ""),
             "authSource": cfg.get("authSource", "admin"),
-            **cfg.get("options", {}),
+            **cfg.get("options", { 
+                "replicaSet": "rs0", 
+                "tls": False, 
+                "w":"majority",
+                "retryWrites": True,
+                "readPreference": "nearest",
+                "serverSelectionTimeoutMS": 5000,
+                "heartbeatFrequencyMS": 10000
+            }),
         }
 
     # ------------------------------------------------------------------
@@ -97,7 +122,22 @@ class MongoDBManager(BaseModel):
         cfg = self._load_config()
 
         self.client = AsyncMongoClient(**cfg)
+        self.write_client = AsyncMongoClient(
+            **cfg,
+            readPreference="primary",
+        )
+
+        self.read_client = AsyncMongoClient(
+            **cfg,
+            readPreference="nearest",
+        )
+
+        #self.database = self.write_client[self.db_name]
+        self.read_database = self.read_client[self.db_name]
         self.database = self.client[self.db_name]
+
+        audit_queue: Deque[dict] = deque(maxlen=1000)
+        audit_flush_interval: int = 2  # seconds
 
         # Initialize Beanie exactly once
         await init_beanie(
@@ -121,6 +161,9 @@ class MongoDBManager(BaseModel):
             self.client = None
             self.database = None
 
+        if self.read_client:
+            await self.read_client.close()
+
     # ------------------------------------------------------------------
     # Optional lifespan helper
     # ------------------------------------------------------------------
@@ -137,6 +180,24 @@ class MongoDBManager(BaseModel):
         finally:
             await self.close()
 
+    @asynccontextmanager
+    async def transaction(self) -> AsyncIterator[AsyncClientSession]:
+        """
+        MongoDB async transaction context.
+        """
+        if not self.client:
+            raise RuntimeError("MongoDB not initialized")
+
+        async with await self.client.start_session() as session:
+            async with session.start_transaction():
+                try:
+                    yield session
+                except Exception:
+                    await session.abort_transaction()
+                    raise
+                else:
+                    await session.commit_transaction()
+
     # ------------------------------------------------------------------
     # Utilities
     # ------------------------------------------------------------------
@@ -146,6 +207,72 @@ class MongoDBManager(BaseModel):
             raise RuntimeError("MongoDB not initialized")
         return AsyncGridFSBucket(self.database)
 
+    async def get_health(self) -> bool:
+        try:
+            if not self.database:
+                return False
+            res = await self.database.command("ping")
+            return res.get("ok") == 1
+        except Exception:
+            return False
+
+    async def readiness(self) -> bool:
+        if not await self.health():
+            return False
+        if not await self.validate_encryption() and self.enable_encryption:
+            return False
+        return True
+
+    async def validate_encryption(self) -> bool:
+        res = await self.database.command("getCmdLineOpts")
+        parsed = res.get("parsed", {})
+        security = parsed.get("security", {})
+        return security.get("enableEncryption", False)
+
+    async def watch_collection(
+        self,
+        collection_name: str,
+        pipeline: list | None = None,
+        full_document: str = "updateLookup",
+    ) -> AsyncIterator[dict]:
+        """
+        Async MongoDB change stream watcher.
+        Requires replica set.
+        Usage:
+            async def watch_uploads(mongo: MongoDBManager):
+                async for change in mongo.watch_collection("uploads"):
+                    print("Change detected:", change)
+
+        """
+        if not self.database:
+            raise RuntimeError("MongoDB not initialized")
+
+        collection = self.database[collection_name]
+
+        async with collection.watch(
+            pipeline=pipeline or [],
+            full_document=full_document,
+        ) as stream:
+            async for change in stream:
+                yield change
+    # ------------------------------
+    # Audit helpers
+    # ------------------------------
+    async def audit_add(self, record: dict):
+        self.audit_queue.append(record)
+
+    async def audit_flush(self):
+        if not self.audit_queue or not self.database:
+            return
+        batch = list(self.audit_queue)
+        self.audit_queue.clear()
+        await self.database["api_audit_logs"].insert_many(batch)
+
+    async def audit_background_task(self):
+        while True:
+            await asyncio.sleep(self.audit_flush_interval)
+            await self.audit_flush()
+    
     async def upload_file(
         self,
         file: UploadFile | None = None,

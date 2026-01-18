@@ -30,4 +30,32 @@ class UserModel(Document,CommonDocumentModel ):
             self.updated_at = datetime.utcnow()
         if self.created_at:
             self.updated_at = datetime.utcnow()
-    
+
+class ApiAuditLog(Document, CommonDocumentModel):
+    path: str
+    method: str
+    user_id: str | None
+    status_code: int
+    duration_ms: float
+    timestamp: datetime = datetime.utcnow()
+
+    class Settings:
+        name = "api_audit_logs"
+
+    @before_event(Replace)
+    async def set_created_fields(self):
+        if not self.created_at:
+            self.created_at = datetime.utcnow()
+            self.updated_at = datetime.utcnow()
+        if self.created_at:
+            self.updated_at = datetime.utcnow()
+
+
+class OutboxEvent(Document):
+    aggregate: str
+    payload: dict
+    processed: bool = False
+    created_at: datetime = datetime.utcnow()
+
+    class Settings:
+        name = "outbox"

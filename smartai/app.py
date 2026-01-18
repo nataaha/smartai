@@ -8,8 +8,11 @@ from fastapi.templating import Jinja2Templates
 
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_user_from_session
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongodb_manager, get_typesense_manager
-from smartai.database.config import  init_mongodb
+from smartai.connection.mongodb_manager import MongoDBManager
+from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_typesense_manager
+from smartai.core.middleware.audit_middleware import AuditMiddleware
+from smartai.core.security.audit import AuditBuffer
+#from smartai.core.workers import start_workers
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
 from smartai.server.schemas.router import router as SchemasRouter
@@ -35,6 +38,9 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from smartai.scheduler.celery import scheduler
 from fastapi_mcp import FastApiMCP
+
+#from observability import instrument_app
+
 
 configuration = sync_init_config()
 
@@ -62,6 +68,13 @@ auth_server = auth['server']
 # Store our connection managers in app state
 app_state: Dict[str, Any] = {}
 mongo_client = get_mongodb_manager()
+
+audit_buffer = AuditBuffer()
+
+async def audit_flusher(mongo):
+    while True:
+        await asyncio.sleep(audit_buffer.flush_interval)
+        await audit_buffer.flush(mongo)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
@@ -93,9 +106,12 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         tasks = [
             asyncio.create_task(run_flow_main()),
         ]  
- 
+        audit_task = asyncio.create_task(mongo_client.audit_background_task())
+        #worker_task = asyncio.create_task(start_workers(mongo=mongo_client))
+        
         yield 
-
+        audit_task.cancel()
+        #worker_task.cancel()
         ## Shutdown and close connections
         mongo_client.close() 
         for task in tasks:
@@ -125,6 +141,8 @@ app.add_middleware(
     max_age = 86400
 )
 
+app.add_middleware(AuditMiddleware)
+
 app.include_router(UsersRouter)
 app.include_router(SchemasRouter)
 app.include_router(UiSchemasRouter)
@@ -140,6 +158,7 @@ app.include_router(GatewaysRouter)
 mcp = FastApiMCP(app)
 mcp.mount_http(AnalyticsRouter)
 
+#instrument_app(app)
 # Add middleware with basic config
 """setup_keycloak_middleware(
     app,
@@ -224,3 +243,10 @@ async def ask(req: Annotated[ByodAiPromptRequest,Body()]=None):
         host = ai_server_host
     ).generate(model='hermes3:8b', prompt=f"{req.prompt}. Respond using JSON", format='json')
         
+@app.get("/health")
+async def health(mongo: MongoDBManager = Depends(get_mongo_client)):
+    return {"status": "ok" if await mongo.health() else "down"}
+
+@app.get("/ready")
+async def ready(mongo: MongoDBManager = Depends(get_mongo_client)):
+    return {"ready": await mongo.readiness()}
