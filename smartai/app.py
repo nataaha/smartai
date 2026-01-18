@@ -61,14 +61,16 @@ auth_server = auth['server']
 
 # Store our connection managers in app state
 app_state: Dict[str, Any] = {}
-      
+mongo_client = get_mongodb_manager()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         sdk_config = Config()
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
         #app.db_client = await init_mongodb(app=app)
-        app.db_client = get_mongodb_manager()
+        await mongo_client.connect()
+        app.db_client = mongo_client
         app.milvus_client = get_milvus_manager()
         app.auth_config = sdk_config
         app.httpx_client = get_httpx_manager()
@@ -94,7 +96,8 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
  
         yield 
 
-        ## Shutdown and close connections 
+        ## Shutdown and close connections
+        mongo_client.close() 
         for task in tasks:
             task.cancel()
         try:

@@ -51,7 +51,7 @@ def get_drupal_manager():
 async def get_cache_manager() -> ValkeyManager:
     return ValkeyManager()
 
-async def get_mongodb_manager() -> MongoDBManager:
+def get_mongodb_manager() -> MongoDBManager:
     return MongoDBManager()
 
 def get_cache_client(request: Request) -> ValkeyManager:
