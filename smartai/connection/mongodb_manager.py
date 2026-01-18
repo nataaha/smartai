@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import AsyncGenerator, Optional, Dict, Any, Type, TypeVar
 
 from beanie import init_beanie
@@ -36,6 +36,10 @@ class MongoDBManager(BaseModel):
     database: Optional[str] = None
     model: Optional[Dict[str,Any]] = None
 
+    model_config = ConfigDict(
+        extra = 'allow',
+        arbitrary_types_allowed=True
+    )
     def __init__(self,**kwargs):
         super.__init__(**kwargs)
         self.get_config_mongodb()
