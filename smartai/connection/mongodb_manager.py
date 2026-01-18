@@ -41,7 +41,7 @@ class MongoDBManager(BaseModel):
         arbitrary_types_allowed=True
     )
     def __init__(self,**kwargs):
-        super.__init__(**kwargs)
+        super().__init__(**kwargs)
         self.get_config_mongodb()
 
     def get_config_mongodb(self):

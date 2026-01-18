@@ -21,7 +21,7 @@ class ValkeyManager(BaseModel):
     )
 
     def __init__(self, **kwargs):
-        super.__init__(**kwargs)
+        super().__init__(**kwargs)
         
     def get_init_cache(self) -> Optional[Tuple[str, Dict[str, Any]]]:
         """
