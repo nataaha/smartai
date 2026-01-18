@@ -9,6 +9,7 @@ from smartai.connection.drupal.drupal_manager import DrupalManager
 from smartai.connection.email_manager import EmailSender
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
+from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connection.typesense_manager import TypesenseManager
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
@@ -50,10 +51,13 @@ def get_drupal_manager():
 async def get_cache_manager() -> ValkeyManager:
     return ValkeyManager()
 
+async def get_mongodb_manager() -> MongoDBManager:
+    return MongoDBManager()
+
 def get_cache_client(request: Request) -> ValkeyManager:
     return request.app.cache_client
 
-async def get_mongo_client(request: Request) : #-> AsyncDatabaseClient:
+async def get_mongo_client(request: Request) -> MongoDBManager:
     return request.app.db_client
 
 async def get_httpx_client(request: Request) -> HTTPXManager:

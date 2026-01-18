@@ -1,15 +1,101 @@
+from smartai.utils.config import sync_init_config
 from valkey.asyncio import Valkey
 from contextlib import asynccontextmanager
-from typing import Any, AsyncGenerator, Dict, List, Optional, Union
+from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple, Union
 import json
+from pydantic import BaseModel, ConfigDict
 
-class ValkeyManager:
+class ValkeyManager(BaseModel):
     """Async Valkey connection manager with USSD-specific operations."""
-    
-    def __init__(self, url: str = "valkey://localhost:6379"):
-        self.url = url
-        self.client: Optional[Valkey] = None
-    
+    username: Optional[str] = None
+    password: Optional[str] = None
+    url: str = "valkey://localhost:6379"
+    host: str = "localhost"
+    port: str | int = 6379
+    client: Optional[Valkey] = None
+    cache_type: str = 'amqp'
+
+    model_config = ConfigDict(
+        extra = 'allow',
+        arbitrary_types_allowed=True
+    )
+
+    def __init__(self, **kwargs):
+        super.__init__(**kwargs)
+        
+    def get_init_cache(self) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """
+        Return a tuple of (url, conf) of the cache configuration, or None if no cache configuration is found.
+        
+        The conf is a dictionary containing the keys:
+        - host: str, the host of the cache server
+        - port: int, the port of the cache server
+        - username: Optional[str], the username to use for authentication
+        - password: Optional[str], the password to use for authentication
+        - type: str, the type of cache server (e.g. 'redis' or 'memcached')
+        - vhost: Optional[str], the virtual host to use for the cache server (if applicable)
+        """
+        config = sync_init_config()
+        cache_conf = config.get('cache')
+        if cache_conf is None:
+            print(f"Cache configuration not found")
+        self.host = cache_conf.get('host', 'localhost')
+        self.port = cache_conf.get('port', 6379)
+        self.username = cache_conf.get('username') or cache_conf.get('user')
+        self.password = cache_conf.get('password')
+        self.cache_type = cache_conf.get('type')
+        self.url = self.get_cache_url(
+            host=self.host, port=self.port, user=self.username, password=self.password,
+            type=self.cache_type, vhost=cache_conf.get('vhost')
+        )
+        return (self.url, {
+            'host': self.host,
+            'port': self.port,
+            'username': self.username,
+            'password': self.password,
+            'type': self.cache_type,
+            'vhost': cache_conf.get('vhost')
+        })
+
+    def get_cache_url(
+        self,
+        host: str = 'localhost', 
+        port: int = 6379, 
+        type: str = 'amqp', 
+        user: Optional[str] = None, 
+        password: Optional[str] = None, 
+        **kwargs: Any
+    ) -> str:
+        """
+        Return a connection string for the given cache configuration.
+
+        :param host: str, the host of the cache server
+        :param port: int, the port of the cache server
+        :param type: str, the type of cache ('amqp' or 'redis')
+        :param user: Optional[str], the username to use for the connection
+        :param password: Optional[str], the password to use for the connection
+        :param **kwargs: any additional keyword arguments to pass to the connection string
+        :return: str, the connection string
+
+        Example:
+            >>> get_cache_url(host='localhost', port=6379, type='redis')
+            'redis://localhost:6379/0'
+            >>> get_cache_url(host='localhost', port=5672, type='amqp', user='guest', password='guest')
+            'amqp://guest:guest@localhost:5672//'
+        """
+        if type == 'redis' or type == 'valkey':
+            if user and password:
+                return f"redis://{user}:{password}@{host}:{port}/0"
+            return f"redis://{host}:{port}/0"
+        else:
+            if user and password:
+                if vhost := kwargs.get('vhost'):
+                    return f'amqp://{user}:{password}@{host}:{ port or 5672}/{vhost}'
+                return f'amqp://{user}:{password}@{host}:{ port or 5672}//'
+            else:
+                return f'amqp://{host}:{ port or 5672}//'
+
+
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Valkey, None]:
         """Async context manager for connection lifecycle."""

@@ -1,7 +1,18 @@
 from datetime import datetime, timezone
 from beanie import PydanticObjectId
 import re
+import logging
 
+# Set up logging
+logging.basicConfig(
+    filename='logs.txt',
+    level=logging.INFO,
+    format='%(asctime)s - %(message)s',
+    datefmt='%Y-%m-%d %H:%M:%S'
+)
+
+def log_message(message: str):
+    logging.info(message)
 
 def tuples_to_dicts(data, columns):
     """

@@ -3,8 +3,8 @@ from quixstreams.sinks.base import BatchingSink, SinkBatch
 
 class StarRocksSink(BatchingSink):
 
-    def __init__(self):
-        super().__init__()  
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)  
     
     def write(self, batch: SinkBatch):
         df.write_database(

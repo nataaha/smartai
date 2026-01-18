@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_user_from_session
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_typesense_manager
+from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongodb_manager, get_typesense_manager
 from smartai.database.config import  init_mongodb
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
@@ -67,7 +67,8 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         sdk_config = Config()
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
-        app.db_client = await init_mongodb(app=app)
+        #app.db_client = await init_mongodb(app=app)
+        app.db_client = get_mongodb_manager()
         app.milvus_client = get_milvus_manager()
         app.auth_config = sdk_config
         app.httpx_client = get_httpx_manager()

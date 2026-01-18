@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from beanie import PydanticObjectId as ObjectId
 
 from smartai.auth.utils import get_current_user
+from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.core.dependencies import get_mongo_client
 from smartai.core.utils.helpers import is_pydantic_object_id
 from smartai.server.alkuistore.schemas import AlkuistoreModel
@@ -32,9 +33,8 @@ router = APIRouter(
 @router.post("/", response_model=UploadModel)
 async def create_upload(
     file: UploadFile | None = None,
-    request: Request = None,
     description: str = None,
-    db_client: Any = Depends(get_mongo_client)
+    db_client: MongoDBManager = Depends(get_mongo_client)
 ) -> UploadModel:
     """Uploads a file to GridFS and saves the file metadata to the database.
 
@@ -47,7 +47,8 @@ async def create_upload(
         UploadModel: A dictionary containing the message, file_id, and filename.
     """
     try:
-        file_system = db_client.get("fs")
+        #file_system = db_client.get("fs")
+        file_system = await db_client.get_gridfs_client()
         file_id = await file_system.upload_from_stream(
             filename=file.filename, 
             source = file.file,
@@ -137,7 +138,7 @@ async def get_upload_by_id(id: ObjectId | str):
     #return FileResponse(file_path, media_type=data.content_type)
 
 @router.get("/{id}/download")
-async def get_file(id: ObjectId | str ,req: Request,db_client: Any = Depends(get_mongo_client)):
+async def get_file(id: ObjectId | str ,db_client: MongoDBManager = Depends(get_mongo_client)):
     if is_pydantic_object_id(id):
         file_oid = ObjectId(id)
         file_meta = await UploadModel.get(file_oid)
@@ -151,7 +152,8 @@ async def get_file(id: ObjectId | str ,req: Request,db_client: Any = Depends(get
             file_meta = file_meta_by_file
     try:
         # Create a stream to download the file
-        fs = db_client.get('fs')
+        #fs = db_client.get('fs')
+        fs = await db_client.get_gridfs_client()
         stream = BytesIO()
         await fs.download_to_stream(file_meta.upload_id, stream)
         stream.seek(0)
@@ -175,7 +177,8 @@ async def delete_upload(id: ObjectId | str, req: Request,db_client: Any = Depend
         else:
             data = file_meta_by_file
     try:
-        fs = db_client.get('fs')
+        #fs = db_client.get('fs')
+        fs = await db_client.get_gridfs_client()
         await fs.delete(data.upload_id)
         await data.delete()
         return {

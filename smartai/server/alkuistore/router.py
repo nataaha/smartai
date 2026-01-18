@@ -18,7 +18,7 @@ router = APIRouter(
 
 @router.put("", response_model=AlkuistoreModel | List[AlkuistoreModel])
 @router.put("/", response_model=AlkuistoreModel | List[AlkuistoreModel])
-async def create_data(document: AlkuistoreModel | List[AlkuistoreModel],user: User=Depends(get_current_user)):
+async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel], Body()],user: User=Depends(get_current_user)):
   print(f"Saving:{document}")
   if isinstance(document, dict):
     old_document = await AlkuistoreModel.get(document.id)
@@ -39,7 +39,7 @@ async def create_data(document: AlkuistoreModel | List[AlkuistoreModel],user: Us
     return document
   
 @router.put("/{id}", response_model=AlkuistoreModel )
-async def update_data(id: ObjectId | str, document: AlkuistoreModel,user: User=Depends(get_current_user)):
+async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Body()],user: User=Depends(get_current_user)):
   print(f"{is_pydantic_object_id(id)}:{is_pydantic_object_id(document.id)}:ID:{id}::: doc::{document}")
   try:
     if is_pydantic_object_id(id) and is_pydantic_object_id(document.id):
