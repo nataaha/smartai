@@ -6,7 +6,9 @@ import asyncio
 from pydantic import BaseModel, ConfigDict
 from fastapi import UploadFile
 
-from pymongo import AsyncMongoClient, AsyncDatabase, AsyncClientSession
+from pymongo import AsyncMongoClient 
+from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.asynchronous.client_session import AsyncClientSession
 from gridfs import AsyncGridFSBucket
 
 
