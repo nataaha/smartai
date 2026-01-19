@@ -80,6 +80,9 @@ class MongoDBManager(BaseModel):
     write_client: AsyncMongoClient | None = None
     read_client: AsyncMongoClient | None = None
 
+    audit_queue: Deque[dict] = deque(maxlen=1000)
+    audit_flush_interval: int = 2  # seconds
+
     model_config = ConfigDict(
         arbitrary_types_allowed=True,
         extra="ignore",
@@ -103,7 +106,7 @@ class MongoDBManager(BaseModel):
                 "tls": False, 
                 "w":"majority",
                 "retryWrites": True,
-                "readPreference": "nearest",
+                #"readPreference": "nearest",
                 "serverSelectionTimeoutMS": 5000,
                 "heartbeatFrequencyMS": 10000
             }),
@@ -137,9 +140,6 @@ class MongoDBManager(BaseModel):
         #self.database = self.write_client[self.db_name]
         self.read_database = self.read_client[self.db_name]
         self.database = self.client[self.db_name]
-
-        audit_queue: Deque[dict] = deque(maxlen=1000)
-        audit_flush_interval: int = 2  # seconds
 
         # Initialize Beanie exactly once
         await init_beanie(
@@ -218,7 +218,7 @@ class MongoDBManager(BaseModel):
         except Exception:
             return False
 
-    async def readiness(self) -> bool:
+    async def get_readiness(self) -> bool:
         if not await self.health():
             return False
         if not await self.validate_encryption() and self.enable_encryption:
