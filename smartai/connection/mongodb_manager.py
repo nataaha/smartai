@@ -102,11 +102,8 @@ class MongoDBManager(BaseModel):
             "username": cfg.get("user", "admin"),
             "password": cfg.get("password", ""),
             "authSource": cfg.get("authSource", "admin"),
-            **cfg.get("options", { 
-                "replicaSet": "rs0", 
-                "tls": False, 
+            **cfg.get("options", {
                 "w":"majority",
-                "retryWrites": True,
                 #"readPreference": "nearest",
                 "serverSelectionTimeoutMS": 5000,
                 "heartbeatFrequencyMS": 10000

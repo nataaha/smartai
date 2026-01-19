@@ -37,3 +37,5 @@ oom
 *.onnx
 *.pt
 smartai/utils/migrate_data.py
+dist/
+.pytest_cache/
