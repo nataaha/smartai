@@ -76,6 +76,7 @@ class MongoDBManager(BaseModel):
     enable_encryption: bool = False
     client: Optional[AsyncMongoClient] = None
     database: Optional[AsyncDatabase] = None
+    read_database: Optional[AsyncDatabase] = None
 
     write_client: AsyncMongoClient | None = None
     read_client: AsyncMongoClient | None = None
@@ -165,6 +166,7 @@ class MongoDBManager(BaseModel):
 
         if self.read_client:
             await self.read_client.close()
+            self.read_database = None
 
     # ------------------------------------------------------------------
     # Optional lifespan helper
