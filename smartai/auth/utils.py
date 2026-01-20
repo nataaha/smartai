@@ -69,7 +69,6 @@ def authRequired(request: Request):
 async def get_current_user(req: Request, auth = Depends(get_auth_config)):
     authorization = req.headers.get("Authorization")
     scheme, param = get_authorization_scheme_param(authorization)
-    print(f"auth param: {param}")
     if not authorization or scheme.lower() != "bearer":
         raise HTTPException(
             status_code=HTTP_401_UNAUTHORIZED,
