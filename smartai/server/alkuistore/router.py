@@ -43,6 +43,7 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
 @router.put("", response_model=AlkuistoreModel | List[AlkuistoreModel])
 @router.put("/", response_model=AlkuistoreModel | List[AlkuistoreModel])
 async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel], Body()],user: User=Depends(get_current_user)):
+  print(type(document))
   if isinstance(document, dict):
     old_document = await AlkuistoreModel.find_one(AlkuistoreModel.id == document.pid).get(document.pid)
     if old_document is None:
