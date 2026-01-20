@@ -28,8 +28,8 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
       await data.save()
       return data
     else:
-      old_document = await AlkuistoreModel.get(document.pid)
-      document = AlkuistoreModel.set({AlkuistoreModel.id: id})
+      old_document = await AlkuistoreModel.get(ObjectId(document.pid))
+      document = AlkuistoreModel.set({AlkuistoreModel.id: ObjectId(id)})
       if old_document is None:
         document.created_by = user.id
       document.updated_by = user.id
@@ -43,9 +43,9 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
 @router.put("", response_model=AlkuistoreModel | List[AlkuistoreModel])
 @router.put("/", response_model=AlkuistoreModel | List[AlkuistoreModel])
 async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel], Body()],user: User=Depends(get_current_user)):
-  print(type(document))
-  if isinstance(document, dict):
-    old_document = await AlkuistoreModel.find_one(AlkuistoreModel.id == document.pid).get(document.pid)
+
+  if isinstance(document, AlkuistoreModel):
+    old_document = await AlkuistoreModel.find_one(AlkuistoreModel.id == ObjectId(document.pid)).get(ObjectId(document.pid))
     if old_document is None:
       document.created_by = user.id
     document.updated_by = user.id
@@ -54,7 +54,7 @@ async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel
     return data
   else:
     for doc in document:
-      old_doc = await AlkuistoreModel.get(doc.pid)
+      old_doc = await AlkuistoreModel.get(ObjectId(doc.pid))
       if old_doc is None:
         doc.created_by = user.id
       doc.updated_by = user.id
