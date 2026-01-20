@@ -28,7 +28,6 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
       return data
     else:
       old_document = await AlkuistoreModel.find_one(AlkuistoreModel.pid == document.pid)
-      document = AlkuistoreModel.set({AlkuistoreModel.id: id})
       if old_document is None:
         document.created_by = user.id
       document.updated_by = user.id
