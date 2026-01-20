@@ -12,6 +12,7 @@ class AlkuistoreModel(Document, CommonDocumentModel):
     appId: Optional[str] = None
     name: Optional[str] = None
     type: Optional[str] = None
+    pid: Optional[str] = None
     
     model_config = ConfigDict(
         parse_doc_with_default_factories= True,
