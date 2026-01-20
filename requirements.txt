@@ -38,7 +38,7 @@ pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
 celery[redis]
-quixstreams ==3.9.0
+quixstreams[mongodb, iceberg_aws,kinesis, s3] # ==3.9.0
 duckdb
 opensearch-py[async]
 eventlet
