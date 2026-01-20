@@ -170,6 +170,7 @@ class ClickhouseManager(BaseModel):
         for i in range(0, len(batch_data), batch_size):
             batch = batch_data[i:i + batch_size]
             await self.insert(table, batch, column_names, settings)
+            
     async def _initialize_tables(self, client):
         """Create all tables defined in `table_definitions`."""
         for table_name, create_sql in self.table_definitions.items():

@@ -18,7 +18,7 @@ pendulum>=3.0.0
 pydantic>=2.7.2
 tritonclient[all]
 triton==3.1.0
-torch==2.5.1
+torch==2.6.0
 httpx[http2,zstd]
 transformers
 casdoor
