@@ -17,9 +17,8 @@ router = APIRouter(
 
 @router.put("/{id}", response_model=AlkuistoreModel )
 async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Body()],user: User=Depends(get_current_user)):
-  print(f"{is_pydantic_object_id(id)}:{is_pydantic_object_id(document.pid)}:ID:{id}::: doc::{document}")
   try:
-    if is_pydantic_object_id(id) and is_pydantic_object_id(document.pid):
+    if is_pydantic_object_id(id):
       old_document = await AlkuistoreModel.get(id)
       if old_document is None:
         document.created_by = user.id
@@ -28,8 +27,8 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
       await data.save()
       return data
     else:
-      old_document = await AlkuistoreModel.get(ObjectId(document.pid))
-      document = AlkuistoreModel.set({AlkuistoreModel.id: ObjectId(id)})
+      old_document = await AlkuistoreModel.find_one(AlkuistoreModel.pid == document.pid)
+      document = AlkuistoreModel.set({AlkuistoreModel.id: id})
       if old_document is None:
         document.created_by = user.id
       document.updated_by = user.id
@@ -45,7 +44,7 @@ async def update_data(id: ObjectId | str, document: Annotated[AlkuistoreModel,Bo
 async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel], Body()],user: User=Depends(get_current_user)):
 
   if isinstance(document, AlkuistoreModel):
-    old_document = await AlkuistoreModel.find_one(AlkuistoreModel.id == ObjectId(document.pid)).get(ObjectId(document.pid))
+    old_document = await AlkuistoreModel.find_one(AlkuistoreModel.pid == document.pid)
     if old_document is None:
       document.created_by = user.id
     document.updated_by = user.id
@@ -54,7 +53,7 @@ async def create_data(document: Annotated[AlkuistoreModel | List[AlkuistoreModel
     return data
   else:
     for doc in document:
-      old_doc = await AlkuistoreModel.get(ObjectId(doc.pid))
+      old_doc = await AlkuistoreModel.find_one(AlkuistoreModel.pid == doc.pid)
       if old_doc is None:
         doc.created_by = user.id
       doc.updated_by = user.id
