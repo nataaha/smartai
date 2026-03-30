@@ -120,9 +120,9 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
             record.used = True
             print(f"Before 1")
             await record.save()
-    except Exception:
+    except Exception as e:
         #raise HTTPException(401, "Invalid OAuth state")
-        print(f"Invalid OAuth state")
+        print(f"Invalid OAuth state {e}")
         
 
     #if not verify_state(payload.state):
