@@ -13,8 +13,11 @@ from smartai.core.dependencies import get_api_client_manager, get_auth_config, g
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
 #from smartai.core.workers import start_workers
+from smartai.core.settings import AppState, Settings
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
+from smartai.server.lakehouse.consumer import OBSERVATION_SCHEMA
+from smartai.server.lakehouse.schema import PARTITION_SPEC
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -23,6 +26,7 @@ from smartai.server.integration.router import router as IntegrationRouter
 from smartai.server.uploads.router import router as UploadsRouter
 from smartai.server.email.router import router as EmailSenderRouter
 from smartai.server.analytics.router import router as AnalyticsRouter
+from smartai.server.lakehouse.router import router as LakeHouseRouter
 from smartai.server.gateways.router import router as GatewaysRouter
 from smartai.auth.router import router as UsersRouter
 
@@ -38,7 +42,9 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from smartai.scheduler.celery import scheduler
 from fastapi_mcp import FastApiMCP
-
+from pyiceberg.catalog.rest import RestCatalog
+from pyiceberg.exceptions import NoSuchTableError
+import boto3
 #from observability import instrument_app
 
 
@@ -66,18 +72,67 @@ app_name = auth['application_name']
 auth_server = auth['server']
 
 # Store our connection managers in app state
-app_state: Dict[str, Any] = {}
+#app_state: Dict[str, Any] = {}
 mongo_client = get_mongodb_manager()
 
 audit_buffer = AuditBuffer()
+
+
+settings = Settings()  # type: ignore[call-arg]
+
+
 
 async def audit_flusher(mongo):
     while True:
         await asyncio.sleep(audit_buffer.flush_interval)
         await audit_buffer.flush(mongo)
 
+
+def _ensure_table_exists(settings: Settings | Any, app_state: AppState) -> None:
+    """Create the Iceberg table if it doesn't exist yet."""
+    namespace = settings.iceberg_namespace
+    try:
+        app_state.catalog.load_table(app_state.table_identifier)
+    except NoSuchTableError:
+        app_state.catalog.create_namespace_if_not_exists(namespace)
+        app_state.catalog.create_table(
+            identifier=app_state.table_identifier,
+            schema=OBSERVATION_SCHEMA,
+            partition_spec=PARTITION_SPEC,
+            location=f"{settings.iceberg_warehouse}/{namespace}/{settings.iceberg_table}",
+        )
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
+        
+        """Initialise catalog and S3 client once at startup."""
+        # Iceberg REST catalog
+        app_state = AppState()
+        catalog_props: dict[str, str] = {
+            "uri": settings.iceberg_catalog_uri,
+            "warehouse": settings.iceberg_warehouse,
+            "s3.access-key-id": settings.aws_access_key_id,
+            "s3.secret-access-key": settings.aws_secret_access_key,
+            "s3.region": settings.aws_region,
+        }
+        if settings.gravitino_metalake:
+            catalog_props["gravitino.metalake"] = settings.gravitino_metalake
+
+        app_state.catalog = RestCatalog("rest", **catalog_props)
+        app_state.table_identifier = (settings.iceberg_namespace, settings.iceberg_table)
+
+        _ensure_table_exists()
+
+        # AWS S3
+        app_state.s3 = boto3.client(
+            "s3",
+            aws_access_key_id=settings.aws_access_key_id,
+            aws_secret_access_key=settings.aws_secret_access_key,
+            region_name=settings.aws_region,
+        )
+        app_state.s3_settings = {
+            "bucket_name": settings.s3_bucket_name,
+            "image_prefix": settings.s3_image_prefix
+        }
         sdk_config = Config()
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
@@ -92,6 +147,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.api_client = get_api_client_manager()
         app.ts_client = get_typesense_manager()
         app.cache_client = await get_cache_manager()
+        app.settings = app_state
         # Run scheduler tasks
         while True:
             try:
@@ -121,7 +177,12 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         except asyncio.CancelledError:
             print("Task cancelled successfully.")
                 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(
+    title="Bombeke Observation Platform",
+    description="Bombeke Lakehouse",
+    version="1.0.0",
+    lifespan=lifespan
+)
 # app.mount("/web", StaticFiles(directory="./web/dist", html=True), name="web")
 templates = Jinja2Templates(directory="smartai/templates")
 
@@ -153,6 +214,7 @@ app.include_router(UploadsRouter)
 app.include_router(EmailSenderRouter)
 app.include_router(AnalyticsRouter)
 app.include_router(GatewaysRouter)
+app.include_router(LakeHouseRouter)
 #app.router.redirect_slashes = False
 
 mcp = FastApiMCP(app)

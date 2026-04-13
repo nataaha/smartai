@@ -13,6 +13,7 @@ from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connection.typesense_manager import TypesenseManager
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
+from smartai.core.settings import AppState
 from smartai.database.vector import MilvusVectorHandler
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
@@ -77,3 +78,6 @@ async def get_milvus_client(request: Request) -> MilvusVectorHandler:
 
 async def get_ts_client(request: Request) -> TypesenseManager:
     return request.app.ts_client
+
+def get_settings(request: Request) -> AppState:
+    return request.app.settings
