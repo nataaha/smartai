@@ -16,8 +16,7 @@ from smartai.core.security.audit import AuditBuffer
 from smartai.core.settings import AppState, Settings
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
-from smartai.server.lakehouse.consumer import OBSERVATION_SCHEMA
-from smartai.server.lakehouse.schema import PARTITION_SPEC
+from smartai.server.lakehouse.schema import OBSERVATION_SCHEMA, PARTITION_SPEC
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter

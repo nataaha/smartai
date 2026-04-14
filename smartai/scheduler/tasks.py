@@ -1,7 +1,7 @@
 import asyncio
 #from smartai.database.streaming import sink_kafka_duckdb
 #from smartai.connection.mongodb_manager import MongoDBManager
-from smartai.connectors.mongodb_sink_config import MongoSinkConfig
+from smartai.connectors.sink_config import MongoSinkConfig
 from smartai.connectors.sinks.clickhouse import BrokerSinkConfig, create_quix_clickhouse_app
 from smartai.connectors.sinks.mongodb import create_quix_mongodb_app
 from smartai.database.streaming import sink_kafka_duckdb

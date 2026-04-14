@@ -1,15 +1,7 @@
 from quixstreams import Application
 from smartai.connectors.pipelines.clickhouse_sink import ClickHouseSink
+from smartai.connectors.sink_config import BrokerSinkConfig
 
-from pydantic import BaseModel, Field
-from typing import Optional
-
-
-class BrokerSinkConfig(BaseModel):
-    broker_address: str = Field(default="localhost:9092")
-    topic_name: str = Field(default="topic-name")
-    out_topic_name: Optional[str] = Field(default="out-topic-name")
-    app_id: Optional[str] = Field(default="quix-kafka-stream-sink")
 
 def create_quix_clickhouse_app(config: BrokerSinkConfig) -> Application:
     app = Application(

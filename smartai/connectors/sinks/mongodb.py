@@ -1,6 +1,6 @@
 from quixstreams import Application
 from quixstreams.sinks.community.mongodb import MongoDBSink
-from smartai.connectors.mongodb_sink_config import MongoSinkConfig
+from smartai.connectors.sink_config import MongoSinkConfig
 
 
 def create_quix_mongodb_app(config: MongoSinkConfig) -> Application:

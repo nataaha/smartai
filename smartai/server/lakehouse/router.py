@@ -38,6 +38,7 @@ from smartai.auth.utils import get_current_user
 
 
 from pyiceberg.types import *
+from smartai.connectors.pipelines.fastapi_source import FastAPISource
 from smartai.core.dependencies import get_settings
 from smartai.core.settings import AppState
 
@@ -79,6 +80,7 @@ class HealthResponse(BaseModel):
     table: str
     s3_bucket: str
 
+source = FastAPISource()
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -187,7 +189,7 @@ async def create_observation(
         record.image_path = _upload_image_to_s3(image, record.id)
 
     snapshot_id = _write_to_iceberg([record])
-
+    source.push(record)
     return ObservationResponse(
         id=record.id,
         image_path=record.image_path,

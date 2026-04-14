@@ -8,8 +8,6 @@ from pyiceberg.catalog.rest import RestCatalog
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-# ── Configuration ────────────────────────────────────────────────────────────
-
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -28,9 +26,6 @@ class Settings(BaseSettings):
 
     # Optional Gravitino metalake (leave empty if using a plain REST catalog)
     gravitino_metalake: str = ""
-
-
-# ── App state (shared catalog + S3 client) ───────────────────────────────────
 
 class AppState:
     catalog: RestCatalog
