@@ -6,12 +6,33 @@ import sys
 import time
 from typing import Callable, List, Optional, Dict, Any, Union
 
-from clickhouse_connect import get_client as Client
+from clickhouse_connect import get_client as ConnectClient
 from clickhouse_connect.driver.exceptions import ClickHouseError
 
-from quixstreams.sinks import BatchingSink, SinkBackpressureError, SinkBatch
 from quixstreams.sinks.base.item import SinkItem
+from smartai.connection.stream_manager import StreamSinkConfig
 from smartai.utils.config import sync_init_config
+
+import asyncio
+from clickhouse_driver import Client
+from clickhouse_driver.errors import Error as ClickHouseDriverError
+
+import hashlib
+
+
+# QuixStreams imports
+try:
+    from quixstreams.sinks import BatchingSink, SinkBackpressureError, SinkBatch
+    #from quixstreams.models import Topic
+    QUIXSTREAMS_AVAILABLE = True
+except ImportError:
+    # Fallback if QuixStreams not available
+    QUIXSTREAMS_AVAILABLE = False
+    logging.warning("QuixStreams not available, using fallback implementation")
+
+
+#logger = logging.getLogger("clickhouse_sink")
+
 
 __all__ = ("ClickHouseSink",)
 
@@ -66,7 +87,7 @@ class ClickHouseSink(BatchingSink):
         self._value_selector = value_selector
         self._settings = settings or {}
 
-        self._client: Optional[Client] = None
+        self._client: Optional[ConnectClient] = None
         self._load_config()
 
     def _load_config(self) -> dict:
@@ -93,7 +114,7 @@ class ClickHouseSink(BatchingSink):
         
     @contextmanager
     def _client_ctx(self):
-        self._client = Client(
+        self._client = ConnectClient(
             host=self._host,
             port=self._port,
             database=self._database,
@@ -129,7 +150,7 @@ class ClickHouseSink(BatchingSink):
 
         return value
     
-    def _ensure_schema(self, client: Client):
+    def _ensure_schema(self, client: ConnectClient):
         create_sql = f"""
         CREATE TABLE IF NOT EXISTS {self._database}.{self._table} (
             topic String,
@@ -277,30 +298,6 @@ High-performance batch writer for ClickHouse analytics database
 Leverages QuixStreams' BatchingSink for optimized batching and delivery guarantees
 """
 
-from typing import List, Dict, Any, Optional, Iterable
-import asyncio
-from clickhouse_driver import Client
-from clickhouse_driver.errors import Error as ClickHouseError
-import logging
-from datetime import datetime
-import hashlib
-import json
-
-# QuixStreams imports
-try:
-    from quixstreams.sinks import BatchingSink, SinkBackpressureError, SinkBatch
-    from quixstreams.models import Topic
-    QUIXSTREAMS_AVAILABLE = True
-except ImportError:
-    # Fallback if QuixStreams not available
-    QUIXSTREAMS_AVAILABLE = False
-    logging.warning("QuixStreams not available, using fallback implementation")
-
-from ..stream_manager import StreamSinkConfig
-
-logger = logging.getLogger("clickhouse_sink")
-
-
 
 class ClickHouseQuixSink(BatchingSink if QUIXSTREAMS_AVAILABLE else object):
     """
@@ -385,7 +382,7 @@ class ClickHouseQuixSink(BatchingSink if QUIXSTREAMS_AVAILABLE else object):
                 }
             )
             
-        except ClickHouseError as e:
+        except ClickHouseDriverError as e:
             logger.error(f"Failed to initialize ClickHouse sink: {e}")
             raise
     
@@ -491,7 +488,7 @@ class ClickHouseQuixSink(BatchingSink if QUIXSTREAMS_AVAILABLE else object):
                 }
             )
             
-        except ClickHouseError as e:
+        except ClickHouseDriverError as e:
             # Check if we should apply backpressure
             if self._should_apply_backpressure(e):
                 logger.warning(f"Applying backpressure: {e}")
@@ -643,7 +640,7 @@ class ClickHouseQuixSink(BatchingSink if QUIXSTREAMS_AVAILABLE else object):
                 
                 return len(rows)
                 
-            except ClickHouseError as e:
+            except ClickHouseDriverError as e:
                 last_error = e
                 logger.error(
                     f"ClickHouse write error (attempt {retry_count + 1}): {e}",
@@ -658,7 +655,7 @@ class ClickHouseQuixSink(BatchingSink if QUIXSTREAMS_AVAILABLE else object):
                     time.sleep(backoff_sec)
         
         # All retries exhausted
-        raise last_error or ClickHouseError("Write failed after all retries")
+        raise last_error or ClickHouseDriverError("Write failed after all retries")
     
     def flush(self, topic: str, partition: int) -> None:
         """

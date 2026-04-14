@@ -1,39 +1,11 @@
 from __future__ import annotations
 
-import io
-import uuid
-from contextlib import asynccontextmanager
-from datetime import datetime, timezone
-from typing import Annotated, Any, Dict
+from typing import Any, Dict
 
 import boto3
-import pyarrow as pa
-from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import (
-    FastAPI,
-    File,
-    Form,
-    HTTPException,
-    UploadFile,
-    status,
-    Depends,
-    APIRouter
-)
-from fastapi.responses import JSONResponse
+
 from pyiceberg.catalog.rest import RestCatalog
-from pyiceberg.exceptions import NoSuchTableError
-from pyiceberg.schema import Schema
-from pyiceberg.types import (
-    DoubleType,
-    LongType,
-    NestedField,
-    StringType,
-    TimestampType,
-    IntegerType,
-)
-from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from smartai.auth.utils import get_current_user
 
 
 # ── Configuration ────────────────────────────────────────────────────────────
