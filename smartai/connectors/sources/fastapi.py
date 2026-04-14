@@ -14,8 +14,8 @@ def create_fastapi_source_app(config: BrokerSinkConfig) -> Application:
 
     topic = app.topic("observations.raw", value_serializer="json")
 
-    source = FastAPISource()
-    
+    source = FastAPISource(name="FastApiRouteSource")
+
     sdf = app.dataframe(source=source)
     sdf.to_topic(topic)
 

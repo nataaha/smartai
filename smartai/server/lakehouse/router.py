@@ -80,7 +80,7 @@ class HealthResponse(BaseModel):
     table: str
     s3_bucket: str
 
-source = FastAPISource()
+source = FastAPISource(name="ObservationsApiSource")
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
