@@ -7,7 +7,7 @@ tensorflow==2.19.0
 keras>=3.5.0
 gunicorn>=20.1.0
 pymilvus[model]
-fastapi >=0.116.0
+fastapi >=0.136.0
 uvicorn[standard]
 fastapi-keycloak-middleware
 ultralytics>=8.3.228
@@ -64,3 +64,4 @@ python-jose>=3.5.0
 pyiceberg==0.11.0
 pyarrow==23.0.1
 clickhouse-driver[lz4,zstd]==0.2.10
+itsdangerous>=2.2.0
