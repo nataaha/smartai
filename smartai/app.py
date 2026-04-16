@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_user_from_session
 from smartai.connection.mongodb_manager import MongoDBManager
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_typesense_manager
+from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_typesense_manager, get_app_settings
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
 from smartai.core.settings import AppState, Settings
@@ -76,19 +76,16 @@ mongo_client = get_mongodb_manager()
 audit_buffer = AuditBuffer()
 
 
-settings = Settings()  # type: ignore[call-arg]
-
-
-
 async def audit_flusher(mongo):
     while True:
         await asyncio.sleep(audit_buffer.flush_interval)
         await audit_buffer.flush(mongo)
 
 
-def _ensure_table_exists(settings: Settings | Any, app_state: AppState) -> None:
+def _ensure_table_exists(app_state: AppState) -> None:
     """Create the Iceberg table if it doesn't exist yet."""
-    namespace = settings.iceberg_namespace
+    settings = get_app_settings()
+    namespace = settings.iceberg.namespace
     try:
         app_state.catalog.load_table(app_state.table_identifier)
     except NoSuchTableError:
@@ -97,7 +94,7 @@ def _ensure_table_exists(settings: Settings | Any, app_state: AppState) -> None:
             identifier=app_state.table_identifier,
             schema=OBSERVATION_SCHEMA,
             partition_spec=PARTITION_SPEC,
-            location=f"{settings.iceberg_warehouse}/{namespace}/{settings.iceberg_table}",
+            location=f"{settings.iceberg.warehouse}/{namespace}/{settings.iceberg.table}",
         )
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
@@ -105,31 +102,32 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         """Initialise catalog and S3 client once at startup."""
         # Iceberg REST catalog
         app_state = AppState()
+        settings = get_app_settings()  # type: ignore[call-arg]
         catalog_props: dict[str, str] = {
-            "uri": settings.iceberg_catalog_uri,
-            "warehouse": settings.iceberg_warehouse,
-            "s3.access-key-id": settings.aws_access_key_id,
-            "s3.secret-access-key": settings.aws_secret_access_key,
-            "s3.region": settings.aws_region,
+            "uri": settings.iceberg.catalog_uri,
+            "warehouse": settings.iceberg.warehouse,
+            "s3.access-key-id": settings.aws.access_key_id,
+            "s3.secret-access-key": settings.aws.secret_access_key,
+            "s3.region": settings.aws.region,
         }
-        if settings.gravitino_metalake:
-            catalog_props["gravitino.metalake"] = settings.gravitino_metalake
+        if settings.iceberg.gravitino_metalake:
+            catalog_props["gravitino.metalake"] = settings.iceberg.gravitino_metalake
 
         app_state.catalog = RestCatalog("rest", **catalog_props)
-        app_state.table_identifier = (settings.iceberg_namespace, settings.iceberg_table)
+        app_state.table_identifier = (settings.iceberg.namespace, settings.iceberg.table)
 
         _ensure_table_exists()
 
         # AWS S3
         app_state.s3 = boto3.client(
             "s3",
-            aws_access_key_id=settings.aws_access_key_id,
-            aws_secret_access_key=settings.aws_secret_access_key,
-            region_name=settings.aws_region,
+            aws_access_key_id=settings.aws.access_key_id,
+            aws_secret_access_key=settings.aws.secret_access_key,
+            region_name=settings.aws.region,
         )
         app_state.s3_settings = {
-            "bucket_name": settings.s3_bucket_name,
-            "image_prefix": settings.s3_image_prefix
+            "bucket_name": settings.aws.s3_bucket_name,
+            "image_prefix": settings.aws.s3_image_prefix
         }
         sdk_config = Config()
         redis_conn = RedisConnection()

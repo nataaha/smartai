@@ -1,6 +1,8 @@
 from fastapi import Request
 from casdoor import AsyncCasdoorSDK
 
+from functools import lru_cache
+
 from smartai.connection.api_client_manager import ApiClient
 from smartai.connection.cache_manager import ValkeyManager
 from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
@@ -13,7 +15,7 @@ from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connection.typesense_manager import TypesenseManager
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
-from smartai.core.settings import AppState
+from smartai.core.settings import AppState, Settings
 from smartai.database.vector import MilvusVectorHandler
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
@@ -81,3 +83,7 @@ async def get_ts_client(request: Request) -> TypesenseManager:
 
 def get_settings(request: Request) -> AppState:
     return request.app.settings
+
+@lru_cache
+def get_app_settings() -> Settings:
+    return Settings.from_yaml()

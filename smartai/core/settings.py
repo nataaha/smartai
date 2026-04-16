@@ -1,31 +1,37 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Dict
 
 import boto3
-
+from pydantic import BaseModel
 from pyiceberg.catalog.rest import RestCatalog
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings
+from smartai.utils.config import sync_init_config
 
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    # AWS
-    aws_access_key_id: str
-    aws_secret_access_key: str
-    aws_region: str = "us-east-1"
-    s3_bucket_name: str
+class AWSSettings(BaseModel):
+    access_key_id: str = ""
+    secret_access_key: str = ""
+    region: str = "us-east-1"
+    s3_bucket_name: str = ""
     s3_image_prefix: str = "images"
 
-    # Iceberg (REST catalog — works with Gravitino, Polaris, or a local REST server)
-    iceberg_catalog_uri: str          # e.g. http://localhost:8090/iceberg
-    iceberg_warehouse: str            # e.g. s3://my-bucket/warehouse
-    iceberg_namespace: str = "bronze"
-    iceberg_table: str = "observations"
 
-    # Optional Gravitino metalake (leave empty if using a plain REST catalog)
+class IcebergSettings(BaseModel):
+    catalog_uri: str = "http://localhost:8090/iceberg"
+    warehouse: str = "s3://smartai_lakehouse/warehouse"
+    namespace: str = "bronze"
+    table: str = "observations"
     gravitino_metalake: str = ""
+
+class Settings(BaseSettings):
+    aws: AWSSettings
+    iceberg: IcebergSettings
+
+    @classmethod
+    def from_yaml(cls):
+        data = sync_init_config()
+        return cls(**data)
 
 class AppState:
     catalog: RestCatalog
