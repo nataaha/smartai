@@ -36,7 +36,7 @@ pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
 celery[redis]==5.6.3
-quixstreams[mongodb,iceberg_aws,s3]==3.23.6
+quixstreams[aws]==3.23.6
 duckdb
 opensearch-py[async]==2.8.0
 eventlet
@@ -47,7 +47,7 @@ clickhouse_connect>=0.15.1
 tenacity
 jsonlines
 typesense
-sqlglot
+#sqlglot
 sqlmodel
 openai
 langchain-ollama>=1.0.0
@@ -62,9 +62,6 @@ geoip2==5.1.0
 maxminddb==2.8.2
 fastapi-utils
 python-jose>=3.5.0
-pyiceberg[s3fs]==0.11.0
+pyiceberg==0.11.0
 pyarrow==23.0.1
 clickhouse-driver[lz4,zstd]==0.2.10
-s3fs==2026.3.0
-fsspec==2026.3.0
-boto3>=1.34,<2.0
