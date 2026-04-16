@@ -8,8 +8,8 @@ class FastAPISource(Source):
     Internally uses a queue as buffer.
     """
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args, **kwargs)
         self._queue: Queue[Dict[str, Any]] = Queue()
         self._running = True
 
