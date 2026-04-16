@@ -1,24 +1,18 @@
-import asyncio
 import contextlib
-from datetime import timedelta
+
 import json
 import uuid
 import time
-import os
-from typing import Any, AsyncGenerator, Dict, Iterable, List, Optional, Union, AsyncIterable
-
+from typing import Any, AsyncGenerator, List, Optional, Union 
 import logging
-
-from itertools import chain
 
 from quixstreams.kafka import ConnectionConfig
 from quixstreams import Application
 
-from smartai.api.analytics import postEmbedding
+
 from smartai.database.duckdb_sink import DuckDBSink
 from smartai.database.opensearch_sink import OpenSearchSink
-from smartai.database.opensearch_source import OpenSearchSource
-from smartai.utils.query import AppIntegrationQueryRequest
+
 
 
 logging.basicConfig(level=logging.WARN)
@@ -206,8 +200,6 @@ def message(msg):
     return f'{msg.get("key")}_{msg.get("date")}',msg.get("value")
 
 def input_source(msg,client=None,stream=True):
-    if(stream):
-        postEmbedding(client=client,embedding=msg)
     yield msg      
 
 

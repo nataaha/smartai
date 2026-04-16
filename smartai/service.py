@@ -4,14 +4,10 @@ import threading
 import sys
 from typing import Any
 from fastapi.responses import StreamingResponse
-#from picamera2 import Picamera2
-#from picamera2.encoders import H264Encoder, MJPEGEncoder
-#from picamera2.outputs import FfmpegOutput, FileOutput
 from ultralytics import YOLO
 import cv2, asyncio
 import supervision as sv
 import numpy as np
-from smartai.api.analytics import postEmbedding, representFace
 from smartai.database.streaming import kafka_stream_bytewax
 from smartai.video.KafkaProducer import streamVideoProducer, streamVideoConsumer
 
@@ -50,7 +46,6 @@ model = YOLO(model="yolov8m-oiv7_int8_openvino_model",task='detect',verbose=Fals
 """
 
 import contextlib
-import subprocess
 import time
 
 from tritonclient.http import InferenceServerClient
@@ -261,20 +256,11 @@ async def streamFeed(client=None):
             frame = buffer.tobytes()
             
             yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
-            
-            detectedFace= await run_in_threadpool(representFace,{'img_path':objFrame})
-            if detectedFace is not None:
-                embedding = detectedFace['results'] 
-                sys.getsizeof(embedding)
-                await run_in_threadpool(postEmbedding,{'client':client,'embedding':embedding})
-            await run_in_threadpool(streamProducer.produceStream,frame)
-            kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': frame})
             frame_pos = frame_pos + 1 
             
             
     finally:
         stream.stop()
-        #streamer.terminate()
           
 
 def generate_frames():

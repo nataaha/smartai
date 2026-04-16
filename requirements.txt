@@ -5,10 +5,8 @@ pillow>=10.3.0
 opencv-python-headless>=4.5.5.64
 tensorflow==2.19.0
 keras>=3.5.0
-retina-face>=0.0.1
 gunicorn>=20.1.0
 pymilvus[model]
-deepface
 fastapi >=0.116.0
 uvicorn[standard]
 fastapi-keycloak-middleware
@@ -16,7 +14,7 @@ ultralytics>=8.3.228
 polars>=1.0.0
 pendulum>=3.0.0
 pydantic>=2.7.2
-tritonclient[all]
+tritonclient[http]
 torch==2.10.0
 httpx[http2,zstd]
 transformers==5.5.4
@@ -55,7 +53,8 @@ langchain-openai
 langchain-anthropic
 langchain-deepseek
 langchain-google-genai
-fastapi-mcp>=0.4.0
+fastapi-mcp==0.4.0
+mcp==1.20.0
 asyncpg
 pymongo>=4.15.5
 geoip2==5.1.0

@@ -12,7 +12,6 @@ from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_typesense_manager
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
-#from smartai.core.workers import start_workers
 from smartai.core.settings import AppState, Settings
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main

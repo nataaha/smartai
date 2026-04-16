@@ -1,27 +1,15 @@
-import sys
-from typing import Any
-from fastapi.responses import StreamingResponse
 from ultralytics import YOLO
 from ultralytics.utils.plotting import Annotator, colors
 import cv2
-import numpy as np
-from smartai.api.analytics import postEmbedding, representFace
 
-from smartai.video.KafkaProducer import streamVideoProducer, streamVideoConsumer
-
-from smartai.video.KafkaConfig import config as producerConfig, consumerConfig
-import pendulum
 from collections import defaultdict
 import contextlib
-import subprocess
 import time
 
 track_history = defaultdict(lambda: [])
 
-#basemodel = YOLO(model='yolov8m-oiv7.pt',task='detect')
+
 basemodel = YOLO(model='yolo11n.pt',task='detect')
-#streamProducer = streamVideoProducer(producerConfig)
-#streamConsumer = streamVideoConsumer(consumerConfig)
 
 
 from tritonclient.http import InferenceServerClient
@@ -106,16 +94,8 @@ async def detect_feed(client=None):
         
         yield (b'--frame\r\n'b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')
         
-        detectedFace= representFace(img_path=image)
-        if detectedFace is not None:
-            embedding = detectedFace['results'] 
-            sys.getsizeof(embedding)
-            #kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': embedding})
-        #streamProducer.produceStream(frameBytes=frame)
-        #kafka_stream_bytewax({'key': frame_pos, 'date': pendulum.now().format('YYYY_MM_DD_HH_mm_ss') ,'value': frame})
         frame_pos = frame_pos + 1 
             
           
 async def VideoFeed():
     return None
-    #return StreamingResponse(streamConsumer.consumeStream(), media_type='multipart/x-mixed-replace; boundary=frame')
