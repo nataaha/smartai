@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 echo "Installing python packages"
-pip install --cache-dir /pip-cache -r requirements.txt
+pip install --cache-dir /pip-cache -r requirements.txt --use-feature=fast-deps
 echo "Cleaning up python cache"
 if [[ -n "$PURGE_CACHE" ]]; then
   echo "PURGE_CACHE is set. Purging pip cache..."

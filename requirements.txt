@@ -4,7 +4,7 @@ pandas>=2.2.0
 pillow>=10.3.0
 opencv-python-headless>=4.5.5.64
 tensorflow==2.19.0
-keras>=2.2.0
+keras>=2.2.0,<3.0.0
 retina-face>=0.0.1
 gunicorn>=20.1.0
 pymilvus[model]
@@ -13,18 +13,16 @@ fastapi >=0.116.0
 uvicorn[standard]
 fastapi-keycloak-middleware
 ultralytics>=8.3.228
-polars>=0.20.31
+polars>=1.0.0
 pendulum>=3.0.0
 pydantic>=2.7.2
 tritonclient[all]
-triton>=3.2.0
 torch==2.10.0
 httpx[http2,zstd]
 transformers
 casdoor
 beanie>=2.0.1
 docarray
-tf-keras
 valkey
 confluent_kafka
 onnx>=1.12.0
@@ -38,7 +36,7 @@ pem
 cryptography~=44.0.0
 PyJWT~=2.8.0
 celery[redis]
-quixstreams[mongodb, iceberg_aws,kinesis, s3] # ==3.9.0
+quixstreams[mongodb,iceberg_aws,kinesis,s3] # ==3.9.0
 duckdb
 opensearch-py[async]
 eventlet
@@ -53,8 +51,7 @@ typesense
 sqlglot
 sqlmodel
 openai
-tflite-support
-langchain-ollama==0.3.0
+langchain-ollama>=1.0.0
 langchain-openai
 langchain-anthropic
 langchain-deepseek
