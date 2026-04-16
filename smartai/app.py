@@ -96,6 +96,7 @@ def _ensure_table_exists(app_state: AppState) -> None:
             partition_spec=PARTITION_SPEC,
             location=f"{settings.iceberg.warehouse}/{namespace}/{settings.iceberg.table}",
         )
+        return
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         
@@ -112,23 +113,25 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         }
         if settings.iceberg.gravitino_metalake:
             catalog_props["gravitino.metalake"] = settings.iceberg.gravitino_metalake
+        try:
+            app_state.catalog = RestCatalog("rest", **catalog_props)
+            app_state.table_identifier = (settings.iceberg.namespace, settings.iceberg.table)
 
-        app_state.catalog = RestCatalog("rest", **catalog_props)
-        app_state.table_identifier = (settings.iceberg.namespace, settings.iceberg.table)
+            _ensure_table_exists()
 
-        _ensure_table_exists()
-
-        # AWS S3
-        app_state.s3 = boto3.client(
-            "s3",
-            aws_access_key_id=settings.aws.access_key_id,
-            aws_secret_access_key=settings.aws.secret_access_key,
-            region_name=settings.aws.region,
-        )
-        app_state.s3_settings = {
-            "bucket_name": settings.aws.s3_bucket_name,
-            "image_prefix": settings.aws.s3_image_prefix
-        }
+            # AWS S3
+            app_state.s3 = boto3.client(
+                "s3",
+                aws_access_key_id=settings.aws.access_key_id,
+                aws_secret_access_key=settings.aws.secret_access_key,
+                region_name=settings.aws.region,
+            )
+            app_state.s3_settings = {
+                "bucket_name": settings.aws.s3_bucket_name,
+                "image_prefix": settings.aws.s3_image_prefix
+            }
+        except Exception as e:
+            print(f"Check lakehouse settings")
         sdk_config = Config()
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
