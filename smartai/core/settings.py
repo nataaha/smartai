@@ -6,7 +6,7 @@ from typing import Any, Dict
 import boto3
 from pydantic import BaseModel
 from pyiceberg.catalog.rest import RestCatalog
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from smartai.utils.config import sync_init_config
 
 class AWSSettings(BaseModel):
@@ -25,6 +25,7 @@ class IcebergSettings(BaseModel):
     gravitino_metalake: str = ""
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="allow")
     aws: AWSSettings
     iceberg: IcebergSettings
 
