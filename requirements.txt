@@ -32,7 +32,7 @@ python-multipart
 weasyprint
 pem
 cryptography~=44.0.0
-PyJWT~=2.8.0
+PyJWT~=2.10.1
 celery[redis]==5.6.3
 quixstreams[aws]==3.23.6
 duckdb
