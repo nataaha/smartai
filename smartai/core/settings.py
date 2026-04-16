@@ -26,8 +26,8 @@ class IcebergSettings(BaseModel):
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="allow")
-    aws: AWSSettings
-    iceberg: IcebergSettings
+    aws: AWSSettings | None  = None
+    iceberg: IcebergSettings | None = None
 
     @classmethod
     def from_yaml(cls):
