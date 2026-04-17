@@ -102,14 +102,17 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     code = payload.code
     device_pub = payload.device_public_key
     try:
-        encoded, sig = state.split(".")
-        raw = base64.urlsafe_b64decode(encoded)
+        #encoded, sig = state.split(".")
+        #raw = base64.urlsafe_b64decode(encoded)
+        raw = base64.urlsafe_b64decode(state)
         #verify_state(raw, sig) # skip for now
         #verify_request() # skip for now
         data = json.loads(raw)
+        print(f"state nonce:{data}")
 
         record = await OAuthState.find_one(
-            OAuthState.nonce == data.get("n"),
+            #OAuthState.nonce == data.get("n"),
+            OAuthState.nonce == state,
             OAuthState.used == False,
             OAuthState.expires_at > datetime.now(timezone.utc),
         )
@@ -122,7 +125,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
             await record.save()
     except Exception as e:
         #raise HTTPException(401, "Invalid OAuth state")
-        print(f"Invalid OAuth state {e}")
+        print(f"Invalid OAuth state: {e}")
         
 
     #if not verify_state(payload.state):
