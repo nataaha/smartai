@@ -104,11 +104,9 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     try:
         #encoded, sig = state.split(".")
         #raw = base64.urlsafe_b64decode(encoded)
-        raw = base64.urlsafe_b64decode(state)
         #verify_state(raw, sig) # skip for now
         #verify_request() # skip for now
-        data = json.loads(raw)
-        print(f"state nonce:{data}")
+        #data = json.loads(raw)
 
         record = await OAuthState.find_one(
             #OAuthState.nonce == data.get("n"),
