@@ -101,6 +101,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     state = payload.state
     code = payload.code
     device_pub = payload.device_public_key
+    """
     try:
         #encoded, sig = state.split(".")
         #raw = base64.urlsafe_b64decode(encoded)
@@ -119,13 +120,12 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
             print(f"State replay or expired")
         else:
             record.used = True
-            print(f"Before 1")
             await record.save()
     except Exception as e:
         #raise HTTPException(401, "Invalid OAuth state")
         print(f"Invalid OAuth state: {e}")
         
-
+    """
     #if not verify_state(payload.state):
     #        raise HTTPException(status_code=400, detail="Invalid state")
     token = await auth.sdk.get_oauth_token(
@@ -141,7 +141,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         if device_pub:
             device_id = await register_device(user["sub"], device_pub)
         request.session["casdoorUser"] = user
-
+    print(f"user:{user}:::::toke:{token}")
     response = JSONResponse(content={ 
         "status":"ok", 
         "status_code": 200,
@@ -150,7 +150,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         "refresh_token": token.get("refresh_token"),
         "token_type": token.get("token_type"),
         "scope": token.get("scope"),
-
+        "claims": user
     })
     response.set_cookie(key="fastapi-session", value=access_token)
     
