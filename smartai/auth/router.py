@@ -128,15 +128,15 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     """
     #if not verify_state(payload.state):
     #        raise HTTPException(status_code=400, detail="Invalid state")
-    print(f"Started token")
+
     token = await auth.sdk.get_oauth_token(
         code=code,
         #code_verifier=record.code_verifier_hash,
     )
-    print(f"toke:{token}")
+
     access_token = token.get("access_token")
-    print(f"token type::::{ type(access_token)}")
-    if isinstance(access_token, bytes):
+    print(f"token type::::{ isinstance(access_token, bytes) }")
+    if access_token:
         user = auth.sdk.parse_jwt_token(access_token)
         print(f"user:{user}")
         if not user:
