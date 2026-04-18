@@ -150,7 +150,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         "refresh_token": token.get("refresh_token"),
         "token_type": token.get("token_type"),
         "scope": token.get("scope"),
-        "claims": user
+        "claims": []
     })
     response.set_cookie(key="fastapi-session", value=access_token)
     
