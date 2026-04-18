@@ -141,7 +141,7 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         if device_pub:
             device_id = await register_device(user["sub"], device_pub)
         request.session["casdoorUser"] = user
-    print(f"user:{user}:::::toke:{token}")
+        print(f"user:{user}:::::toke:{token}")
     response = JSONResponse(content={ 
         "status":"ok", 
         "status_code": 200,
