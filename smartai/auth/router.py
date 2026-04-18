@@ -128,20 +128,22 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     """
     #if not verify_state(payload.state):
     #        raise HTTPException(status_code=400, detail="Invalid state")
+    print(f"Started token")
     token = await auth.sdk.get_oauth_token(
         code=code,
         #code_verifier=record.code_verifier_hash,
     )
-
+    print(f"toke:{token}")
     access_token = token.get("access_token")
+    print(f"token type::::{ type(access_token)}")
     if isinstance(access_token, bytes):
         user = auth.sdk.parse_jwt_token(access_token)
+        print(f"user:{user}")
         if not user:
             return { "status_code": 401, "detail": "Invalid token"}
         if device_pub:
             device_id = await register_device(user["sub"], device_pub)
         request.session["casdoorUser"] = user
-        print(f"user:{user}:::::toke:{token}")
     response = JSONResponse(content={ 
         "status":"ok", 
         "status_code": 200,
