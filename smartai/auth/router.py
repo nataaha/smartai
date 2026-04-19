@@ -135,7 +135,6 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     )
 
     access_token = token.get("access_token")
-    print(f"token type::::{ isinstance(access_token, bytes) }")
     if access_token:
         user = auth.sdk.parse_jwt_token(access_token)
         print(f"user:{user}")
@@ -144,20 +143,22 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         if device_pub:
             device_id = await register_device(user["sub"], device_pub)
         request.session["casdoorUser"] = user
-    response = JSONResponse(content={ 
-        "status":"ok", 
-        "status_code": 200,
-        "token": access_token,
-        "expires_in": token.get("expires_in"),
-        "refresh_token": token.get("refresh_token"),
-        "token_type": token.get("token_type"),
-        "scope": token.get("scope"),
-        "claims": []
-    })
-    response.set_cookie(key="fastapi-session", value=access_token)
-    
-    #return issue_tokens(user["sub"], device_id)
-    return response
+        response = JSONResponse(content={ 
+            "status":"ok", 
+            "status_code": 200,
+            "token": access_token,
+            "expires_in": token.get("expires_in"),
+            "refresh_token": token.get("refresh_token"),
+            "token_type": token.get("token_type"),
+            "scope": token.get("scope"),
+            "claims": user
+        })
+        response.set_cookie(key="fastapi-session", value=access_token)
+        
+        #return issue_tokens(user["sub"], device_id)
+        return response
+    else:
+        return { "status_code": 401, "detail": "Authentication failed"}
 
 @router.post("/refresh", response_class=JSONResponse)
 async def refresh_token( payload: RefreshBody, auth = Depends(get_auth_config)) -> JSONResponse:
