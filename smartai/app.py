@@ -311,3 +311,15 @@ async def health(mongo: MongoDBManager = Depends(get_mongo_client)):
 @app.get("/ready")
 async def ready(mongo: MongoDBManager = Depends(get_mongo_client)):
     return {"ready": await mongo.readiness()}
+
+
+def main() -> None:
+    from granian import Granian
+
+    Granian(
+        target="smartai.smartai.app:app",
+        interface="asgi",
+        address="0.0.0.0",
+        port=5000,
+        workers=4,
+    ).serve()
