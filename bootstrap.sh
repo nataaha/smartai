@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export UV_CACHE_DIR=/pip-cache
+mkdir -p "$UV_CACHE_DIR"
+
 echo "Syncing python packages"
 uv sync --frozen
+
+if [[ -n "${PURGE_CACHE:-}" ]]; then
+  echo "PURGE_CACHE is set. Purging uv cache..."
+  uv cache clean
+else
+  echo "PURGE_CACHE is not set. Skipping cache purge."
+fi
 
 echo "Starting the scheduler"
 echo "====================================="
