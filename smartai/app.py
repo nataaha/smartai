@@ -9,10 +9,12 @@ from fastapi.templating import Jinja2Templates
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_user_from_session
 from smartai.connection.mongodb_manager import MongoDBManager
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_typesense_manager, get_app_settings
+from smartai.connectors.sinks.lakehouse import LakehouseStreamService
+from smartai.core.bootstrap_gravitino import bootstrap_gravitino
+from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
-from smartai.core.settings import AppState, Settings
+from smartai.core.settings import AppState, S3ObjectSettings
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
 from smartai.server.lakehouse.schema import OBSERVATION_SCHEMA, PARTITION_SPEC
@@ -40,7 +42,6 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from smartai.scheduler.celery import scheduler
 from fastapi_mcp import FastApiMCP
-from pyiceberg.catalog.rest import RestCatalog
 from pyiceberg.exceptions import NoSuchTableError
 import boto3
 #from observability import instrument_app
@@ -82,57 +83,53 @@ async def audit_flusher(mongo):
         await audit_buffer.flush(mongo)
 
 
-def _ensure_table_exists(app_state: AppState) -> None:
-    """Create the Iceberg table if it doesn't exist yet."""
+def _ensure_table_exists(app_state: AppState) -> bool:
+    """Create the Bronze Iceberg table if it doesn't exist yet."""
     settings = get_app_settings()
     namespace = settings.iceberg.namespace
     try:
         app_state.catalog.load_table(app_state.table_identifier)
+        return True
     except NoSuchTableError:
         app_state.catalog.create_namespace_if_not_exists(namespace)
         app_state.catalog.create_table(
             identifier=app_state.table_identifier,
             schema=OBSERVATION_SCHEMA,
             partition_spec=PARTITION_SPEC,
-            location=f"{settings.iceberg.warehouse}/{namespace}/{settings.iceberg.table}",
+            location=f"{settings.iceberg.warehouse.rstrip('/')}/{namespace}/{settings.iceberg.table}",
         )
-        return
+        return False
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
+        app.httpx_client = get_httpx_manager()
         
         """Initialise catalog and S3 client once at startup."""
         # Iceberg REST catalog
         app_state = AppState()
-        settings = get_app_settings()  # type: ignore[call-arg]
-        catalog_props: dict[str, str] = {
-            "uri": settings.iceberg.catalog_uri,
-            "warehouse": settings.iceberg.warehouse,
-            "s3.access-key-id": settings.aws.access_key_id,
-            "s3.secret-access-key": settings.aws.secret_access_key,
-            "s3.region": settings.aws.region,
-        }
-        if settings.iceberg.gravitino_metalake:
-            catalog_props["gravitino.metalake"] = settings.iceberg.gravitino_metalake
-        try:
-            app_state.catalog = RestCatalog("rest", **catalog_props)
-            app_state.table_identifier = (settings.iceberg.namespace, settings.iceberg.table)
+        settings = get_app_settings()
 
-            _ensure_table_exists()
+        # Gravitino owns the metalake/catalog and serves the Iceberg REST endpoint.
+        await bootstrap_gravitino(settings)
+
+        print("Loading Catalog Services")
+        try:
+            app_state.catalog = settings.load_iceberg_catalog()
+            app_state.table_identifier = settings.iceberg.table_identifier
+
+            _ensure_table_exists(app_state=app_state)
 
             # AWS S3
-            app_state.s3 = boto3.client(
-                "s3",
-                aws_access_key_id=settings.aws.access_key_id,
-                aws_secret_access_key=settings.aws.secret_access_key,
-                region_name=settings.aws.region,
+            app_state.s3 = boto3.client("s3", **settings.aws.boto3_kwargs())
+            app_state.s3_settings = S3ObjectSettings(
+                bucket_name=settings.aws.s3_bucket_name,
+                image_prefix=settings.aws.s3_image_prefix,
             )
-            app_state.s3_settings = {
-                "bucket_name": settings.aws.s3_bucket_name,
-                "image_prefix": settings.aws.s3_image_prefix
-            }
-        except Exception as e:
-            print(f"Check lakehouse settings")
+        except Exception as exc:
+            print(f"Check lakehouse settings: {exc}")
         sdk_config = Config()
+        print(f"Loading Caching Services")
         redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
         #app.db_client = await init_mongodb(app=app)
@@ -140,13 +137,25 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.db_client = mongo_client
         app.milvus_client = get_milvus_manager()
         app.auth_config = sdk_config
-        app.httpx_client = get_httpx_manager()
+        
         app.clickhouse_client = get_clickhouse_manager()
         app.redis_client = await redis_conn.get_conn()
         app.api_client = get_api_client_manager()
         app.ts_client = get_typesense_manager()
         app.cache_client = await get_cache_manager()
         app.settings = app_state
+        app.s3_client = get_s3_manager(settings=settings)
+        await app.s3_client.ensure_bucket()
+
+        # Streaming ingest: FastAPI -> FastAPISource -> Kafka -> Iceberg on S3.
+        # QuixStreams' Application.run() installs signal handlers, so the pipeline
+        # owns its own process and receives records over a shared queue.
+        app.lakehouse_stream = LakehouseStreamService(settings=settings)
+        try:
+            app.lakehouse_stream.start()
+        except Exception as exc:
+            print(f"Lakehouse streaming pipeline not started: {exc}")
+
         # Run scheduler tasks
         while True:
             try:
@@ -164,11 +173,12 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         audit_task = asyncio.create_task(mongo_client.audit_background_task())
         #worker_task = asyncio.create_task(start_workers(mongo=mongo_client))
         
-        yield 
+        yield
         audit_task.cancel()
         #worker_task.cancel()
         ## Shutdown and close connections
-        mongo_client.close() 
+        app.lakehouse_stream.stop()
+        await mongo_client.close()
         for task in tasks:
             task.cancel()
         try:

@@ -11,7 +11,6 @@ from smartai.database.index.milvus_document_index import MilvusDocumentIndex
 from smartai.utils.config import sync_init_config
 from quixstreams.sinks.base import BatchingSink
 from fastapi import HTTPException
-import abc
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 

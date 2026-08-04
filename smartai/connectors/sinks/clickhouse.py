@@ -6,7 +6,8 @@ from smartai.connectors.sink_config import BrokerSinkConfig
 def create_quix_clickhouse_app(config: BrokerSinkConfig) -> Application:
     app = Application(
         broker_address=config.broker_address,
-        application_id=config.app_id,
+        # QuixStreams has no `application_id`; the app id is the consumer group.
+        consumer_group=config.app_id,
     )
 
     topic = app.topic(config.topic_name)

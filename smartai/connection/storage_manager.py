@@ -1,0 +1,144 @@
+"""S3 object storage for raw image bytes.
+
+Images are large and binary; they do NOT belong on the Kafka topic. We store the
+bytes in S3 keyed by a content-addressable path and pass only the URI downstream.
+
+boto3 is synchronous, so blocking calls are offloaded to a thread via
+``asyncio.to_thread`` to avoid stalling the event loop.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, AsyncIterator, Final, Optional
+
+import boto3
+from botocore.exceptions import BotoCoreError, ClientError
+
+from smartai.core.settings import Settings
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3.client import S3Client
+
+logger = logging.getLogger(__name__)
+
+_EXTENSIONS: Final[dict[str, str]] = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/tiff": "tiff",
+}
+
+
+class AWSS3Manager:
+    def __init__(self, settings: Settings) -> None:
+        self._settings: Final[Settings] = settings
+        self._session: Final[boto3.Session] = boto3.Session()
+        self._client: Optional["S3Client"] = None
+
+    @property
+    def bucket(self) -> str:
+        return self._settings.aws.s3_bucket_name
+
+    @property
+    def image_prefix(self) -> str:
+        return self._settings.aws.s3_image_prefix
+
+    def _new_client(self) -> "S3Client":
+        return self._session.client("s3", **self._settings.aws.boto3_kwargs())
+
+    @property
+    def client(self) -> "S3Client":
+        """The boto3 client, created on first use.
+
+        Creating a client is a local operation (no network round trip), so it is
+        safe to do lazily — this keeps the manager usable whether or not the
+        caller went through :meth:`connect`.
+        """
+        if self._client is None:
+            self._client = self._new_client()
+        return self._client
+
+    @asynccontextmanager
+    async def connect(self) -> AsyncIterator["AWSS3Manager"]:
+        client = self._new_client()
+        self._client = client
+        try:
+            await self.ensure_bucket()
+            yield self
+        finally:
+            self._client = None
+            await asyncio.to_thread(client.close)
+
+    def build_key(self, device_id: str, capture_id: str, content_type: str) -> str:
+        ext = _EXTENSIONS.get((content_type or "").lower(), "bin")
+        day = datetime.now(timezone.utc).strftime("%Y/%m/%d")
+        # Partition by day + device for cheap lifecycle rules and listing.
+        prefix = self.image_prefix.strip("/")
+        head = f"{prefix}/" if prefix else ""
+        return f"{head}raw/{day}/{device_id}/{capture_id}.{ext}"
+
+    def uri(self, key: str) -> str:
+        return f"s3://{self.bucket}/{key}"
+
+    async def put(self, key: str, data: bytes, content_type: str, **metadata: str) -> str:
+        """Store the bytes and return their `s3://` URI."""
+        kwargs: dict = {
+            "Bucket": self.bucket,
+            "Key": key,
+            "Body": data,
+            "ContentType": content_type,
+        }
+        if metadata:
+            kwargs["Metadata"] = {k.replace("_", "-"): str(v) for k, v in metadata.items()}
+        await asyncio.to_thread(lambda: self.client.put_object(**kwargs))
+        return self.uri(key)
+
+    async def delete(self, key: str) -> None:
+        await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=key)
+
+    async def delete_prefix(self, prefix: str) -> int:
+        """Delete every object under `prefix`; returns the number removed."""
+        response = await asyncio.to_thread(
+            self.client.list_objects_v2, Bucket=self.bucket, Prefix=prefix
+        )
+        objects = response.get("Contents", [])
+        for obj in objects:
+            await self.delete(obj["Key"])
+        return len(objects)
+
+    async def ensure_bucket(self) -> None:
+        bucket = self.bucket
+        if not bucket:
+            logger.warning("no S3 bucket configured (aws.bucket_name); uploads will fail")
+            return
+        try:
+            await asyncio.to_thread(self.client.head_bucket, Bucket=bucket)
+            return
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code not in {"404", "NoSuchBucket", "NotFound"}:
+                logger.warning("cannot verify S3 bucket %s: %s", bucket, exc)
+                return
+        except BotoCoreError as exc:
+            logger.warning("cannot reach S3 to verify bucket %s: %s", bucket, exc)
+            return
+
+        try:
+            await asyncio.to_thread(self._create_bucket, bucket)
+            logger.info("created S3 bucket %s", bucket)
+        except (BotoCoreError, ClientError) as exc:
+            logger.warning("failed to create S3 bucket %s: %s", bucket, exc)
+
+    def _create_bucket(self, bucket: str) -> None:
+        region = self._settings.aws.region
+        # us-east-1 rejects an explicit LocationConstraint.
+        if region and region != "us-east-1":
+            self.client.create_bucket(
+                Bucket=bucket, CreateBucketConfiguration={"LocationConstraint": region}
+            )
+        else:
+            self.client.create_bucket(Bucket=bucket)

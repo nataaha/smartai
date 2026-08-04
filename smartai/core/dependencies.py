@@ -1,4 +1,6 @@
-from fastapi import Request
+from typing import Annotated, Optional
+
+from fastapi import Depends, Request
 from casdoor import AsyncCasdoorSDK
 
 from functools import lru_cache
@@ -13,10 +15,13 @@ from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
 from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connection.typesense_manager import TypesenseManager
+from smartai.connectors.sinks.lakehouse import LakehouseStreamService
+from smartai.connectors.sources.producer import RecordProducer
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.core.settings import AppState, Settings
 from smartai.database.vector import MilvusVectorHandler
+from smartai.connection.storage_manager import AWSS3Manager
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
     return TypesenseManager(**kwargs)
@@ -57,8 +62,14 @@ async def get_cache_manager() -> ValkeyManager:
 def get_mongodb_manager() -> MongoDBManager:
     return MongoDBManager()
 
+def get_s3_manager(settings: Settings) -> AWSS3Manager:
+    return AWSS3Manager(settings=settings)
+
 def get_cache_client(request: Request) -> ValkeyManager:
     return request.app.cache_client
+
+def get_s3_client(request: Request) -> AWSS3Manager:
+    return request.app.s3_client
 
 async def get_mongo_client(request: Request) -> MongoDBManager:
     return request.app.db_client
@@ -82,8 +93,25 @@ async def get_ts_client(request: Request) -> TypesenseManager:
     return request.app.ts_client
 
 def get_settings(request: Request) -> AppState:
+    """Startup-created lakehouse singletons (Iceberg catalog, S3 client)."""
     return request.app.settings
 
 @lru_cache
 def get_app_settings() -> Settings:
     return Settings.from_yaml()
+
+def get_producer(request: Request) -> RecordProducer:
+    return request.app.producer
+
+def get_lakehouse_stream(request: Request) -> Optional[LakehouseStreamService]:
+    """The running QuixStreams ingest pipeline, or None when it failed to start."""
+    return getattr(request.app, "lakehouse_stream", None)
+
+
+S3Depends = Annotated[AWSS3Manager, Depends(get_s3_client)]
+CacheDepends = Annotated[ValkeyManager, Depends(get_cache_client)]
+AppStateDepends = Annotated[AppState, Depends(get_settings)]
+SettingsDepends = Annotated[Settings, Depends(get_app_settings)]
+LakehouseStreamDepends = Annotated[
+    Optional[LakehouseStreamService], Depends(get_lakehouse_stream)
+]

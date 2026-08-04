@@ -13,7 +13,7 @@ class SchemasModel(Document):
     action: str = "add"
     version: str ="1.0"
     description: Optional[str] = None
-    schema: dict[str,Any]
+    configSchema: dict[str,Any]
     
     model_config = ConfigDict(
         parse_doc_with_default_factories= True,

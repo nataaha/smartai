@@ -1,41 +1,242 @@
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any, Dict
+from functools import lru_cache
+from typing import Any, Optional
+from urllib.parse import urlsplit
 
 import boto3
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from pyiceberg.catalog.rest import RestCatalog
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from smartai.utils.config import sync_init_config
 
+
 class AWSSettings(BaseModel):
+    """`aws:` section of the YAML config.
+
+    The YAML uses the short key names (`bucket_name`, `region`, ...) while the code
+    historically referred to the `s3_`-prefixed names, so both are accepted.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
     access_key_id: str = ""
     secret_access_key: str = ""
-    region: str = "us-east-1"
-    s3_bucket_name: str = ""
-    s3_image_prefix: str = "images"
+    region: str = Field(default="us-west-2", validation_alias=AliasChoices("region", "s3_region"))
+    s3_bucket_name: str = Field(
+        default="", validation_alias=AliasChoices("bucket_name", "s3_bucket_name")
+    )
+    s3_warehouse: str = Field(
+        default="", validation_alias=AliasChoices("warehouse", "s3_warehouse")
+    )
+    s3_image_prefix: str = Field(
+        default="images", validation_alias=AliasChoices("image_prefix", "s3_image_prefix")
+    )
+    # Real AWS S3 needs virtual-hosted-style addressing; only MinIO-likes need path style.
+    s3_path_style_access: bool = Field(
+        default=False, validation_alias=AliasChoices("path_style_access", "s3_path_style_access")
+    )
+    # None means "use the default AWS endpoint" — boto3 rejects an empty string.
+    s3_endpoint: Optional[str] = Field(
+        default=None, validation_alias=AliasChoices("endpoint", "endpoint_url", "s3_endpoint")
+    )
+
+    @property
+    def endpoint_url(self) -> Optional[str]:
+        return self.s3_endpoint or None
+
+    def boto3_kwargs(self) -> dict[str, Any]:
+        """Keyword arguments for `boto3.client("s3", ...)`."""
+        kwargs: dict[str, Any] = {
+            "region_name": self.region,
+            "aws_access_key_id": self.access_key_id or None,
+            "aws_secret_access_key": self.secret_access_key or None,
+        }
+        if self.endpoint_url:
+            kwargs["endpoint_url"] = self.endpoint_url
+        if self.s3_path_style_access:
+            from botocore.config import Config as BotoConfig
+
+            kwargs["config"] = BotoConfig(s3={"addressing_style": "path"})
+        return kwargs
 
 
 class IcebergSettings(BaseModel):
-    catalog_uri: str = "http://localhost:8090/iceberg"
-    warehouse: str = "s3://smartai_lakehouse/warehouse"
+    """`iceberg:` section of the YAML config.
+
+    `catalog_uri` is the Gravitino server base URL (used for the metalake/catalog
+    bootstrap REST calls). `rest_uri` is Gravitino's *Iceberg REST catalog* endpoint,
+    which is what PyIceberg talks to; when unset it is derived from `catalog_uri`.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    catalog_uri: str = "http://localhost:8090"
+    rest_uri: Optional[str] = None
+    #: Gravitino's Iceberg REST service listens on this port by default; only used
+    #: to derive `rest_uri` when it isn't set explicitly.
+    rest_port: int = 9001
+    #: Path prefix the Iceberg REST service expects. Gravitino only requires one
+    #: when its REST server is configured with the multi-catalog `gravitino`
+    #: backend; a single-catalog deployment 404s on any prefix, so default to none.
+    rest_prefix: Optional[str] = None
+    #: Value sent as the `warehouse` config parameter to the REST catalog. Gravitino
+    #: treats it as a catalog name, so leave it unset unless your catalog needs it.
+    rest_warehouse: Optional[str] = None
+    #: PyIceberg REST auth manager: "noop" (unauthenticated), "oauth2", "basic", ...
+    auth_type: str = "noop"
+    auth_token: Optional[str] = None
+    #: Iceberg credential delegation ("vended-credentials" / "remote-signing").
+    #: We hold our own S3 credentials, and asking Gravitino to vend them fails
+    #: unless its REST server is configured with a credential provider — so the
+    #: default is to not request delegation at all.
+    access_delegation: Optional[str] = None
+    #: Base S3 location for table data.
+    warehouse: str = "s3://smartai-lakehouse/warehouse"
     namespace: str = "bronze"
     table: str = "observations"
-    gravitino_metalake: str = ""
+    # Table the streaming (image capture) pipeline sinks into.
+    capture_table: str = "image_captures"
+    metalake: Optional[str] = "default"
+    catalog: Optional[str] = "default"
+
+    @property
+    def rest_catalog_uri(self) -> str:
+        """The endpoint PyIceberg talks to (NOT the Gravitino admin API)."""
+        if self.rest_uri:
+            return self.rest_uri.rstrip("/")
+        parsed = urlsplit(self.catalog_uri)
+        host = parsed.hostname or "localhost"
+        scheme = parsed.scheme or "http"
+        return f"{scheme}://{host}:{self.rest_port}/iceberg"
+
+    @property
+    def table_identifier(self) -> tuple[str, str]:
+        return (self.namespace, self.table)
+
+    @property
+    def capture_table_identifier(self) -> tuple[str, str]:
+        return (self.namespace, self.capture_table)
+
+
+class BrokerSettings(BaseModel):
+    """`broker:` section of the YAML config (Kafka)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    servers: str = Field(
+        default="localhost:9092",
+        validation_alias=AliasChoices("servers", "broker_address", "bootstrap_servers"),
+    )
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+    topic_raw: str = "observations.raw"
+    consumer_group: str = "smartai-lakehouse-sink"
+    auto_offset_reset: str = "earliest"
+
+    # IcebergBatchingSink flush controls.
+    batch_size: int = 500
+    flush_interval: float = 10.0
+
+
+class S3ObjectSettings(BaseModel):
+    """The subset of S3 config the request handlers need."""
+
+    bucket_name: str = ""
+    image_prefix: str = "images"
+
+
+class AppState:
+    """Startup-created singletons stashed on `app.settings` (see `smartai.app.lifespan`)."""
+
+    catalog: RestCatalog
+    table_identifier: tuple[str, ...]
+    s3: "boto3.client"
+    s3_settings: S3ObjectSettings
+
+    def __init__(self) -> None:
+        self.catalog = None  # type: ignore[assignment]
+        self.table_identifier = ()
+        self.s3 = None  # type: ignore[assignment]
+        self.s3_settings = S3ObjectSettings()
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="allow")
-    aws: AWSSettings | None  = None
-    iceberg: IcebergSettings | None = None
+
+    aws: AWSSettings = Field(default_factory=AWSSettings)
+    iceberg: IcebergSettings = Field(default_factory=IcebergSettings)
+    broker: BrokerSettings = Field(default_factory=BrokerSettings)
+
+    max_image_bytes: int = 50 * 1024 * 1024  # 50 MB
 
     @classmethod
-    def from_yaml(cls):
-        data = sync_init_config()
+    def from_yaml(cls, path: Optional[str] = None) -> "Settings":
+        data = sync_init_config(path) if path else sync_init_config()
         return cls(**data)
 
-class AppState:
-    catalog: RestCatalog
-    table_identifier: tuple[str, ...]
-    s3: boto3.client
-    s3_settings: Dict[str, Any]
+    # ── Convenience accessors used by the streaming pipelines ────────────────
+
+    @property
+    def kafka_broker(self) -> str:
+        return self.broker.servers
+
+    @property
+    def kafka_topic_raw(self) -> str:
+        return self.broker.topic_raw
+
+    def iceberg_catalog_properties(self) -> dict[str, Any]:
+        """PyIceberg REST catalog properties — the single source of truth.
+
+        Gravitino exposes a standard Iceberg REST endpoint, so PyIceberg uses the
+        plain `rest` catalog type with S3 credentials for the underlying FileIO.
+        """
+        props: dict[str, Any] = {
+            "type": "rest",
+            "uri": self.iceberg.rest_catalog_uri,
+            "s3.region": self.aws.region,
+            # Without an explicit auth manager PyIceberg falls back to its legacy
+            # OAuth2 path and sends a literal `Authorization: Bearer None`, which
+            # unauthenticated catalogs (Gravitino included) reject with a 401.
+            "auth": {"type": self.iceberg.auth_type},
+            # PyIceberg defaults this header to "vended-credentials"; an empty
+            # value opts out (see IcebergSettings.access_delegation).
+            "header.X-Iceberg-Access-Delegation": self.iceberg.access_delegation or "",
+        }
+        if self.iceberg.auth_token:
+            props["auth"] = {
+                "type": self.iceberg.auth_type,
+                self.iceberg.auth_type: {"token": self.iceberg.auth_token},
+            }
+        # PyIceberg sends `warehouse` to /v1/config as a query parameter, and
+        # Gravitino resolves it as a *catalog name* — passing the s3:// path there
+        # 404s. Table locations are supplied explicitly at create time instead.
+        if self.iceberg.rest_warehouse:
+            props["warehouse"] = self.iceberg.rest_warehouse
+        if self.aws.access_key_id:
+            props["s3.access-key-id"] = self.aws.access_key_id
+        if self.aws.secret_access_key:
+            props["s3.secret-access-key"] = self.aws.secret_access_key
+        # Always explicit: the REST server's `defaults` are merged in underneath our
+        # properties, and a misconfigured `s3.endpoint` there would break FileIO.
+        props["s3.endpoint"] = self.s3_endpoint_url()
+        if self.aws.s3_path_style_access:
+            props["s3.path-style-access"] = "true"
+        if self.iceberg.rest_prefix:
+            props["prefix"] = self.iceberg.rest_prefix
+        return props
+
+    def s3_endpoint_url(self) -> str:
+        """Explicit S3 endpoint, so a bad server-side default can't win."""
+        return self.aws.endpoint_url or f"https://s3.{self.aws.region}.amazonaws.com"
+
+    def load_iceberg_catalog(self, name: str = "gravitino") -> RestCatalog:
+        return RestCatalog(name, **self.iceberg_catalog_properties())
+
+
+@lru_cache
+def get_base_settings() -> Settings:
+    """Process-wide settings loaded from the YAML config file."""
+    return Settings.from_yaml()

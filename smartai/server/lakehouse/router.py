@@ -1,63 +1,75 @@
-"""
-FastAPI service — writes observation records to Apache Iceberg (Bronze layer)
-and uploads images to AWS S3.
+"""Observation ingest API.
 
-Dependencies:
-    pip install fastapi uvicorn python-multipart boto3 pyiceberg pyarrow
-                pydantic-settings python-dotenv
+Two write paths share this router:
 
-Environment variables (see .env.example):
-    AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION
-    S3_BUCKET_NAME, S3_IMAGE_PREFIX
-    ICEBERG_CATALOG_URI, ICEBERG_WAREHOUSE, ICEBERG_NAMESPACE
+* **Synchronous** (`POST /observations`, `/observations/batch`) — the image goes to
+  S3 and the record is appended straight to the Bronze Iceberg table.
+* **Streaming** (`POST /observations/v1/stream`) — the image goes to S3 and the
+  metadata, enriched with the S3 path and the GPS coordinates, is pushed to the
+  QuixStreams `FastAPISource`. From there it flows onto the Kafka raw topic and is
+  sinked into the Iceberg capture table on S3 by `IcebergBatchingSink`. Gravitino
+  serves the Iceberg REST catalog that owns the schema.
 """
 
 from __future__ import annotations
 
-import io
+import asyncio
+import hashlib
+import json
+import logging
+import queue
 import uuid
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Any, Optional
 
-import pyarrow as pa
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import (
+    APIRouter,
     File,
     Form,
     HTTPException,
+    Query,
     UploadFile,
     status,
-    Depends,
-    APIRouter
 )
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, ValidationError
 
-
-from pydantic import BaseModel, Field
-from smartai.auth.utils import get_current_user
-
-
-from pyiceberg.types import *
-from smartai.connectors.pipelines.fastapi_source import FastAPISource
-from smartai.core.dependencies import get_settings
+from smartai.connection.storage_manager import AWSS3Manager
+from smartai.core.dependencies import (
+    AppStateDepends,
+    LakehouseStreamDepends,
+    S3Depends,
+    SettingsDepends,
+)
 from smartai.core.settings import AppState
+from smartai.server.lakehouse.schema import (
+    OBSERVATION_TABLE_SPEC,
+    CaptureMetadata,
+    ImageCaptureRecord,
+    IngestResponse,
+)
 
-
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/observations",
-    tags =["observation"],
-    dependencies=[Depends(get_current_user)]
+    tags=["observation"],
+    # dependencies=[Depends(get_current_user)]
 )
 
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/tiff"}
+
+
 # ── Pydantic models ───────────────────────────────────────────────────────────
+
 
 class ObservationRecord(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     count: int | None = None
-    lat: float | None = None
-    long: float | None = None
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    long: float | None = Field(default=None, ge=-180, le=180)
     image_path: str | None = None
     comments: str | None = None
     ingested_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -65,8 +77,8 @@ class ObservationRecord(BaseModel):
 
 class ObservationResponse(BaseModel):
     id: str
-    image_path: str | None
-    iceberg_snapshot_id: int
+    image_path: str | None = None
+    iceberg_snapshot_id: int | None = None
     message: str = "Record written successfully"
 
 
@@ -79,117 +91,157 @@ class HealthResponse(BaseModel):
     catalog: str
     table: str
     s3_bucket: str
+    stream: str
 
-source = FastAPISource(name="ObservationsApiSource")
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/tiff"}
-MAX_IMAGE_BYTES = 50 * 1024 * 1024  # 50 MB
 
-
-def _upload_image_to_s3(file: UploadFile, record_id: str, app_state: AppState = Depends(get_settings)) -> str:
-    """Upload image bytes to S3 and return the s3:// URI."""
-    if file.content_type not in ALLOWED_IMAGE_TYPES:
+def _require_image_type(content_type: Optional[str]) -> str:
+    if (content_type or "").lower() not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Unsupported image type: {file.content_type}. "
-                   f"Allowed: {', '.join(ALLOWED_IMAGE_TYPES)}",
+            detail=f"Unsupported image type: {content_type}. "
+            f"Allowed: {', '.join(sorted(ALLOWED_IMAGE_TYPES))}",
         )
+    return (content_type or "").lower()
 
-    data = file.file.read()
-    if len(data) > MAX_IMAGE_BYTES:
+
+async def _read_image(image: UploadFile, max_bytes: int) -> bytes:
+    """Read the upload, rejecting anything over the configured size limit."""
+    if image.size is not None and image.size > max_bytes:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Image exceeds 50 MB limit ({len(data) / 1_048_576:.1f} MB).",
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=f"Image exceeds the {max_bytes / 1_048_576:.0f} MB limit.",
         )
+    data = await image.read()
+    if not data:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Empty image.")
+    if len(data) > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=f"Image exceeds the {max_bytes / 1_048_576:.0f} MB limit "
+            f"({len(data) / 1_048_576:.1f} MB).",
+        )
+    return data
 
-    ext = (file.filename or "image.jpg").rsplit(".", 1)[-1].lower()
-    date_prefix = datetime.now(timezone.utc).strftime("%Y/%m/%d")
-    s3_key = f"{app_state.s3_settings.image_prefix}/{date_prefix}/{record_id}.{ext}"
 
+async def _upload_image(
+    s3: AWSS3Manager,
+    image: UploadFile,
+    record_id: str,
+    data: bytes,
+    *,
+    device_id: str = "observations",
+    **metadata: str,
+) -> tuple[str, str]:
+    """Store the image in S3; returns `(s3_uri, s3_key)`."""
+    content_type = _require_image_type(image.content_type)
+    key = s3.build_key(device_id, record_id, content_type)
     try:
-        app_state.s3.put_object(
-            Bucket=app_state.s3_settings.bucket_name,
-            Key=s3_key,
-            Body=io.BytesIO(data),
-            ContentType=file.content_type,
-            Metadata={"record-id": record_id},
-        )
+        uri = await s3.put(key, data, content_type, record_id=record_id, **metadata)
     except (BotoCoreError, ClientError) as exc:
+        logger.exception("S3 upload failed for %s", key)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"S3 upload failed: {exc}",
         ) from exc
+    return uri, key
 
-    return f"s3://{app_state.s3_settings.bucket_name}/{s3_key}"
 
-
-def _write_to_iceberg(records: list[ObservationRecord], app_state: AppState = Depends(get_settings)) -> int:
-    """Append records to the Iceberg table and return the new snapshot ID."""
+def _append_observations(app_state: AppState, records: list[ObservationRecord]) -> Optional[int]:
+    """Append records to the Bronze Iceberg table; returns the new snapshot id."""
+    if app_state.catalog is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Iceberg catalog is not available; check the lakehouse configuration.",
+        )
     table = app_state.catalog.load_table(app_state.table_identifier)
-
-    arrow_table = pa.table(
-        {
-            "id":          pa.array([r.id for r in records],          type=pa.string()),
-            "name":        pa.array([r.name for r in records],        type=pa.string()),
-            "count":       pa.array([r.count for r in records],       type=pa.int64()),
-            "lat":         pa.array([r.lat for r in records],         type=pa.float64()),
-            "long":        pa.array([r.long for r in records],        type=pa.float64()),
-            "image_path":  pa.array([r.image_path for r in records],  type=pa.string()),
-            "comments":    pa.array([r.comments for r in records],    type=pa.string()),
-            "ingested_at": pa.array(
-                [r.ingested_at.replace(tzinfo=None) for r in records],
-                type=pa.timestamp("us"),
-            ),
-        }
-    )
-
+    arrow_table = OBSERVATION_TABLE_SPEC.to_arrow([r.model_dump(mode="json") for r in records])
     table.append(arrow_table)
-    return table.current_snapshot().snapshot_id  # type: ignore[union-attr]
+    snapshot = table.current_snapshot()
+    return snapshot.snapshot_id if snapshot else None
+
+
+async def _write_to_iceberg(
+    app_state: AppState, records: list[ObservationRecord]
+) -> Optional[int]:
+    # PyIceberg is blocking; keep it off the event loop.
+    return await asyncio.to_thread(_append_observations, app_state, records)
+
+
+def _parse_metadata(raw: Optional[str]) -> CaptureMetadata:
+    if not raw:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="metadata is required (JSON-encoded CaptureMetadata, "
+            "sent as a form field or a query parameter).",
+        )
+    try:
+        return CaptureMetadata.model_validate(json.loads(raw))
+    except (json.JSONDecodeError, ValidationError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
+
 @router.get("/health", response_model=HealthResponse, tags=["ops"])
-def health(app_state: AppState = Depends(get_settings)):
-    """Liveness check — verifies catalog and S3 are reachable."""
+async def health(
+    app_state: AppStateDepends,
+    s3: S3Depends,
+    stream: LakehouseStreamDepends,
+) -> HealthResponse:
+    """Liveness check — verifies the Iceberg catalog and S3 are reachable."""
+    if app_state.catalog is None:
+        raise HTTPException(status_code=503, detail="Iceberg catalog is not configured.")
     try:
-        app_state.catalog.load_table(app_state.table_identifier)
+        await asyncio.to_thread(app_state.catalog.load_table, app_state.table_identifier)
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Iceberg unavailable: {exc}")
+        raise HTTPException(status_code=503, detail=f"Iceberg unavailable: {exc}") from exc
+
     return HealthResponse(
-        status="ok"
+        status="ok",
+        catalog=str(app_state.catalog.name),
+        table=".".join(app_state.table_identifier),
+        s3_bucket=s3.bucket,
+        stream="running" if (stream is not None and stream.running) else "stopped",
     )
 
 
 @router.post(
-    "/observations",
+    "/",
     response_model=ObservationResponse,
     status_code=status.HTTP_201_CREATED,
     tags=["ingest"],
     summary="Submit one observation with an optional image",
 )
 async def create_observation(
+    app_state: AppStateDepends,
+    s3: S3Depends,
+    settings: SettingsDepends,
     name: Annotated[str, Form()],
     count: Annotated[int | None, Form()] = None,
     lat: Annotated[float | None, Form()] = None,
     long: Annotated[float | None, Form()] = None,
     comments: Annotated[str | None, Form()] = None,
     image: Annotated[UploadFile | None, File()] = None,
-):
+) -> ObservationResponse:
     """
     Accept a multipart/form-data request with observation fields and an
     optional image file. The image is stored in S3; its URI is embedded
-    in the Iceberg record.
+    in the Iceberg record together with the GPS coordinates.
     """
     record = ObservationRecord(name=name, count=count, lat=lat, long=long, comments=comments)
 
     if image and image.filename:
-        record.image_path = _upload_image_to_s3(image, record.id)
+        data = await _read_image(image, settings.max_image_bytes)
+        record.image_path, _key = await _upload_image(s3, image, record.id, data)
 
-    snapshot_id = _write_to_iceberg([record])
-    source.push(record)
+    snapshot_id = await _write_to_iceberg(app_state, [record])
+
     return ObservationResponse(
         id=record.id,
         image_path=record.image_path,
@@ -198,13 +250,16 @@ async def create_observation(
 
 
 @router.post(
-    "/observations/batch",
+    "/batch",
     response_model=list[ObservationResponse],
     status_code=status.HTTP_201_CREATED,
     tags=["ingest"],
     summary="Submit multiple observations without images (JSON body)",
 )
-async def create_observations_batch(payload: BatchObservationRequest):
+async def create_observations_batch(
+    app_state: AppStateDepends,
+    payload: BatchObservationRequest,
+) -> list[ObservationResponse]:
     """
     Bulk-insert observations as a JSON array. Images must be uploaded
     separately via POST /observations or POST /observations/{id}/image.
@@ -215,7 +270,7 @@ async def create_observations_batch(payload: BatchObservationRequest):
     if len(payload.records) > 1000:
         raise HTTPException(status_code=400, detail="Maximum batch size is 1000 records.")
 
-    snapshot_id = _write_to_iceberg(payload.records)
+    snapshot_id = await _write_to_iceberg(app_state, payload.records)
 
     return [
         ObservationResponse(
@@ -228,26 +283,32 @@ async def create_observations_batch(payload: BatchObservationRequest):
 
 
 @router.post(
-    "/observations/{record_id}/image",
+    "/{record_id}/image",
     response_model=ObservationResponse,
     status_code=status.HTTP_201_CREATED,
     tags=["ingest"],
     summary="Attach an image to an existing record ID",
 )
 async def attach_image(
+    app_state: AppStateDepends,
+    s3: S3Depends,
+    settings: SettingsDepends,
     record_id: str,
     image: Annotated[UploadFile, File()],
-):
+) -> ObservationResponse:
     """
     Upload an image for a record that was already written (e.g. via the
     batch endpoint). Writes a new Iceberg record containing only the ID
     and image_path; downstream Silver transforms should MERGE on ID.
     """
-    image_path = _upload_image_to_s3(image, record_id)
+    data = await _read_image(image, settings.max_image_bytes)
+    image_path, _key = await _upload_image(s3, image, record_id, data)
 
     # Write a minimal update record — Silver layer merges on `id`
-    update_record = ObservationRecord(id=record_id, name="__image_update__", image_path=image_path)
-    snapshot_id = _write_to_iceberg([update_record])
+    update_record = ObservationRecord(
+        id=record_id, name="__image_update__", image_path=image_path
+    )
+    snapshot_id = await _write_to_iceberg(app_state, [update_record])
 
     return ObservationResponse(
         id=record_id,
@@ -257,11 +318,11 @@ async def attach_image(
 
 
 @router.delete(
-    "/observations/{record_id}/image",
+    "/{record_id}/image",
     tags=["ingest"],
     summary="Remove an image from S3 by record ID (by known S3 key pattern)",
 )
-async def delete_image(record_id: str, date: str, app_state: AppState = Depends(get_settings)):
+async def delete_image(s3: S3Depends, record_id: str, date: str, device_id: str = "observations"):
     """
     Delete an image from S3. Provide the ISO date (YYYY-MM-DD) the image
     was uploaded on. Iceberg records are immutable; the deletion is
@@ -269,28 +330,32 @@ async def delete_image(record_id: str, date: str, app_state: AppState = Depends(
 
     Example: DELETE /observations/abc-123/image?date=2026-04-11
     """
-    prefix = f"{app_state.s3_settings.image_prefix}/{date.replace('-', '/')}/{record_id}"
+    prefix_root = s3.image_prefix.strip("/")
+    head = f"{prefix_root}/" if prefix_root else ""
+    prefix = f"{head}raw/{date.replace('-', '/')}/{device_id}/{record_id}"
     try:
-        resp = app_state.s3.list_objects_v2(Bucket=app_state.s3_settings.bucket_name, Prefix=prefix)
-        objects = resp.get("Contents", [])
-        if not objects:
-            raise HTTPException(status_code=404, detail=f"No image found for record {record_id} on {date}")
-        for obj in objects:
-            app_state.s3.delete_object(Bucket=app_state.s3_settings.bucket_name, Key=obj["Key"])
+        deleted = await s3.delete_prefix(prefix)
     except (BotoCoreError, ClientError) as exc:
-        raise HTTPException(status_code=502, detail=f"S3 delete failed: {exc}")
+        raise HTTPException(status_code=502, detail=f"S3 delete failed: {exc}") from exc
 
-    return JSONResponse({"message": f"Deleted {len(objects)} object(s) for record {record_id}"})
+    if not deleted:
+        raise HTTPException(
+            status_code=404, detail=f"No image found for record {record_id} on {date}"
+        )
+
+    return JSONResponse({"message": f"Deleted {deleted} object(s) for record {record_id}"})
 
 
 @router.get(
-    "/observations/table/snapshots",
+    "/table/snapshots",
     tags=["ops"],
     summary="List recent Iceberg snapshots for the Bronze table",
 )
-def list_snapshots(limit: int = 10, app_state: AppState = Depends(get_settings)):
+async def list_snapshots(app_state: AppStateDepends, limit: int = 10) -> list[dict[str, Any]]:
     """Useful for debugging — shows recent Iceberg commits."""
-    table = app_state.catalog.load_table(app_state.table_identifier)
+    if app_state.catalog is None:
+        raise HTTPException(status_code=503, detail="Iceberg catalog is not configured.")
+    table = await asyncio.to_thread(app_state.catalog.load_table, app_state.table_identifier)
     snapshots = table.metadata.snapshots or []
     recent = sorted(snapshots, key=lambda s: s.timestamp_ms, reverse=True)[:limit]
     return [
@@ -302,3 +367,73 @@ def list_snapshots(limit: int = 10, app_state: AppState = Depends(get_settings))
         }
         for s in recent
     ]
+
+
+@router.post(
+    "/v1/stream",
+    response_model=IngestResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    tags=["ingest"],
+    summary="Stream an image capture: S3 upload + Kafka -> Iceberg",
+)
+async def ingest_capture(
+    s3: S3Depends,
+    settings: SettingsDepends,
+    stream: LakehouseStreamDepends,
+    image: UploadFile = File(..., description="The captured image"),
+    metadata: Optional[str] = Form(None, description="JSON-encoded CaptureMetadata"),
+    metadata_query: Optional[str] = Query(
+        None, alias="metadata", description="JSON-encoded CaptureMetadata (query alternative)"
+    ),
+) -> IngestResponse:
+    """Upload the image to S3, then stream the enriched metadata to the lakehouse.
+
+    The record published downstream carries the GPS coordinates from the request
+    plus the `s3://` path of the stored image — the bytes themselves never touch
+    Kafka.
+    """
+    # 1. Parse + validate metadata (form field wins over the query parameter).
+    meta = _parse_metadata(metadata or metadata_query)
+    content_type = _require_image_type(image.content_type)
+
+    # 2. Read + guard the image size.
+    data = await _read_image(image, settings.max_image_bytes)
+    capture_id = str(uuid.uuid4())
+    sha256 = hashlib.sha256(data).hexdigest()
+
+    # 3. Store the bytes in S3, keyed by day/device/capture.
+    image_uri, image_key = await _upload_image(
+        s3,
+        image,
+        capture_id,
+        data,
+        device_id=meta.device_id,
+        sha256=sha256,
+    )
+
+    # 4. Build the canonical record: metadata + GPS + S3 path.
+    record = ImageCaptureRecord.from_metadata(
+        capture_id=capture_id,
+        meta=meta,
+        image_uri=image_uri,
+        image_key=image_key,
+        image_bytes=len(data),
+        image_sha256=sha256,
+        content_type=content_type,
+    )
+
+    # 5. Hand it to the QuixStreams source; the sink appends it to Iceberg.
+    if stream is None or not stream.running:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Lakehouse streaming pipeline is not running.",
+        )
+    try:
+        stream.push(record)
+    except queue.Full as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Ingest buffer is full; retry shortly.",
+        ) from exc
+
+    return IngestResponse(capture_id=capture_id, image_uri=image_uri)

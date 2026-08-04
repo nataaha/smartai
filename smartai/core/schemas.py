@@ -52,7 +52,7 @@ class ApiAuditLog(Document, CommonDocumentModel):
 
 
 class OutboxEvent(Document):
-    aggregate: str
+    analytics: str
     payload: dict
     processed: bool = False
     created_at: datetime = datetime.utcnow()

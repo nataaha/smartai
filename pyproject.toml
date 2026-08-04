@@ -16,6 +16,7 @@ classifiers = [
 dependencies = [
     "aiofiles>=25.1.0",
     "asyncpg>=0.31.0",
+    "aioboto3>=15.0.0",
     "beanie>=2.0.1",
     "casdoor>=1.41.0",
     "celery[redis]==5.6.3",
@@ -58,7 +59,7 @@ dependencies = [
     "polars>=1.0.0",
     "pyarrow==23.0.1",
     "pydantic>=2.7.2",
-    "pyiceberg==0.11.0",
+    "pyiceberg[pyarrow,s3fs]==0.11.0",
     "pyjwt>=2.10.1",
     "pymilvus[model]>=3.0.0",
     "pymongo>=4.15.5",
@@ -93,3 +94,8 @@ packages = ["smartai"]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "boto3-stubs[s3]>=1.43.36",
+]

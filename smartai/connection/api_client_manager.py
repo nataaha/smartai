@@ -83,7 +83,8 @@ class ApiClient(BaseModel):
             await self.close()
 
     async def close(self):
-        self.client.aclose()
+        await self.client.aclose()
+        
     async def fetch_multiple(
         self, params: List[AppIntegrationQueryRequest]
     ) -> AsyncGenerator[List[Tuple[str, Dict[str, Any]]], None]:

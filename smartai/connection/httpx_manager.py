@@ -89,7 +89,7 @@ class HTTPXManager(BaseModel):
         return None
 
     @asynccontextmanager
-    async def session(self, timeout: float = 30.0, **kwargs)->AsyncGenerator[AsyncClient, None]:
+    async def session(self, **kwargs)->AsyncGenerator[AsyncClient, None]:
         """Async context manager for httpx sessions with built-in error handling"""
         url = await self.get_config(params=self.params)
         async with AsyncClient(
@@ -131,8 +131,6 @@ class HTTPXManager(BaseModel):
     async def get_client(
         self,
         base_url: str = None,
-        timeout: float = None,
-        limits: Limits = None,
         **kwargs
     ) -> AsyncGenerator[AsyncClient, None]:
         """Get or create a domain-specific connection pool"""

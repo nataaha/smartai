@@ -10,6 +10,7 @@ from quixstreams.kafka import ConnectionConfig
 from quixstreams import Application
 
 
+from smartai.core.settings import get_base_settings
 from smartai.database.duckdb_sink import DuckDBSink
 from smartai.database.opensearch_sink import OpenSearchSink
 
@@ -91,7 +92,9 @@ class StreamingTaskApp(Application):
                 self._run_sources()
 
 async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues', bulk: bool =False):  
-    app = StreamingTaskApp(kafka_brokers=brokers, broker_address=brokers, consumer_group="stream_demo")
+    settings = get_base_settings().from_yaml()
+    broker_address = settings.get('broker').get('servers')
+    app = StreamingTaskApp(kafka_brokers=broker_address, broker_address=broker_address, consumer_group="stream_demo")
     topic = app.topic(f"dhis2-stream-{resource}")
     with app.get_producer() as producer:
         if(bulk):

@@ -112,7 +112,7 @@ class UISchemaPageElement(BaseModel):
     """
     options: Optional[Dict[str,Any]] = Field(default_factory=dict)
     uischema: UISchemaElement =  Field(default_factory=dict)
-    schema: Optional[str] = Field(default="add")
+    configSchema: Optional[str] = Field(default="add")
     subMenu: Optional[List[UISchemaPageElement]] = []
     class Config:
         arbitrary_types_allowed = True
