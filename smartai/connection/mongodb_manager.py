@@ -218,7 +218,7 @@ class MongoDBManager(BaseModel):
             return False
 
     async def get_readiness(self) -> bool:
-        if not await self.health():
+        if not await self.get_health():
             return False
         if not await self.validate_encryption() and self.enable_encryption:
             return False

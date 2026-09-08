@@ -137,8 +137,8 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
     access_token = token.get("access_token")
     if access_token:
         user = auth.sdk.parse_jwt_token(access_token)
-        print(f"user:{user}")
-        print(f"Device Pub:{device_pub}")
+        #print(f"user:{user}")
+        #print(f"Device Pub:{device_pub}")
         if not user:
             return { "status_code": 401, "detail": "Invalid token"}
         """if device_pub:
