@@ -15,6 +15,7 @@ from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
 from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connection.typesense_manager import TypesenseManager
+from smartai.connectors.sinks.clickhouse import IcebergClickHouseSync
 from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.connectors.sources.producer import RecordProducer
 from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
@@ -107,6 +108,16 @@ def get_lakehouse_stream(request: Request) -> Optional[LakehouseStreamService]:
     """The running QuixStreams ingest pipeline, or None when it failed to start."""
     return getattr(request.app, "lakehouse_stream", None)
 
+def get_iceberg_clickhouse_sync(request: Request) -> IcebergClickHouseSync:
+    """Iceberg -> ClickHouse materialisation + query service (see `lifespan`)."""
+    sync = getattr(request.app, "iceberg_clickhouse_sync", None)
+    if sync is None:
+        # The startup hook could not build it (no ClickHouse config); build one
+        # lazily so the route can report the real failure instead of a 500.
+        sync = IcebergClickHouseSync(settings=get_app_settings())
+        request.app.iceberg_clickhouse_sync = sync
+    return sync
+
 
 S3Depends = Annotated[AWSS3Manager, Depends(get_s3_client)]
 CacheDepends = Annotated[ValkeyManager, Depends(get_cache_client)]
@@ -114,4 +125,7 @@ AppStateDepends = Annotated[AppState, Depends(get_settings)]
 SettingsDepends = Annotated[Settings, Depends(get_app_settings)]
 LakehouseStreamDepends = Annotated[
     Optional[LakehouseStreamService], Depends(get_lakehouse_stream)
+]
+IcebergClickHouseDepends = Annotated[
+    IcebergClickHouseSync, Depends(get_iceberg_clickhouse_sync)
 ]

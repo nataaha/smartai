@@ -42,3 +42,5 @@ smartai/utils/migrate_data.py
 dist/
 .pytest_cache/
 .vscode
+# Local credentials for the Iceberg REST catalog container
+docker/gravitino.env

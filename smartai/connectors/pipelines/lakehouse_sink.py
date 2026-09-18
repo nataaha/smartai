@@ -97,8 +97,35 @@ class IcebergBatchingSink(BatchingSink):
 
     # ── write path ───────────────────────────────────────────────────────────
 
-    def _to_arrow(self, rows: list[dict[str, Any]]) -> pa.Table:
-        return self.table_spec.to_arrow(rows)
+    def _to_arrow(self, rows: list[dict[str, Any]]) -> Optional[pa.Table]:
+        """Coerce rows onto the table schema, dropping (and logging) bad records.
+
+        A record that can never be written must not fail the whole batch: the
+        offset would never be committed and the pipeline would crash-loop on it.
+        """
+        required = [f.name for f in self.table_spec.iceberg_schema.fields if f.required]
+        coerced: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                out = self.table_spec.coerce(row)
+                missing = [name for name in required if out.get(name) is None]
+                if missing:
+                    raise ValueError(f"missing required field(s): {', '.join(missing)}")
+            except Exception as exc:
+                logger.error(
+                    "dropping record %r for %s.%s: %s",
+                    row.get(self.table_spec.key_field),
+                    self.namespace,
+                    self.table_name,
+                    exc,
+                )
+                continue
+            coerced.append(out)
+        if not coerced:
+            return None
+        if self._arrow_schema is None:
+            self._arrow_schema = self.table_spec.arrow_schema
+        return pa.Table.from_pylist(coerced, schema=self._arrow_schema)
 
     @staticmethod
     def _rows(items) -> list[dict[str, Any]]:
@@ -118,10 +145,11 @@ class IcebergBatchingSink(BatchingSink):
         total = 0
         for chunk in batch.iter_chunks(self.chunk_size):
             rows = self._rows(chunk)
-            if not rows:
+            arrow = self._to_arrow(rows) if rows else None
+            if arrow is None:
                 continue
-            table.append(self._to_arrow(rows))
-            total += len(rows)
+            table.append(arrow)
+            total += arrow.num_rows
 
         if not total:
             return
@@ -190,8 +218,11 @@ class ExactlyOnceIcebergSink(IcebergBatchingSink):
                 logger.info("all %s record(s) already present; skipping chunk", len(rows))
                 continue
 
-            table.append(self._to_arrow(new_rows))
-            total += len(new_rows)
+            arrow = self._to_arrow(new_rows)
+            if arrow is None:
+                continue
+            table.append(arrow)
+            total += arrow.num_rows
 
         if not total:
             return

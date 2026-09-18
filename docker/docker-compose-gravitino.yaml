@@ -1,0 +1,77 @@
+# Iceberg REST catalog for SmartAI, backed by AWS S3.
+#
+# This is deliberately a *separate* service from the one the ERP stack runs: that
+# one points its S3FileIO at MinIO (s3://erp-lake/warehouse), and a REST catalog
+# writes table metadata with its own credentials, so it cannot serve tables that
+# live in AWS S3. Pointing it at AWS would take the ERP warehouse with it.
+#
+# Two defaults in the image are traps — both must be overridden:
+#   catalog-backend = memory   catalog is lost on every restart, silently
+#   warehouse       = /tmp     data is written inside the container
+#
+# The server config is a Java properties file with no environment interpolation,
+# so the entrypoint renders it from the environment before starting the server.
+#
+# Usage:
+#   cp docker/gravitino.env.example docker/gravitino.env   # then fill in the keys
+#   podman-compose -f docker/docker-compose-gravitino.yaml up -d
+#
+# Then set `iceberg.rest_uri: http://localhost:9182/iceberg` in the app config.
+
+services:
+  gravitino-iceberg-rest:
+    image: docker.io/apache/gravitino-iceberg-rest:1.3.0
+    container_name: smartai-gravitino-iceberg-rest
+    restart: unless-stopped
+    env_file:
+      - gravitino.env
+    ports:
+      # Host 9182 keeps clear of the ERP stack's 9181.
+      - "9182:9001"
+    volumes:
+      # The SQLite catalog lives here; without this volume every table
+      # definition is lost when the container is recreated.
+      - gravitino-data:/opt/gravitino-iceberg-rest-server/data
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        : "$${SMARTAI_S3_ACCESS_KEY:?set it in docker/gravitino.env}"
+        : "$${SMARTAI_S3_SECRET:?set it in docker/gravitino.env}"
+        conf=/opt/gravitino-iceberg-rest-server/conf/gravitino-iceberg-rest-server.conf
+        cat > "$$conf" <<EOF
+        gravitino.iceberg-rest.host = 0.0.0.0
+        gravitino.iceberg-rest.httpPort = 9001
+        gravitino.iceberg-rest.shutdown.timeout = 3000
+        # A file-backed catalog: the in-memory default loses every table on restart.
+        gravitino.iceberg-rest.catalog-backend = jdbc
+        gravitino.iceberg-rest.uri = jdbc:sqlite:/opt/gravitino-iceberg-rest-server/data/catalog.db
+        # SQLite is the only JDBC driver shipped in this image.
+        gravitino.iceberg-rest.jdbc-driver = org.sqlite.JDBC
+        gravitino.iceberg-rest.jdbc-user = gravitino
+        gravitino.iceberg-rest.jdbc-password = gravitino
+        gravitino.iceberg-rest.jdbc-initialize = true
+        gravitino.iceberg-rest.jdbc.schema-version = V1
+        gravitino.iceberg-rest.warehouse = $${SMARTAI_WAREHOUSE}
+        gravitino.iceberg-rest.io-impl = org.apache.iceberg.aws.s3.S3FileIO
+        gravitino.iceberg-rest.s3-region = $${SMARTAI_S3_REGION}
+        gravitino.iceberg-rest.s3-access-key-id = $${SMARTAI_S3_ACCESS_KEY}
+        gravitino.iceberg-rest.s3-secret-access-key = $${SMARTAI_S3_SECRET}
+        # No s3-endpoint and no path-style-access: real AWS S3 uses
+        # virtual-hosted-style addressing at the default endpoint.
+        EOF
+        exec /bin/bash /opt/gravitino-iceberg-rest-server/bin/start-iceberg-rest-server.sh
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://localhost:9001/iceberg/v1/config
+          | grep -q '"defaults"' || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  gravitino-data:

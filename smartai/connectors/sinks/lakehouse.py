@@ -16,6 +16,7 @@ Three pieces live here:
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Optional
 
 from pyiceberg.catalog import Catalog
@@ -158,12 +159,17 @@ class LakehouseStreamService:
         settings: Optional[Settings] = None,
         exactly_once: bool = False,
         queue_maxsize: int = 10_000,
+        restart_interval: float = 30.0,
     ) -> None:
         self._settings = settings or get_base_settings()
         self._config = config or BrokerSinkConfig.from_settings(self._settings)
         self._exactly_once = exactly_once
         self._queue = new_push_queue(maxsize=queue_maxsize)
         self._process: Optional[multiprocessing.Process] = None
+        # Minimum seconds between restarts, so a broken broker/catalog doesn't
+        # turn every request into a process spawn.
+        self._restart_interval = restart_interval
+        self._last_start = 0.0
 
     @property
     def topic_name(self) -> str:
@@ -182,6 +188,7 @@ class LakehouseStreamService:
             name="lakehouse-ingest",
             daemon=False,
         )
+        self._last_start = time.monotonic()
         self._process.start()
         logger.info(
             "started lakehouse ingest pipeline (pid=%s, topic=%s, table=%s.%s)",
@@ -190,6 +197,26 @@ class LakehouseStreamService:
             self._config.namespace,
             self._config.table_name,
         )
+
+    def ensure_running(self) -> bool:
+        """Restart the pipeline if its process died; returns whether it is running.
+
+        Records already queued survive the restart, because the queue is owned by
+        this (API) process and handed to each new pipeline process.
+        """
+        if self.running:
+            return True
+        if time.monotonic() - self._last_start >= self._restart_interval:
+            if self._process is not None:
+                logger.error(
+                    "lakehouse ingest pipeline exited (exitcode=%s); restarting",
+                    self._process.exitcode,
+                )
+            try:
+                self.start()
+            except Exception:
+                logger.exception("failed to restart lakehouse ingest pipeline")
+        return self.running
 
     def push(self, record: Pushable) -> None:
         """Hand a record to the pipeline. Raises `queue.Full` under backpressure."""

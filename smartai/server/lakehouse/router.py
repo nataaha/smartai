@@ -1,4 +1,4 @@
-"""Observation ingest API.
+"""Observation ingest and query API.
 
 Two write paths share this router:
 
@@ -9,6 +9,14 @@ Two write paths share this router:
   QuixStreams `FastAPISource`. From there it flows onto the Kafka raw topic and is
   sinked into the Iceberg capture table on S3 by `IcebergBatchingSink`. Gravitino
   serves the Iceberg REST catalog that owns the schema.
+
+One read path serves them back:
+
+* `GET /observations/v1/stream` — ClickHouse reads the Iceberg files S3 already
+  holds (via `icebergS3`/`icebergS3Cluster`, or a `DataLakeCatalog` database over
+  Gravitino), materialises the new ones into its own ReplacingMergeTree sink table,
+  and the filtered/paged query results are returned from there. See
+  `smartai.connectors.sinks.clickhouse.IcebergClickHouseSync`.
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ from datetime import datetime, timezone
 from typing import Annotated, Any, Optional
 
 from botocore.exceptions import BotoCoreError, ClientError
+from clickhouse_connect.driver.exceptions import ClickHouseError, OperationalError
 from fastapi import (
     APIRouter,
     File,
@@ -36,8 +45,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from smartai.connection.storage_manager import AWSS3Manager
+from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.core.dependencies import (
     AppStateDepends,
+    IcebergClickHouseDepends,
     LakehouseStreamDepends,
     S3Depends,
     SettingsDepends,
@@ -46,8 +57,12 @@ from smartai.core.settings import AppState
 from smartai.server.lakehouse.schema import (
     OBSERVATION_TABLE_SPEC,
     CaptureMetadata,
+    CaptureQueryParams,
+    CaptureRow,
     ImageCaptureRecord,
     IngestResponse,
+    StreamQueryResponse,
+    SyncStats,
 )
 
 logger = logging.getLogger(__name__)
@@ -168,6 +183,15 @@ async def _write_to_iceberg(
 ) -> Optional[int]:
     # PyIceberg is blocking; keep it off the event loop.
     return await asyncio.to_thread(_append_observations, app_state, records)
+
+
+def _require_stream(stream: Optional[LakehouseStreamService]) -> LakehouseStreamService:
+    if stream is None or not stream.ensure_running():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Lakehouse streaming pipeline is not running.",
+        )
+    return stream
 
 
 def _parse_metadata(raw: Optional[str]) -> CaptureMetadata:
@@ -392,16 +416,19 @@ async def ingest_capture(
     plus the `s3://` path of the stored image — the bytes themselves never touch
     Kafka.
     """
-    # 1. Parse + validate metadata (form field wins over the query parameter).
+    # 1. Refuse early when the pipeline is down, so no orphaned image lands in S3.
+    _require_stream(stream)
+
+    # 2. Parse + validate metadata (form field wins over the query parameter).
     meta = _parse_metadata(metadata or metadata_query)
     content_type = _require_image_type(image.content_type)
 
-    # 2. Read + guard the image size.
+    # 3. Read + guard the image size.
     data = await _read_image(image, settings.max_image_bytes)
     capture_id = str(uuid.uuid4())
     sha256 = hashlib.sha256(data).hexdigest()
 
-    # 3. Store the bytes in S3, keyed by day/device/capture.
+    # 4. Store the bytes in S3, keyed by day/device/capture.
     image_uri, image_key = await _upload_image(
         s3,
         image,
@@ -411,7 +438,7 @@ async def ingest_capture(
         sha256=sha256,
     )
 
-    # 4. Build the canonical record: metadata + GPS + S3 path.
+    # 5. Build the canonical record: metadata + GPS + S3 path.
     record = ImageCaptureRecord.from_metadata(
         capture_id=capture_id,
         meta=meta,
@@ -422,18 +449,86 @@ async def ingest_capture(
         content_type=content_type,
     )
 
-    # 5. Hand it to the QuixStreams source; the sink appends it to Iceberg.
-    if stream is None or not stream.running:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Lakehouse streaming pipeline is not running.",
-        )
+    # 6. Hand it to the QuixStreams source; the sink appends it to Iceberg.
     try:
+        _require_stream(stream)
         stream.push(record)
-    except queue.Full as exc:
+    except (HTTPException, queue.Full) as exc:
+        # The record never made it downstream; don't leave the image behind.
+        try:
+            await s3.delete(image_key)
+        except (BotoCoreError, ClientError):
+            logger.exception("failed to remove orphaned image %s", image_key)
+        if isinstance(exc, HTTPException):
+            raise
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Ingest buffer is full; retry shortly.",
         ) from exc
 
     return IngestResponse(capture_id=capture_id, image_uri=image_uri)
+
+
+async def _attach_image_urls(
+    s3: AWSS3Manager, rows: list[dict[str, Any]], ttl_seconds: int
+) -> None:
+    """Add a short-lived presigned https URL to each row, in place."""
+    for row in rows:
+        key = row.get("image_key") or s3.key_from_uri(row.get("image_uri") or "")
+        if key:
+            row["image_url"] = await s3.presigned_url(key, expires_in=ttl_seconds)
+
+
+@router.get(
+    "/v1/stream",
+    response_model=StreamQueryResponse,
+    tags=["ingest query"],
+    summary=(
+        "Stream s3 uploaded Iceberg files (for images and metadata), and "
+        "automatically sink it to clickhouse sink, then expose the query results "
+        "from Clickhouse Sink on this route"
+    ),
+)
+async def query_capture_stream(
+    sync: IcebergClickHouseDepends,
+    s3: S3Depends,
+    settings: SettingsDepends,
+    params: Annotated[CaptureQueryParams, Query()],
+) -> StreamQueryResponse:
+    """Query the captures streamed into the lakehouse.
+
+    Every parameter is optional — with none of them, the newest 50 captures come
+    back. The request first materialises whatever Iceberg files S3 has gained since
+    the last run into the ClickHouse sink table (throttled by
+    `clickhouse.sync_min_interval`; `refresh=true` forces it, `sync=false` skips it
+    and serves what is already materialised), then reads the page back out of that
+    table.
+    """
+    try:
+        stats = (
+            await sync.sync(force=params.refresh)
+            if params.sync
+            else SyncStats(ran=False, skipped_reason="sync=false")
+        )
+        rows, total = await sync.query(params)
+    except (ClickHouseError, OperationalError) as exc:
+        logger.exception("ClickHouse query failed for %s", sync.table)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"ClickHouse unavailable: {exc}",
+        ) from exc
+
+    if params.include_image_urls and rows:
+        await _attach_image_urls(s3, rows, settings.clickhouse.image_url_ttl_seconds)
+
+    limit = min(params.limit, settings.clickhouse.max_page_size)
+    return StreamQueryResponse(
+        items=[CaptureRow.model_validate(row) for row in rows],
+        total=total,
+        limit=limit,
+        offset=params.offset,
+        has_more=params.offset + len(rows) < total,
+        source=sync.describe_source(),
+        table=sync.table,
+        sync=stats,
+    )

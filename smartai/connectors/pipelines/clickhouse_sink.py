@@ -1,3 +1,21 @@
+"""QuixStreams ClickHouse sinks, plus the definition of the capture serving table.
+
+Two sinks live here:
+
+* :class:`ClickHouseSink` — generic: one row per Kafka message, the payload kept in
+  a JSON column. Lands any topic without modelling it first.
+* :class:`ClickHouseCaptureSink` — typed: writes image-capture events into the same
+  ``ReplacingMergeTree`` table that
+  :class:`smartai.connectors.sinks.clickhouse.IcebergClickHouseSync` materialises the
+  Iceberg Bronze table into, so the streaming path and the Iceberg-files path
+  converge on one queryable table.
+
+:data:`CAPTURE_COLUMNS` / :func:`capture_table_ddl` are the single definition of that
+table. Its columns mirror :data:`~smartai.server.lakehouse.schema.CAPTURE_SCHEMA`, and
+rows are normalised through the same ``CAPTURE_TABLE_SPEC.coerce`` the Iceberg sink
+uses, so both sides always agree.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -6,16 +24,25 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from clickhouse_connect import get_client, get_async_client
+from clickhouse_connect import get_client
 from clickhouse_connect.driver.client import Client
 from clickhouse_connect.driver.exceptions import ClickHouseError, OperationalError
 
 from quixstreams.sinks.base import BatchingSink, SinkBackpressureError, SinkBatch
 from quixstreams.sinks.base.item import SinkItem
 
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import Settings, get_base_settings
+from smartai.server.lakehouse.schema import CAPTURE_TABLE_SPEC, IcebergTableSpec
 
-__all__ = ("ClickHouseSink",)
+__all__ = (
+    "CAPTURE_COLUMNS",
+    "CAPTURE_COLUMN_NAMES",
+    "ClickHouseCaptureSink",
+    "ClickHouseSink",
+    "capture_table_ddl",
+    "qualified_table",
+    "quote_identifier",
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +62,58 @@ _COLUMNS = [
     "version",
 ]
 
+#: The capture table, column by column, in insert order. Iceberg `timestamptz`
+#: becomes DateTime64(6, 'UTC'); optional Iceberg fields become Nullable.
+CAPTURE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("capture_id", "String"),
+    ("device_id", "String"),
+    ("asset_type", "LowCardinality(String)"),
+    ("asset_id", "Nullable(String)"),
+    ("lat", "Float64"),
+    ("lon", "Float64"),
+    ("altitude_m", "Nullable(Float64)"),
+    ("gps_accuracy_m", "Nullable(Float64)"),
+    ("captured_at", "DateTime64(6, 'UTC')"),
+    ("ingested_at", "DateTime64(6, 'UTC')"),
+    ("app_version", "Nullable(String)"),
+    ("notes", "Nullable(String)"),
+    ("image_uri", "String"),
+    ("image_key", "String"),
+    ("image_bytes", "UInt64"),
+    ("image_sha256", "String"),
+    ("content_type", "LowCardinality(String)"),
+)
+
+CAPTURE_COLUMN_NAMES: tuple[str, ...] = tuple(name for name, _type in CAPTURE_COLUMNS)
+
+
+def quote_identifier(name: str) -> str:
+    """Backtick-quote a ClickHouse identifier (these come from config, not users)."""
+    return "`" + name.replace("`", "``") + "`"
+
+
+def qualified_table(database: str, table: str) -> str:
+    return f"{quote_identifier(database)}.{quote_identifier(table)}"
+
+
+def capture_table_ddl(database: str, table: str) -> str:
+    """`CREATE TABLE IF NOT EXISTS` for the capture serving table.
+
+    ``ReplacingMergeTree(ingested_at)`` keyed on the capture id makes both writers
+    idempotent: replaying a Kafka offset, or re-reading an Iceberg window after the
+    watermark lookback, collapses to the newest row per capture on merge — and
+    immediately when the table is read with ``FINAL``.
+    """
+    columns = ",\n            ".join(f"{quote_identifier(n)} {t}" for n, t in CAPTURE_COLUMNS)
+    return f"""
+        CREATE TABLE IF NOT EXISTS {qualified_table(database, table)} (
+            {columns}
+        )
+        ENGINE = ReplacingMergeTree(ingested_at)
+        PARTITION BY toYYYYMM(captured_at)
+        ORDER BY (asset_type, device_id, capture_id)
+    """
+
 
 class ClickHouseSink(BatchingSink):
     """
@@ -43,6 +122,10 @@ class ClickHouseSink(BatchingSink):
     The target table is created on setup() if absent. Recommended engine:
 
         ReplacingMergeTree(version) ORDER BY (topic, partition, offset)
+
+    Any connection argument left as `None` is filled in from the `clickhouse:`
+    (legacy `dw:`) section of the YAML config — an explicitly passed value always
+    wins.
 
     :param host: ClickHouse host
     :param database: database name
@@ -56,26 +139,29 @@ class ClickHouseSink(BatchingSink):
 
     def __init__(
         self,
-        host: str,
-        database: str,
-        table: str,
-        port: int = 8123,
+        host: Optional[str] = None,
+        database: Optional[str] = None,
+        table: Optional[str] = None,
+        port: Optional[int] = None,
         username: Optional[str] = None,
         password: Optional[str] = None,
-        secure: bool = False,
+        secure: Optional[bool] = None,
         add_message_metadata: bool = False,
         add_topic_metadata: bool = False,
         value_selector: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
         settings: Optional[Dict[str, Any]] = None,
+        app_settings: Optional[Settings] = None,
     ) -> None:
         super().__init__()
-        self._host = host
-        self._database = database
-        self._table = table
-        self._port = port
-        self._username = username
-        self._password = password
-        self._secure = secure
+        # Config fills the gaps; whatever the caller passed explicitly is kept.
+        ch = self._clickhouse_settings(app_settings)
+        self._host = host if host is not None else ch.host
+        self._database = database if database is not None else ch.database
+        self._table = table if table is not None else ch.stream_table
+        self._port = port if port is not None else ch.port
+        self._username = username if username is not None else ch.username
+        self._password = password if password is not None else ch.password
+        self._secure = secure if secure is not None else ch.secure
         self._add_message_metadata = add_message_metadata
         self._add_topic_metadata = add_topic_metadata
         self._value_selector = value_selector
@@ -83,31 +169,20 @@ class ClickHouseSink(BatchingSink):
 
         self._client: Optional[Client] = None
 
-        # Overlay values from the data-lake profile, if present.
-        self._load_config()
-
     # ------------------------------------------------------------------ config
 
-    def _load_config(self) -> Optional[dict]:
-        """Overlay Data Lake (`dw`) configuration from YAML onto instance attrs."""
+    @staticmethod
+    def _clickhouse_settings(app_settings: Optional[Settings]):
+        """`clickhouse:`/`dw:` settings, falling back to defaults if unreadable."""
+        if app_settings is not None:
+            return app_settings.clickhouse
         try:
-            config = sync_init_config()
-        except Exception as e:  # config loading is best-effort
-            logger.warning("Could not load config: %s", e)
-            return None
+            return get_base_settings().clickhouse
+        except Exception as exc:  # config loading is best-effort
+            logger.warning("could not load ClickHouse config: %s", exc)
+            from smartai.core.settings import ClickHouseSettings
 
-        dw = (config or {}).get("dw")
-        if not dw:
-            logger.warning("Data lake profile ('dw') not found in config file")
-            return None
-
-        # Only override when the profile actually supplies a value.
-        self._host = dw.get("host") or self._host
-        self._port = dw.get("port") or self._port
-        self._username = dw.get("user") or self._username
-        self._password = dw.get("password") or self._password
-        self._database = dw.get("database") or self._database
-        return dw
+            return ClickHouseSettings()
 
     # ------------------------------------------------------------------ client
 
@@ -129,11 +204,12 @@ class ClickHouseSink(BatchingSink):
         """Called once by Quix Streams before processing starts."""
         client = self._get_client()
         client.query("SELECT 1")
+        client.command(f"CREATE DATABASE IF NOT EXISTS {quote_identifier(self._database)}")
         self._ensure_schema(client)
 
     def _ensure_schema(self, client: Client) -> None:
         create_sql = f"""
-        CREATE TABLE IF NOT EXISTS {self._database}.{self._table} (
+        CREATE TABLE IF NOT EXISTS {qualified_table(self._database, self._table)} (
             topic String,
             partition UInt32,
             offset UInt64,
@@ -167,26 +243,16 @@ class ClickHouseSink(BatchingSink):
 
         return value
 
-    # ------------------------------------------------------------------ write
-
-    def write(self, batch: SinkBatch) -> None:
-        start = time.monotonic()
-        min_ts = sys.maxsize
-        max_ts = -1
-
+    def _build_rows(self, batch: SinkBatch) -> List[List[Any]]:
+        """One row per Kafka message, payload kept whole in the JSON column."""
         rows: List[List[Any]] = []
-
         for record in batch:
-            ts = record.timestamp
-
             payload: Dict[str, Any] = dict(record.value)
             if self._value_selector:
                 payload = self._value_selector(payload)
 
             if self._add_message_metadata or self._add_topic_metadata:
-                payload = self._add_metadata(
-                    batch.topic, batch.partition, record, payload
-                )
+                payload = self._add_metadata(batch.topic, batch.partition, record, payload)
 
             rows.append(
                 [
@@ -200,10 +266,23 @@ class ClickHouseSink(BatchingSink):
                     record.offset,  # version
                 ]
             )
+        return rows
 
-            min_ts = min(min_ts, ts)
-            max_ts = max(max_ts, ts)
+    @property
+    def _column_names(self) -> List[str]:
+        return list(_COLUMNS)
 
+    # ------------------------------------------------------------------ write
+
+    def write(self, batch: SinkBatch) -> None:
+        start = time.monotonic()
+        min_ts = sys.maxsize
+        max_ts = -1
+        for record in batch:
+            min_ts = min(min_ts, record.timestamp)
+            max_ts = max(max_ts, record.timestamp)
+
+        rows = self._build_rows(batch)
         if not rows:
             return
 
@@ -212,8 +291,9 @@ class ClickHouseSink(BatchingSink):
             try:
                 self._get_client().insert(
                     table=self._table,
+                    database=self._database,
                     data=rows,
-                    column_names=_COLUMNS,
+                    column_names=self._column_names,
                 )
             except (ClickHouseError, OperationalError) as e:
                 attempts_remaining -= 1
@@ -259,3 +339,69 @@ class ClickHouseSink(BatchingSink):
     def on_paused(self) -> None:
         # Release the connection while the sink is paused.
         self._reset_client()
+
+
+class ClickHouseCaptureSink(ClickHouseSink):
+    """Typed sink for image-capture events — writes the capture serving table.
+
+    Records are coerced with the very same `IcebergTableSpec` the Iceberg sink
+    uses, so a capture reaching ClickHouse over Kafka is byte-for-byte the row the
+    Iceberg materialisation would produce for it.
+
+    A record that cannot be coerced (missing a required field, unparsable
+    timestamp) is dropped with a log line rather than failing the batch: the offset
+    would otherwise never commit and the pipeline would crash-loop on it.
+    """
+
+    def __init__(
+        self,
+        host: Optional[str] = None,
+        database: Optional[str] = None,
+        table: Optional[str] = None,
+        table_spec: IcebergTableSpec = CAPTURE_TABLE_SPEC,
+        app_settings: Optional[Settings] = None,
+        **kwargs: Any,
+    ) -> None:
+        ch = self._clickhouse_settings(app_settings)
+        super().__init__(
+            host=host,
+            database=database,
+            table=table if table is not None else ch.capture_table,
+            app_settings=app_settings,
+            **kwargs,
+        )
+        self.table_spec = table_spec
+        self._required = [f.name for f in table_spec.iceberg_schema.fields if f.required]
+
+    def _ensure_schema(self, client: Client) -> None:
+        client.command(capture_table_ddl(self._database, self._table))
+
+    @property
+    def _column_names(self) -> List[str]:
+        return list(CAPTURE_COLUMN_NAMES)
+
+    def _build_rows(self, batch: SinkBatch) -> List[List[Any]]:
+        rows: List[List[Any]] = []
+        for record in batch:
+            value = record.value
+            if not isinstance(value, dict):
+                logger.warning("skipping non-object record: %r", value)
+                continue
+            if self._value_selector:
+                value = self._value_selector(dict(value))
+            try:
+                coerced = self.table_spec.coerce(value)
+                missing = [name for name in self._required if coerced.get(name) is None]
+                if missing:
+                    raise ValueError(f"missing required field(s): {', '.join(missing)}")
+            except Exception as exc:
+                logger.error(
+                    "dropping record %r for %s.%s: %s",
+                    value.get(self.table_spec.key_field),
+                    self._database,
+                    self._table,
+                    exc,
+                )
+                continue
+            rows.append([coerced.get(name) for name in CAPTURE_COLUMN_NAMES])
+        return rows

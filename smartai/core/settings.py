@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from urllib.parse import urlsplit
 
 import boto3
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 from pyiceberg.catalog.rest import RestCatalog
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -141,6 +141,51 @@ class BrokerSettings(BaseModel):
     flush_interval: float = 10.0
 
 
+class ClickHouseSettings(BaseModel):
+    """`clickhouse:` section of the YAML config (the legacy key `dw:` also works).
+
+    ClickHouse is the serving layer over the Iceberg lakehouse: the Bronze capture
+    table on S3 is materialised into `database.capture_table` and queried from
+    there (see `smartai.connectors.sinks.clickhouse.IcebergClickHouseSync`).
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    host: str = "localhost"
+    port: int = 8123
+    username: str = Field(default="default", validation_alias=AliasChoices("username", "user"))
+    password: str = ""
+    secure: bool = False
+    database: str = "lakehouse"
+
+    #: Table the Iceberg capture table is materialised into and served from.
+    capture_table: str = "image_captures"
+    #: Table the generic Kafka -> ClickHouse sink writes raw JSON payloads to.
+    stream_table: str = "kafka_stream"
+
+    #: How ClickHouse reads Iceberg:
+    #:  * "table_function" — `icebergS3(<table location>, ...)`, no catalog needed.
+    #:  * "rest_catalog"   — a `DataLakeCatalog` database over Gravitino's Iceberg
+    #:                       REST endpoint (needs `allow_database_iceberg`).
+    source_mode: Literal["table_function", "rest_catalog"] = "table_function"
+    #: When set, `icebergS3Cluster(<cluster>, ...)` spreads the scan over a cluster.
+    cluster: Optional[str] = None
+    #: Name of the DataLakeCatalog database created in "rest_catalog" mode.
+    catalog_database: str = "iceberg_catalog"
+
+    #: Minimum seconds between two automatic Iceberg -> ClickHouse syncs; a request
+    #: arriving sooner is served from what is already materialised.
+    sync_min_interval: float = 5.0
+    #: Re-read this far behind the current watermark so records the Kafka sink
+    #: committed slightly out of order are not missed. Duplicates collapse in the
+    #: ReplacingMergeTree.
+    sync_lookback_seconds: float = 60.0
+    #: Hard cap on the page size a single query may ask for.
+    max_page_size: int = 1000
+    #: Lifetime of the presigned image URLs handed back with query results.
+    image_url_ttl_seconds: int = 3600
+
+
 class S3ObjectSettings(BaseModel):
     """The subset of S3 config the request handlers need."""
 
@@ -169,8 +214,17 @@ class Settings(BaseSettings):
     aws: AWSSettings = Field(default_factory=AWSSettings)
     iceberg: IcebergSettings = Field(default_factory=IcebergSettings)
     broker: BrokerSettings = Field(default_factory=BrokerSettings)
+    clickhouse: ClickHouseSettings = Field(default_factory=ClickHouseSettings)
 
     max_image_bytes: int = 50 * 1024 * 1024  # 50 MB
+
+    @model_validator(mode="before")
+    @classmethod
+    def _alias_dw_section(cls, data: Any) -> Any:
+        """Accept the legacy `dw:` YAML section as `clickhouse:`."""
+        if isinstance(data, dict) and data.get("dw") and not data.get("clickhouse"):
+            data = {**data, "clickhouse": data["dw"]}
+        return data
 
     @classmethod
     def from_yaml(cls, path: Optional[str] = None) -> "Settings":
@@ -231,6 +285,38 @@ class Settings(BaseSettings):
     def s3_endpoint_url(self) -> str:
         """Explicit S3 endpoint, so a bad server-side default can't win."""
         return self.aws.endpoint_url or f"https://s3.{self.aws.region}.amazonaws.com"
+
+    # ── Iceberg table locations ──────────────────────────────────────────────
+
+    def iceberg_table_location(
+        self, table: Optional[str] = None, namespace: Optional[str] = None
+    ) -> str:
+        """`s3://` location of an Iceberg table under the configured warehouse."""
+        ns = namespace or self.iceberg.namespace
+        name = table or self.iceberg.table
+        return f"{self.iceberg.warehouse.rstrip('/')}/{ns}/{name}"
+
+    def s3_http_url(self, s3_uri: str) -> str:
+        """Turn `s3://bucket/key` into the HTTP URL ClickHouse's S3 reader wants.
+
+        ClickHouse resolves an `s3://` URI against AWS itself, which is wrong for
+        MinIO-style stores, so the configured endpoint is always spelled out.
+        Path-style addressing is used whenever a custom endpoint is configured.
+        """
+        if not s3_uri.startswith("s3://"):
+            return s3_uri
+        bucket, _, key = s3_uri[len("s3://") :].partition("/")
+        endpoint = self.s3_endpoint_url().rstrip("/")
+        if self.aws.endpoint_url or self.aws.s3_path_style_access:
+            return f"{endpoint}/{bucket}/{key}".rstrip("/")
+        scheme, _, host = endpoint.partition("://")
+        return f"{scheme}://{bucket}.{host}/{key}".rstrip("/")
+
+    def iceberg_table_http_url(
+        self, table: Optional[str] = None, namespace: Optional[str] = None
+    ) -> str:
+        """HTTP URL of an Iceberg table, for ClickHouse's `iceberg*` functions."""
+        return self.s3_http_url(self.iceberg_table_location(table, namespace))
 
     def load_iceberg_catalog(self, name: str = "gravitino") -> RestCatalog:
         return RestCatalog(name, **self.iceberg_catalog_properties())

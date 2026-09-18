@@ -14,7 +14,7 @@ from enum import Enum
 from typing import Any, Callable, Optional
 
 import pyarrow as pa
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pyiceberg.io.pyarrow import schema_to_pyarrow
 from pyiceberg.partitioning import PartitionField, PartitionSpec
 from pyiceberg.schema import Schema
@@ -138,8 +138,9 @@ def _coerce_capture_row(row: dict[str, Any]) -> dict[str, Any]:
         "device_id": row["device_id"],
         "asset_type": row.get("asset_type") or AssetType.other.value,
         "asset_id": row.get("asset_id"),
-        "lat": float(row["lat"]),
-        "lon": float(row["lon"]),
+        # Older events used `latitude`/`longitude`; accept both so they still sink.
+        "lat": float(row["lat"] if row.get("lat") is not None else row["latitude"]),
+        "lon": float(row["lon"] if row.get("lon") is not None else row["longitude"]),
         "altitude_m": None if row.get("altitude_m") is None else float(row["altitude_m"]),
         "gps_accuracy_m": (
             None if row.get("gps_accuracy_m") is None else float(row["gps_accuracy_m"])
@@ -249,9 +250,9 @@ class ImageCaptureRecord(BaseModel):
     device_id: str
     asset_type: str
     asset_id: Optional[str] = None
-    # GPS location of the capture.
-    latitude: float
-    longitude: float
+    # GPS location of the capture; names match the Iceberg CAPTURE_SCHEMA columns.
+    lat: float
+    lon: float
     altitude_m: Optional[float] = None
     gps_accuracy_m: Optional[float] = None
     captured_at: datetime
@@ -288,8 +289,8 @@ class ImageCaptureRecord(BaseModel):
             device_id=meta.device_id,
             asset_type=meta.asset_type.value,
             asset_id=meta.asset_id,
-            latitude=meta.location.latitude,
-            longitude=meta.location.longitude,
+            lat=meta.location.latitude,
+            lon=meta.location.longitude,
             altitude_m=meta.location.altitude_m,
             gps_accuracy_m=meta.location.accuracy_m,
             captured_at=meta.captured_at,
@@ -308,3 +309,132 @@ class IngestResponse(BaseModel):
     capture_id: str
     image_uri: str
     status: str = "accepted"
+
+
+# ── Query models for GET /observations/v1/stream ──────────────────────────────
+
+
+class CaptureSortField(str, Enum):
+    """Columns the capture query may be ordered by (whitelist — goes into SQL)."""
+
+    captured_at = "captured_at"
+    ingested_at = "ingested_at"
+    device_id = "device_id"
+    asset_type = "asset_type"
+    capture_id = "capture_id"
+    image_bytes = "image_bytes"
+
+
+class SortOrder(str, Enum):
+    asc = "asc"
+    desc = "desc"
+
+
+class CaptureQueryParams(BaseModel):
+    """Filters and paging for the capture query. Every field is optional."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Paging.
+    limit: int = Field(default=50, ge=1, le=1000, description="Page size.")
+    offset: int = Field(default=0, ge=0, description="Rows to skip.")
+
+    # Equality filters.
+    capture_id: Optional[str] = Field(default=None, description="Exact capture id.")
+    device_id: Optional[str] = Field(default=None, description="Exact device id.")
+    asset_type: Optional[AssetType] = Field(default=None, description="Asset type.")
+    asset_id: Optional[str] = Field(default=None, description="Exact asset id.")
+
+    # Time ranges (on the capture time, and on ingestion for incremental polling).
+    captured_from: Optional[datetime] = Field(default=None, description="captured_at >= this.")
+    captured_to: Optional[datetime] = Field(default=None, description="captured_at < this.")
+    ingested_since: Optional[datetime] = Field(
+        default=None, description="ingested_at >= this — poll for what is new."
+    )
+
+    # Bounding box on the GPS coordinates recorded with the image.
+    min_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    max_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    min_lon: Optional[float] = Field(default=None, ge=-180, le=180)
+    max_lon: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    # Free-text match against the notes field.
+    q: Optional[str] = Field(default=None, max_length=256, description="Substring of notes.")
+
+    # Ordering.
+    order_by: CaptureSortField = CaptureSortField.captured_at
+    order: SortOrder = SortOrder.desc
+
+    # Behaviour.
+    sync: bool = Field(
+        default=True,
+        description="Materialise new Iceberg rows into ClickHouse before querying.",
+    )
+    refresh: bool = Field(
+        default=False,
+        description="Force a sync even if one ran within the throttle interval.",
+    )
+    include_image_urls: bool = Field(
+        default=False,
+        description="Add a short-lived presigned https URL for each image.",
+    )
+
+    @field_validator("captured_from", "captured_to", "ingested_since")
+    @classmethod
+    def _tz_aware_filter(cls, v: Optional[datetime]) -> Optional[datetime]:
+        if v is None:
+            return None
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+
+
+class CaptureRow(BaseModel):
+    """One materialised capture, as served from the ClickHouse sink table."""
+
+    capture_id: str
+    device_id: str
+    asset_type: str
+    asset_id: Optional[str] = None
+    lat: float
+    lon: float
+    altitude_m: Optional[float] = None
+    gps_accuracy_m: Optional[float] = None
+    captured_at: datetime
+    ingested_at: datetime
+    app_version: Optional[str] = None
+    notes: Optional[str] = None
+    image_uri: str
+    image_key: str
+    image_bytes: int
+    image_sha256: str
+    content_type: str
+    #: Presigned https URL for the image, when `include_image_urls` was requested.
+    image_url: Optional[str] = None
+
+
+class SyncStats(BaseModel):
+    """What the Iceberg -> ClickHouse materialisation did for this request."""
+
+    ran: bool = False
+    rows_written: int = 0
+    #: `ingested_at` the next sync will resume from.
+    watermark: Optional[datetime] = None
+    duration_ms: float = 0.0
+    #: Why the sync was skipped, when `ran` is False.
+    skipped_reason: Optional[str] = None
+
+
+class StreamQueryResponse(BaseModel):
+    """Query results read back out of the ClickHouse sink table."""
+
+    items: list[CaptureRow] = Field(default_factory=list)
+    #: Total rows matching the filters, ignoring limit/offset.
+    total: int = 0
+    limit: int = 50
+    offset: int = 0
+    #: True when more rows match than this page returned.
+    has_more: bool = False
+    #: The Iceberg source ClickHouse read (table function or catalog table).
+    source: str = ""
+    #: The ClickHouse table the rows were served from.
+    table: str = ""
+    sync: SyncStats = Field(default_factory=SyncStats)

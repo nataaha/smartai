@@ -97,6 +97,29 @@ class AWSS3Manager:
         await asyncio.to_thread(lambda: self.client.put_object(**kwargs))
         return self.uri(key)
 
+    def key_from_uri(self, s3_uri: str) -> Optional[str]:
+        """Object key inside our bucket for an `s3://bucket/key` URI, else None."""
+        prefix = f"s3://{self.bucket}/"
+        return s3_uri[len(prefix) :] if s3_uri.startswith(prefix) else None
+
+    async def presigned_url(self, key: str, expires_in: int = 3600) -> Optional[str]:
+        """Short-lived https URL for an object, so clients can fetch it directly.
+
+        Signing is local (no network round trip) but still CPU work, so it is
+        offloaded like the other boto3 calls. Returns None if signing fails — a
+        missing URL must not fail the query that asked for it.
+        """
+        try:
+            return await asyncio.to_thread(
+                self.client.generate_presigned_url,
+                "get_object",
+                Params={"Bucket": self.bucket, "Key": key},
+                ExpiresIn=expires_in,
+            )
+        except (BotoCoreError, ClientError):
+            logger.warning("could not presign %s", key, exc_info=True)
+            return None
+
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=key)
 

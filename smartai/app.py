@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_user_from_session
 from smartai.connection.mongodb_manager import MongoDBManager
+from smartai.connectors.sinks.clickhouse import IcebergClickHouseSync
 from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.core.bootstrap_gravitino import bootstrap_gravitino
 from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
@@ -156,6 +157,11 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         except Exception as exc:
             print(f"Lakehouse streaming pipeline not started: {exc}")
 
+        # Serving layer for GET /observations/v1/stream: ClickHouse reads the
+        # Iceberg files on S3 and materialises them into its own sink table. It
+        # connects lazily, so a ClickHouse that is still starting doesn't block boot.
+        app.iceberg_clickhouse_sync = IcebergClickHouseSync(settings=settings)
+
         # Run scheduler tasks
         while True:
             try:
@@ -178,6 +184,10 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         #worker_task.cancel()
         ## Shutdown and close connections
         app.lakehouse_stream.stop()
+        try:
+            await app.iceberg_clickhouse_sync.close()
+        except Exception as exc:
+            print(f"ClickHouse sync shutdown: {exc}")
         await mongo_client.close()
         for task in tasks:
             task.cancel()
