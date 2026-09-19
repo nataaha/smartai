@@ -115,7 +115,9 @@ def create_ingest_app(
     the source subprocess when the Application starts it.
     """
     s = settings or get_base_settings()
+    print("settings:",settings," G:",get_base_settings(), "Y:", config, "Z:",BrokerSinkConfig.from_settings(s))
     config = config or BrokerSinkConfig.from_settings(s)
+    
     app = _build_application(config, config.app_id or "iceberg-sink")
 
     topic = app.topic(
