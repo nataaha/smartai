@@ -96,6 +96,7 @@ class MongoDBManager(BaseModel):
     def _load_config(self) -> Dict[str, Any]:
         cfg = sync_init_config()["database"]
         self.enable_encryption = cfg.get('encryption',False)
+        self.db_name = cfg.get("db_name") or "alkuiserver"
         return {
             "host": cfg.get("url", "localhost"),
             "port": int(cfg.get("port", 27017)),
