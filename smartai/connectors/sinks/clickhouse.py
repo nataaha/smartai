@@ -46,6 +46,7 @@ from smartai.connectors.pipelines.clickhouse_sink import (
     ClickHouseCaptureSink,
     ClickHouseSink,
     capture_table_ddl,
+    capture_table_migrations,
     qualified_table,
     quote_identifier,
 )
@@ -90,6 +91,8 @@ _SOURCE_EXPRESSIONS: dict[str, str] = {
     "image_bytes": "toUInt64(assumeNotNull(image_bytes))",
     "image_sha256": "assumeNotNull(image_sha256)",
     "content_type": "assumeNotNull(content_type)",
+    "tag": "tag",
+    "deleted": "deleted",
 }
 
 #: Columns that must be present for a row to be materialisable at all.
@@ -269,6 +272,11 @@ class IcebergClickHouseSync:
             await self._manager.command(
                 capture_table_ddl(self._ch.database, self._ch.capture_table)
             )
+            # Columns added after a deployment's table was first created.
+            for statement in capture_table_migrations(
+                self._ch.database, self._ch.capture_table
+            ):
+                await self._manager.command(statement)
             if self._ch.source_mode == "rest_catalog":
                 await self._ensure_catalog_database()
             self._ready = True
@@ -468,6 +476,7 @@ class IcebergClickHouseSync:
             "device_id": params.device_id,
             "asset_type": params.asset_type.value if params.asset_type else None,
             "asset_id": params.asset_id,
+            "tag": params.tag,
         }
         for column, value in equality.items():
             if value is not None:
@@ -499,6 +508,10 @@ class IcebergClickHouseSync:
             if value is not None:
                 where.append(f"{quote_identifier(column)} {operator} {{{name}:Float64}}")
                 parameters[name] = value
+
+        if not params.include_deleted:
+            # Null is every row written before the column existed, i.e. not deleted.
+            where.append(f"ifNull({quote_identifier('deleted')}, false) = false")
 
         if params.q:
             where.append("positionCaseInsensitive(coalesce(notes, ''), {q:String}) > 0")

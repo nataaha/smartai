@@ -14,12 +14,30 @@ from typing import Any, Optional
 import pyarrow as pa
 from pyiceberg.catalog import Catalog
 from pyiceberg.exceptions import NamespaceAlreadyExistsError, NoSuchTableError
+from pyiceberg.schema import Schema
 from pyiceberg.table import Table
 from quixstreams.sinks.base import BatchingSink, SinkBatch
 
 from smartai.server.lakehouse.schema import CAPTURE_TABLE_SPEC, IcebergTableSpec
 
 logger = logging.getLogger(__name__)
+
+
+def align_table_schema(table: Table, schema: Schema) -> Table:
+    """Add to `table` any column `schema` declares and the table does not have.
+
+    A table created by an earlier release keeps that release's columns, so a new
+    field would otherwise make every append fail on a schema mismatch. Iceberg
+    only allows *optional* columns to be added, which is what `union_by_name`
+    does here; rows already written read the new column back as null.
+    """
+    missing = {f.name for f in schema.fields} - {f.name for f in table.schema().fields}
+    if not missing:
+        return table
+    logger.info("adding column(s) %s to %s", ", ".join(sorted(missing)), table.name())
+    with table.update_schema() as update:
+        update.union_by_name(schema)
+    return table
 
 
 class IcebergBatchingSink(BatchingSink):
@@ -69,7 +87,9 @@ class IcebergBatchingSink(BatchingSink):
 
     def _load_or_create_table(self) -> Table:
         try:
-            return self.catalog.load_table(self.identifier)
+            return align_table_schema(
+                self.catalog.load_table(self.identifier), self.table_spec.iceberg_schema
+            )
         except NoSuchTableError:
             if not self.create_if_missing:
                 raise

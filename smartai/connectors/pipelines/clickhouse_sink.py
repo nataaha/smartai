@@ -40,6 +40,7 @@ __all__ = (
     "ClickHouseCaptureSink",
     "ClickHouseSink",
     "capture_table_ddl",
+    "capture_table_migrations",
     "qualified_table",
     "quote_identifier",
 )
@@ -82,6 +83,8 @@ CAPTURE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("image_bytes", "UInt64"),
     ("image_sha256", "String"),
     ("content_type", "LowCardinality(String)"),
+    ("tag", "Nullable(String)"),
+    ("deleted", "Nullable(Bool)"),
 )
 
 CAPTURE_COLUMN_NAMES: tuple[str, ...] = tuple(name for name, _type in CAPTURE_COLUMNS)
@@ -113,6 +116,21 @@ def capture_table_ddl(database: str, table: str) -> str:
         PARTITION BY toYYYYMM(captured_at)
         ORDER BY (asset_type, device_id, capture_id)
     """
+
+
+def capture_table_migrations(database: str, table: str) -> tuple[str, ...]:
+    """`ADD COLUMN IF NOT EXISTS` for every capture column, in order.
+
+    `capture_table_ddl` only creates the table when it is absent, so a serving
+    table made before a column was added never gains it. These statements are
+    idempotent metadata-only ALTERs, so they are safe to run on every startup and
+    they make the next column added here reach existing deployments too.
+    """
+    target = qualified_table(database, table)
+    return tuple(
+        f"ALTER TABLE {target} ADD COLUMN IF NOT EXISTS {quote_identifier(name)} {type_}"
+        for name, type_ in CAPTURE_COLUMNS
+    )
 
 
 class ClickHouseSink(BatchingSink):
@@ -375,6 +393,8 @@ class ClickHouseCaptureSink(ClickHouseSink):
 
     def _ensure_schema(self, client: Client) -> None:
         client.command(capture_table_ddl(self._database, self._table))
+        for statement in capture_table_migrations(self._database, self._table):
+            client.command(statement)
 
     @property
     def _column_names(self) -> List[str]:

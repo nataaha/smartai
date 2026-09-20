@@ -34,7 +34,7 @@ def make_row(capture_id: str = "cap-001", **overrides: Any) -> dict[str, Any]:
         lat=0.31, lon=32.58, altitude_m=None, gps_accuracy_m=4.2,
         captured_at=datetime(2026, 9, 18, 9, 0, tzinfo=timezone.utc),
         ingested_at=datetime(2026, 9, 18, 9, 1, tzinfo=timezone.utc),
-        app_version="1.4.0", notes="cracked insulator",
+        app_version="1.4.0", notes="cracked insulator", tag="leaning", deleted=False,
         image_uri="s3://lake/images/raw/2026/09/18/dev-1/cap-001.jpg",
         image_key="images/raw/2026/09/18/dev-1/cap-001.jpg",
         image_bytes=123456, image_sha256="ab" * 32, content_type="image/jpeg",
@@ -153,6 +153,31 @@ def test_filters_are_parsed_and_handed_to_the_service():
     assert (p.min_lat, p.max_lon) == (-1.5, 35.0)
     assert (p.q, p.order_by.value, p.order.value) == ("crack", "ingested_at", "asc")
     assert (p.limit, p.offset) == (10, 20)
+
+
+def test_the_tag_and_tombstone_filters_reach_the_service():
+    sync = FakeSync()
+    build_client(sync).get(URL, params={"tag": "leaning", "include_deleted": "true"})
+    assert sync.params.tag == "leaning"
+    assert sync.params.include_deleted is True
+
+
+def test_tombstones_are_excluded_unless_asked_for():
+    sync = FakeSync()
+    build_client(sync).get(URL)
+    assert sync.params.include_deleted is False
+
+
+def test_a_tombstone_row_is_served_as_deleted():
+    sync = FakeSync(rows=[make_row(deleted=True, tag="damaged")])
+    item = build_client(sync).get(URL, params={"include_deleted": "true"}).json()["items"][0]
+    assert item["deleted"] is True and item["tag"] == "damaged"
+
+
+def test_a_row_written_before_the_columns_existed_reads_as_not_deleted():
+    sync = FakeSync(rows=[make_row(deleted=None, tag=None)])
+    item = build_client(sync).get(URL).json()["items"][0]
+    assert item["deleted"] is False and item["tag"] is None
 
 
 def test_naive_datetimes_are_treated_as_utc():
@@ -297,7 +322,8 @@ def test_the_route_is_registered_with_its_documented_contract():
     # Every filter is an optional query parameter.
     names = {p["name"] for p in spec["parameters"]}
     assert {"limit", "offset", "device_id", "asset_type", "captured_from", "q",
-            "order_by", "sync", "refresh", "include_image_urls"} <= names
+            "order_by", "sync", "refresh", "include_image_urls", "tag",
+            "include_deleted"} <= names
     assert not any(p.get("required") for p in spec["parameters"])
 
 

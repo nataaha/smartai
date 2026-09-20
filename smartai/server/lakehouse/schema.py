@@ -14,7 +14,7 @@ from enum import Enum
 from typing import Any, Callable, Optional
 
 import pyarrow as pa
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pyiceberg.io.pyarrow import schema_to_pyarrow
 from pyiceberg.partitioning import PartitionField, PartitionSpec
 from pyiceberg.schema import Schema
@@ -101,6 +101,10 @@ CAPTURE_SCHEMA = Schema(
     NestedField(15, "image_bytes", LongType(), required=True),
     NestedField(16, "image_sha256", StringType(), required=True),
     NestedField(17, "content_type", StringType(), required=True),
+    # Added after the table's first release; Iceberg only allows optional columns
+    # to be added, so rows written before carry null here.
+    NestedField(18, "tag", StringType(), required=False),
+    NestedField(19, "deleted", BooleanType(), required=False),
 )
 
 # Capture day + asset type match the most common query filters.
@@ -154,6 +158,10 @@ def _coerce_capture_row(row: dict[str, Any]) -> dict[str, Any]:
         "image_bytes": int(row["image_bytes"]),
         "image_sha256": row["image_sha256"],
         "content_type": row["content_type"],
+        "tag": row.get("tag"),
+        # A record written before the column existed reads back null, which is
+        # what "not deleted" meant then.
+        "deleted": bool(row.get("deleted")),
     }
 
 
@@ -226,8 +234,59 @@ class GeoPoint(BaseModel):
     accuracy_m: Optional[float] = Field(default=None, ge=0)
 
 
+def _first(data: dict[str, Any], *keys: str) -> Any:
+    """First key that carries a usable value, ignoring nulls and empty strings."""
+    for key in keys:
+        value = data.get(key)
+        if value is not None and value != "":
+            return value
+    return None
+
+
+def _fill(data: dict[str, Any], field: str, *aliases: str) -> None:
+    """Copy the first alias that carries a value onto the canonical field name."""
+    if data.get(field) is None:
+        value = _first(data, *aliases)
+        if value is not None:
+            data[field] = value
+
+
+def _client_timestamp(value: Any) -> Any:
+    """Epoch milliseconds (what the device's `Date.now()` returns), or ISO-8601.
+
+    Anything else is handed to pydantic untouched.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+        value = int(value)
+    if isinstance(value, (int, float)):
+        # Seconds that large would be the year 5138, so it must be milliseconds.
+        seconds = value / 1000 if abs(value) > 1e11 else float(value)
+        return datetime.fromtimestamp(seconds, tz=timezone.utc)
+    return value
+
+
+#: Fields that fall back to their declared default when the client sends an
+#: explicit null, instead of failing validation on it.
+_OPTIONAL_META_FIELDS = ("asset_type", "asset_id", "app_version", "notes", "tag", "deleted")
+
+
 class CaptureMetadata(BaseModel):
-    """JSON part of the multipart upload sent by the mobile app."""
+    """JSON part of the multipart upload sent by the mobile app.
+
+    The surveyor app posts its own record shape — flat, camelCase, GPS at the top
+    level, the capture time as epoch milliseconds — e.g.::
+
+        {"latitude": 0.314, "longitude": 32.675, "timestamp": 1789927739503,
+         "tag": "damaged", "comment": "", "pid": "8ab6a0e9-...",
+         "deleted": false, "updatedAt": "2026-09-20T18:09:16.679Z",
+         "deviceId": "ebf58df5-...", "vc": {"ebf58df5-...": 1}}
+
+    A `mode="before"` validator maps that onto the canonical fields below, so a
+    payload already in canonical form passes through untouched. Keys with no
+    column of their own (`vc`, `synced`, `imageUri`, `trackId`, ...) are ignored.
+    """
 
     device_id: str = Field(..., min_length=1, max_length=128)
     asset_type: AssetType = AssetType.other
@@ -236,6 +295,48 @@ class CaptureMetadata(BaseModel):
     captured_at: datetime
     app_version: Optional[str] = Field(None, max_length=32)
     notes: Optional[str] = Field(None, max_length=1024)
+    #: Fault category the surveyor chose after the shot, e.g. "leaning".
+    tag: Optional[str] = Field(None, max_length=64)
+    #: The device deleted this record and is syncing the deletion.
+    deleted: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_client_shape(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        d = dict(data)
+
+        _fill(d, "device_id", "deviceId")
+        _fill(d, "asset_type", "assetType")
+        # `pid` is the id the device generated for the asset and keeps forever.
+        _fill(d, "asset_id", "assetId", "pid", "dhis2Id", "id")
+        _fill(d, "app_version", "appVersion")
+        _fill(d, "notes", "comment", "comments")
+
+        if not isinstance(d.get("location"), dict):
+            latitude = _first(d, "latitude", "lat")
+            longitude = _first(d, "longitude", "lon", "lng")
+            if latitude is not None and longitude is not None:
+                d["location"] = {
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "altitude_m": _first(d, "altitude_m", "altitudeM", "altitude"),
+                    "accuracy_m": _first(
+                        d, "accuracy_m", "accuracyM", "accuracy", "gpsAccuracy"
+                    ),
+                }
+
+        if d.get("captured_at") is None:
+            captured_at = _client_timestamp(_first(d, "capturedAt", "timestamp", "updatedAt"))
+            if captured_at is not None:
+                d["captured_at"] = captured_at
+
+        # An explicit null must not beat the field's default.
+        for field in _OPTIONAL_META_FIELDS:
+            if d.get(field) is None:
+                d.pop(field, None)
+        return d
 
     @field_validator("captured_at")
     @classmethod
@@ -265,6 +366,10 @@ class ImageCaptureRecord(BaseModel):
     image_bytes: int
     image_sha256: str
     content_type: str
+    #: Fault category the surveyor chose after the shot, e.g. "leaning".
+    tag: Optional[str] = None
+    #: Tombstone: the device deleted this record and synced the deletion.
+    deleted: bool = False
 
     def kafka_key(self) -> bytes:
         # Partition by device so a device's captures stay ordered.
@@ -276,14 +381,20 @@ class ImageCaptureRecord(BaseModel):
         *,
         capture_id: str,
         meta: CaptureMetadata,
-        image_uri: str,
-        image_key: str,
-        image_bytes: int,
-        image_sha256: str,
-        content_type: str,
+        image_uri: str = "",
+        image_key: str = "",
+        image_bytes: int = 0,
+        image_sha256: str = "",
+        content_type: str = "",
         ingested_at: Optional[datetime] = None,
     ) -> "ImageCaptureRecord":
-        """Merge the request metadata with the S3 path of the stored image."""
+        """Merge the request metadata with the S3 path of the stored image.
+
+        The image fields default to empty: a capture can be synced without one (a
+        deletion, or a photo the device no longer has). They are required in
+        `CAPTURE_SCHEMA`, so such a record carries empty values rather than
+        nulls, which the sink would drop.
+        """
         return cls(
             capture_id=capture_id,
             device_id=meta.device_id,
@@ -302,12 +413,18 @@ class ImageCaptureRecord(BaseModel):
             image_bytes=image_bytes,
             image_sha256=image_sha256,
             content_type=content_type,
+            tag=meta.tag,
+            deleted=meta.deleted,
         )
 
 
 class IngestResponse(BaseModel):
     capture_id: str
-    image_uri: str
+    #: Null when the capture was synced without an image.
+    image_uri: Optional[str] = None
+    #: The id the device knows the asset by (`pid`), echoed back so the client can
+    #: reconcile the response with the record it sent.
+    client_id: Optional[str] = None
     status: str = "accepted"
 
 
@@ -344,6 +461,7 @@ class CaptureQueryParams(BaseModel):
     device_id: Optional[str] = Field(default=None, description="Exact device id.")
     asset_type: Optional[AssetType] = Field(default=None, description="Asset type.")
     asset_id: Optional[str] = Field(default=None, description="Exact asset id.")
+    tag: Optional[str] = Field(default=None, description="Exact fault tag, e.g. 'leaning'.")
 
     # Time ranges (on the capture time, and on ingestion for incremental polling).
     captured_from: Optional[datetime] = Field(default=None, description="captured_at >= this.")
@@ -378,6 +496,10 @@ class CaptureQueryParams(BaseModel):
         default=False,
         description="Add a short-lived presigned https URL for each image.",
     )
+    include_deleted: bool = Field(
+        default=False,
+        description="Include captures the device has deleted (tombstones).",
+    )
 
     @field_validator("captured_from", "captured_to", "ingested_since")
     @classmethod
@@ -407,8 +529,16 @@ class CaptureRow(BaseModel):
     image_bytes: int
     image_sha256: str
     content_type: str
+    tag: Optional[str] = None
+    deleted: bool = False
     #: Presigned https URL for the image, when `include_image_urls` was requested.
     image_url: Optional[str] = None
+
+    @field_validator("deleted", mode="before")
+    @classmethod
+    def _null_is_not_deleted(cls, v: Any) -> bool:
+        # Null for every row written before the column was added.
+        return bool(v)
 
 
 class SyncStats(BaseModel):

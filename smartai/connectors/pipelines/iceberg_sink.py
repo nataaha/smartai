@@ -22,6 +22,7 @@ from pyiceberg.table import Table
 from smartai.connectors.pipelines.lakehouse_sink import (  # noqa: F401  (re-export)
     ExactlyOnceIcebergSink,
     IcebergBatchingSink,
+    align_table_schema,
 )
 from smartai.core.settings import Settings
 from smartai.server.lakehouse.schema import (
@@ -71,7 +72,9 @@ class IcebergSink:
             pass
 
         try:
-            self._table = self._catalog.load_table(self.identifier)
+            self._table = align_table_schema(
+                self._catalog.load_table(self.identifier), self._table_spec.iceberg_schema
+            )
         except NoSuchTableError:
             self._table = self._catalog.create_table(
                 identifier=self.identifier,

@@ -21,6 +21,7 @@ from smartai.connectors.pipelines.clickhouse_sink import (
     ClickHouseCaptureSink,
     ClickHouseSink,
     capture_table_ddl,
+    capture_table_migrations,
     qualified_table,
     quote_identifier,
 )
@@ -249,6 +250,18 @@ def test_optional_iceberg_fields_map_to_nullable_columns():
         assert nullable is (not field.required), field.name
 
 
+def test_the_migrations_add_every_column_idempotently():
+    """A table created before a column was added still gains it on startup."""
+    statements = capture_table_migrations("lakehouse", "image_captures")
+    assert len(statements) == len(CAPTURE_COLUMNS)
+    assert (
+        "ALTER TABLE `lakehouse`.`image_captures` "
+        "ADD COLUMN IF NOT EXISTS `deleted` Nullable(Bool)"
+    ) in statements
+    assert all(s.startswith("ALTER TABLE `lakehouse`.`image_captures` ADD COLUMN IF NOT EXISTS")
+               for s in statements)
+
+
 def test_capture_table_ddl_is_a_replacing_merge_tree_keyed_on_capture():
     ddl = capture_table_ddl("lakehouse", "image_captures")
     assert "CREATE TABLE IF NOT EXISTS `lakehouse`.`image_captures`" in ddl
@@ -432,8 +445,20 @@ def test_filters_are_bound_as_parameters_never_inlined():
         assert value not in clause
 
 
-def test_no_filters_means_no_where_clause():
+def test_the_tag_filter_is_bound_like_any_other_equality():
+    where, bound = IcebergClickHouseSync._build_filters(CaptureQueryParams(tag="leaning"))
+    assert "`tag` = {tag:String}" in " AND ".join(where)
+    assert bound["tag"] == "leaning"
+
+
+def test_tombstones_are_hidden_unless_they_are_asked_for():
     where, bound = IcebergClickHouseSync._build_filters(CaptureQueryParams())
+    # Null is every row written before the column existed, i.e. not deleted.
+    assert where == ["ifNull(`deleted`, false) = false"] and bound == {}
+
+    where, bound = IcebergClickHouseSync._build_filters(
+        CaptureQueryParams(include_deleted=True)
+    )
     assert where == [] and bound == {}
 
 
@@ -521,6 +546,20 @@ def test_capture_sink_targets_the_capture_table():
     sink = ClickHouseCaptureSink(app_settings=make_settings(capture_table="captures"))
     assert sink._table == "captures"
     assert sink._column_names == list(CAPTURE_COLUMN_NAMES)
+
+
+def test_the_capture_sink_writes_the_tag_and_the_tombstone_flag():
+    sink = ClickHouseCaptureSink(app_settings=make_settings())
+    event = capture_event("c1", tag="leaning", deleted=True)
+    row = dict(zip(CAPTURE_COLUMN_NAMES, sink._build_rows(FakeBatch([FakeRecord(event)]))[0]))
+    assert row["tag"] == "leaning" and row["deleted"] is True
+
+
+def test_an_event_from_before_the_columns_existed_is_not_deleted():
+    sink = ClickHouseCaptureSink(app_settings=make_settings())
+    rows = sink._build_rows(FakeBatch([FakeRecord(capture_event("c1"))]))
+    row = dict(zip(CAPTURE_COLUMN_NAMES, rows[0]))
+    assert row["tag"] is None and row["deleted"] is False
 
 
 def test_capture_sink_builds_one_row_per_event_in_column_order():

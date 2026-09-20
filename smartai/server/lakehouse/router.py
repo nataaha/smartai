@@ -25,6 +25,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import mimetypes
 import queue
 import uuid
 from datetime import datetime, timezone
@@ -36,6 +37,7 @@ from fastapi import (
     APIRouter,
     File,
     Form,
+    Header,
     HTTPException,
     Query,
     UploadFile,
@@ -75,6 +77,13 @@ router = APIRouter(
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/tiff"}
 
+#: React Native sometimes labels a multipart file part generically; the filename
+#: still carries the real extension, so fall back to guessing from it.
+GENERIC_CONTENT_TYPES = {"", "application/octet-stream", "binary/octet-stream"}
+
+#: Namespace for deriving a stable `capture_id` from a client-supplied key.
+CAPTURE_NAMESPACE = uuid.UUID("6f2b0e3a-4f1e-5a7d-9c11-2f4d0a7b8c31")
+
 
 # ── Pydantic models ───────────────────────────────────────────────────────────
 
@@ -110,6 +119,15 @@ class HealthResponse(BaseModel):
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+
+def _content_type_of(image: UploadFile) -> Optional[str]:
+    """The part's declared type, or the one implied by its filename."""
+    content_type = (image.content_type or "").lower().split(";")[0].strip()
+    if content_type in GENERIC_CONTENT_TYPES and image.filename:
+        guessed, _encoding = mimetypes.guess_type(image.filename)
+        return guessed
+    return content_type or None
 
 
 def _require_image_type(content_type: Optional[str]) -> str:
@@ -151,7 +169,7 @@ async def _upload_image(
     **metadata: str,
 ) -> tuple[str, str]:
     """Store the image in S3; returns `(s3_uri, s3_key)`."""
-    content_type = _require_image_type(image.content_type)
+    content_type = _require_image_type(_content_type_of(image))
     key = s3.build_key(device_id, record_id, content_type)
     try:
         uri = await s3.put(key, data, content_type, record_id=record_id, **metadata)
@@ -207,6 +225,23 @@ def _parse_metadata(raw: Optional[str]) -> CaptureMetadata:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
+
+
+def _capture_id(meta: CaptureMetadata, idempotency_key: Optional[str]) -> str:
+    """Stable id for a capture, so a retried sync updates instead of duplicating.
+
+    The client's `Idempotency-Key` header is used when it sends one; otherwise the
+    device id plus the asset id and capture time identify the same capture across
+    retries. Both the S3 key and the ClickHouse serving table
+    (`ReplacingMergeTree` keyed on `capture_id`) then collapse the repeat onto the
+    row already there. With nothing to key on, each request is its own capture.
+    """
+    seed = idempotency_key or (
+        f"{meta.asset_id}:{meta.captured_at.isoformat()}" if meta.asset_id else None
+    )
+    if not seed:
+        return str(uuid.uuid4())
+    return str(uuid.uuid5(CAPTURE_NAMESPACE, f"{meta.device_id}:{seed}"))
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -404,13 +439,27 @@ async def ingest_capture(
     s3: S3Depends,
     settings: SettingsDepends,
     stream: LakehouseStreamDepends,
-    image: UploadFile = File(..., description="The captured image"),
-    metadata: Optional[str] = Form(None, description="JSON-encoded CaptureMetadata"),
-    metadata_query: Optional[str] = Query(
-        None, alias="metadata", description="JSON-encoded CaptureMetadata (query alternative)"
-    ),
+    image: Annotated[UploadFile | None, File(description="The captured image")] = None,
+    metadata: Annotated[
+        Optional[str], Form(description="JSON-encoded CaptureMetadata")
+    ] = None,
+    metadata_query: Annotated[
+        Optional[str],
+        Query(alias="metadata", description="JSON-encoded CaptureMetadata (query alternative)"),
+    ] = None,
+    idempotency_key: Annotated[
+        Optional[str],
+        Header(alias="Idempotency-Key", description="Makes a retried sync update, not duplicate"),
+    ] = None,
 ) -> IngestResponse:
     """Upload the image to S3, then stream the enriched metadata to the lakehouse.
+
+    The request is `multipart/form-data`: a `metadata` field holding the JSON
+    record (either the canonical `CaptureMetadata` shape or the flat, camelCase
+    one the surveyor app sends — see `CaptureMetadata`) and, optionally, an
+    `image` file part. The mobile client omits the image when it syncs a deletion
+    or can no longer find the photo, so a metadata-only request is accepted and
+    streamed with empty image fields.
 
     The record published downstream carries the GPS coordinates from the request
     plus the `s3://` path of the stored image — the bytes themselves never touch
@@ -421,44 +470,48 @@ async def ingest_capture(
 
     # 2. Parse + validate metadata (form field wins over the query parameter).
     meta = _parse_metadata(metadata or metadata_query)
-    content_type = _require_image_type(image.content_type)
+    capture_id = _capture_id(meta, idempotency_key)
 
-    # 3. Read + guard the image size.
-    data = await _read_image(image, settings.max_image_bytes)
-    capture_id = str(uuid.uuid4())
-    sha256 = hashlib.sha256(data).hexdigest()
+    # 3. Read, guard and store the image — when the request carries one at all.
+    image_uri = image_key = image_sha256 = content_type = ""
+    image_bytes = 0
+    if image is not None and image.filename:
+        content_type = _require_image_type(_content_type_of(image))
+        data = await _read_image(image, settings.max_image_bytes)
+        image_bytes = len(data)
+        image_sha256 = hashlib.sha256(data).hexdigest()
+        # Keyed by day/device/capture, so a retry overwrites its own object.
+        image_uri, image_key = await _upload_image(
+            s3,
+            image,
+            capture_id,
+            data,
+            device_id=meta.device_id,
+            sha256=image_sha256,
+        )
 
-    # 4. Store the bytes in S3, keyed by day/device/capture.
-    image_uri, image_key = await _upload_image(
-        s3,
-        image,
-        capture_id,
-        data,
-        device_id=meta.device_id,
-        sha256=sha256,
-    )
-
-    # 5. Build the canonical record: metadata + GPS + S3 path.
+    # 4. Build the canonical record: metadata + GPS + S3 path.
     record = ImageCaptureRecord.from_metadata(
         capture_id=capture_id,
         meta=meta,
         image_uri=image_uri,
         image_key=image_key,
-        image_bytes=len(data),
-        image_sha256=sha256,
+        image_bytes=image_bytes,
+        image_sha256=image_sha256,
         content_type=content_type,
     )
 
-    # 6. Hand it to the QuixStreams source; the sink appends it to Iceberg.
+    # 5. Hand it to the QuixStreams source; the sink appends it to Iceberg.
     try:
         _require_stream(stream)
         stream.push(record)
     except (HTTPException, queue.Full) as exc:
         # The record never made it downstream; don't leave the image behind.
-        try:
-            await s3.delete(image_key)
-        except (BotoCoreError, ClientError):
-            logger.exception("failed to remove orphaned image %s", image_key)
+        if image_key:
+            try:
+                await s3.delete(image_key)
+            except (BotoCoreError, ClientError):
+                logger.exception("failed to remove orphaned image %s", image_key)
         if isinstance(exc, HTTPException):
             raise
         raise HTTPException(
@@ -466,7 +519,11 @@ async def ingest_capture(
             detail="Ingest buffer is full; retry shortly.",
         ) from exc
 
-    return IngestResponse(capture_id=capture_id, image_uri=image_uri)
+    return IngestResponse(
+        capture_id=capture_id,
+        image_uri=image_uri or None,
+        client_id=meta.asset_id,
+    )
 
 
 async def _attach_image_urls(
