@@ -19,6 +19,7 @@ import logging
 import time
 from typing import Any, Optional
 
+from confluent_kafka import KafkaException
 from pyiceberg.catalog import Catalog
 from quixstreams import Application
 from quixstreams.sources.base.multiprocessing import multiprocessing
@@ -40,6 +41,10 @@ from smartai.server.lakehouse.schema import CAPTURE_TABLE_SPEC
 logger = logging.getLogger(__name__)
 
 SOURCE_NAME = "observations-api-source"
+
+#: Backoff (seconds) between attempts to reach the broker when the pipeline starts.
+_BROKER_RETRY_INITIAL = 2.0
+_BROKER_RETRY_MAX = 30.0
 
 
 def load_catalog(settings: Optional[Settings] = None) -> Catalog:
@@ -146,7 +151,24 @@ def _run_ingest_app(
 ) -> None:
     """Child-process entrypoint — runs in that process's main thread."""
     logging.basicConfig(level=logging.INFO)
-    app = create_ingest_app(push_queue, config, settings=settings, exactly_once=exactly_once)
+    delay = _BROKER_RETRY_INITIAL
+    while True:
+        try:
+            # Declaring the topic fetches broker metadata, which fails with a
+            # transport error while Kafka is still coming up alongside the API.
+            app = create_ingest_app(
+                push_queue, config, settings=settings, exactly_once=exactly_once
+            )
+            break
+        except KafkaException as exc:
+            logger.warning(
+                "kafka broker %s not reachable yet (%s); retrying in %.0fs",
+                config.broker_address,
+                exc,
+                delay,
+            )
+            time.sleep(delay)
+            delay = min(delay * 2, _BROKER_RETRY_MAX)
     app.run()
 
 

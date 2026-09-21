@@ -69,6 +69,7 @@ class FakeClickHouse:
         rows: Optional[list[list[Any]]] = None,
         written_rows: int = 0,
         fail_insert: Optional[Exception] = None,
+        source_columns: Optional[tuple[str, ...]] = None,
     ) -> None:
         self.statements: list[tuple[str, dict[str, Any]]] = []
         self.closed = False
@@ -77,6 +78,7 @@ class FakeClickHouse:
         self._rows = rows or []
         self._written_rows = written_rows
         self._fail_insert = fail_insert
+        self._source_columns = CAPTURE_COLUMN_NAMES if source_columns is None else source_columns
 
     def _record(self, sql: str, kwargs: dict[str, Any]) -> None:
         self.statements.append((" ".join(sql.split()), kwargs.get("parameters") or {}))
@@ -104,6 +106,8 @@ class FakeClickHouse:
 
     async def query(self, sql, **kwargs):
         self._record(sql, kwargs)
+        if sql.lstrip().upper().startswith("DESCRIBE"):
+            return FakeResult([[name] for name in self._source_columns])
         if "max(ingested_at)" in sql:
             wm = self._watermark
             return FakeResult([[wm, self._row_count if wm else 0]])
@@ -309,6 +313,27 @@ def test_sync_insert_lists_columns_and_guards_required_fields():
     assert f"INSERT INTO `lakehouse`.`image_captures` ({columns})" in sql
     for column in ("capture_id", "device_id", "captured_at", "ingested_at", "image_uri"):
         assert f"`{column}` IS NOT NULL" in sql
+
+
+def test_sync_reads_columns_the_iceberg_table_lacks_as_nulls():
+    """An Iceberg table written before `tag`/`deleted` existed must still sync."""
+    older = tuple(n for n in CAPTURE_COLUMN_NAMES if n not in ("tag", "deleted"))
+    fake = FakeClickHouse(source_columns=older, written_rows=4)
+    stats = run(make_sync(fake).sync())
+
+    sql, _ = fake.find("INSERT INTO")
+    select = sql.split(" SELECT ", 1)[1].split(" FROM ", 1)[0]
+    assert "CAST(NULL, 'Nullable(String)'), CAST(NULL, 'Nullable(Bool)')" in select
+    assert "tag" not in select and "deleted" not in select
+    assert stats.ran and stats.rows_written == 4
+
+
+def test_sync_selects_every_column_the_iceberg_table_has():
+    fake = FakeClickHouse()
+    run(make_sync(fake).sync())
+    sql, _ = fake.find("INSERT INTO")
+    assert "CAST(NULL" not in sql
+    assert ", tag, deleted FROM icebergS3(" in sql
 
 
 def test_ensure_ready_creates_the_database_and_table_once():

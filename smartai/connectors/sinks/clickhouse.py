@@ -43,6 +43,7 @@ from quixstreams import Application
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connectors.pipelines.clickhouse_sink import (
     CAPTURE_COLUMN_NAMES,
+    CAPTURE_COLUMNS,
     ClickHouseCaptureSink,
     ClickHouseSink,
     capture_table_ddl,
@@ -377,7 +378,6 @@ class IcebergClickHouseSync:
         )
 
         columns = ", ".join(quote_identifier(name) for name in CAPTURE_COLUMN_NAMES)
-        select = ", ".join(_SOURCE_EXPRESSIONS[name] for name in CAPTURE_COLUMN_NAMES)
         conditions = [f"{quote_identifier(c)} IS NOT NULL" for c in _REQUIRED_SOURCE_COLUMNS]
         parameters: dict[str, Any] = {}
         if since is not None:
@@ -386,13 +386,14 @@ class IcebergClickHouseSync:
             )
             parameters["since"] = since.isoformat()
 
-        sql = (
-            f"INSERT INTO {self._target} ({columns}) "
-            f"SELECT {select} FROM {self.source_expression()} "
-            f"WHERE {' AND '.join(conditions)}"
-        )
-
         try:
+            # Resolved per sync: the Iceberg schema can gain columns at any time.
+            select = self._select_list(await self.source_columns())
+            sql = (
+                f"INSERT INTO {self._target} ({columns}) "
+                f"SELECT {select} FROM {self.source_expression()} "
+                f"WHERE {' AND '.join(conditions)}"
+            )
             summary = await self._manager.command(sql, parameters=parameters or None)
         except ClickHouseError as exc:
             # An empty/not-yet-created Iceberg table is a normal cold-start state,
@@ -424,6 +425,27 @@ class IcebergClickHouseSync:
             stats.duration_ms,
         )
         return stats
+
+    async def source_columns(self) -> set[str]:
+        """Column names the Iceberg source currently exposes."""
+        result = await self._manager.query(f"DESCRIBE TABLE {self.source_expression()}")
+        return {row[0] for row in result.result_rows}
+
+    @staticmethod
+    def _select_list(available: set[str]) -> str:
+        """`_SOURCE_EXPRESSIONS` in serving-column order, tolerating schema lag.
+
+        The Iceberg table only gains a newly added optional column (e.g. `tag`,
+        `deleted`) once a writer aligns its schema, so until then those columns
+        are read as typed NULLs instead of failing the whole sync.
+        """
+        expressions = []
+        for name, column_type in CAPTURE_COLUMNS:
+            if name in available or not column_type.startswith("Nullable("):
+                expressions.append(_SOURCE_EXPRESSIONS[name])
+            else:
+                expressions.append(f"CAST(NULL, {_quote_literal(column_type)})")
+        return ", ".join(expressions)
 
     # ── query ────────────────────────────────────────────────────────────────
 
