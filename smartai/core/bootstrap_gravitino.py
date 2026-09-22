@@ -34,7 +34,7 @@ class GravitinoSettings(BaseModel):
             metalake=settings.iceberg.metalake or "default",
             catalog=settings.iceberg.catalog or "default",
             catalog_uri=settings.iceberg.catalog_uri,
-            rest_uri=settings.iceberg.rest_uri,
+            rest_uri=settings.iceberg.rest_catalog_uri,
             warehouse=settings.aws.s3_warehouse or settings.iceberg.warehouse,
             aws=settings.aws,
         )
@@ -127,6 +127,9 @@ class GravitinoBootstrap(BaseModel):
 
 async def bootstrap_gravitino(settings: Settings) -> Optional[GravitinoBootstrap]:
     """Best-effort bootstrap; logs and returns None if Gravitino is unreachable."""
+    if not settings.iceberg.bootstrap_catalog:
+        logger.info("gravitino bootstrap disabled; using the REST server's own catalog")
+        return None
     bootstrap = GravitinoBootstrap(
         base_url=settings.iceberg.catalog_uri,
         settings=GravitinoSettings.from_settings(settings),

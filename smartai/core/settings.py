@@ -73,6 +73,10 @@ class IcebergSettings(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     catalog_uri: str = "http://localhost:8090"
+    #: Create the metalake/catalog through the Gravitino server API at startup.
+    #: Set false when only the standalone Iceberg REST server is deployed: it has
+    #: no admin API and serves the single catalog defined in its own config.
+    bootstrap_catalog: bool = True
     rest_uri: Optional[str] = None
     #: Gravitino's Iceberg REST service listens on this port by default; only used
     #: to derive `rest_uri` when it isn't set explicitly.
