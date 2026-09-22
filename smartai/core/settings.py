@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from typing import Any, Literal, Optional
 from urllib.parse import urlsplit
@@ -10,6 +11,8 @@ from pyiceberg.catalog.rest import RestCatalog
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from smartai.utils.config import sync_init_config
+
+logger = logging.getLogger(__name__)
 
 
 class AWSSettings(BaseModel):
@@ -285,6 +288,52 @@ class Settings(BaseSettings):
         if self.iceberg.rest_prefix:
             props["prefix"] = self.iceberg.rest_prefix
         return props
+
+    def warehouse_bucket(self) -> str:
+        """Bucket holding the Iceberg warehouse (falls back to `aws.bucket_name`)."""
+        location = self.aws.s3_warehouse or self.iceberg.warehouse
+        if location.startswith(("s3://", "s3a://")):
+            return location.split("://", 1)[1].partition("/")[0]
+        return self.aws.s3_bucket_name
+
+    def align_s3_region(self) -> str:
+        """Set `aws.region` to the region the warehouse bucket actually lives in.
+
+        AWS answers a request signed for the wrong region with a 301
+        PermanentRedirect ("must be addressed using the specified endpoint"),
+        which surfaces from Gravitino as an opaque 500 on table creation. S3
+        reports the bucket's real region in `x-amz-bucket-region` on HEAD, even
+        when the request itself is rejected, so ask before anything writes.
+        Skipped for custom endpoints (MinIO-likes), where the region is nominal.
+        """
+        bucket = self.warehouse_bucket()
+        if self.aws.endpoint_url or not bucket:
+            return self.aws.region
+
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        client = boto3.client("s3", **self.aws.boto3_kwargs())
+        try:
+            response = client.head_bucket(Bucket=bucket)
+        except ClientError as exc:
+            response = exc.response
+        except BotoCoreError as exc:
+            logger.warning("could not resolve region of bucket %s: %s", bucket, exc)
+            return self.aws.region
+
+        headers = response.get("ResponseMetadata", {}).get("HTTPHeaders", {})
+        actual = headers.get("x-amz-bucket-region")
+        if actual and actual != self.aws.region:
+            logger.warning(
+                "aws.region is %s but bucket %s is in %s; using %s. Fix aws.region "
+                "in the config (and s3-region on the Iceberg REST server).",
+                self.aws.region,
+                bucket,
+                actual,
+                actual,
+            )
+            self.aws.region = actual
+        return self.aws.region
 
     def s3_endpoint_url(self) -> str:
         """Explicit S3 endpoint, so a bad server-side default can't win."""

@@ -115,6 +115,7 @@ class GravitinoBootstrap(BaseModel):
         response = await client.get(f"/api/metalakes/{self._metalake}/catalogs/{catalog}")
         if response.status_code == 200:
             logger.info("catalog '%s' already exists", catalog)
+            await self._sync_s3_properties(client, response.json().get("catalog", {}))
             return
 
         created = await client.post(
@@ -123,6 +124,47 @@ class GravitinoBootstrap(BaseModel):
         )
         created.raise_for_status()
         logger.info("created catalog '%s'", catalog)
+
+    async def _sync_s3_properties(self, client: AsyncClient, existing: dict) -> None:
+        """Bring an existing catalog's S3 addressing in line with the config.
+
+        The catalog is only created once, so switching from MinIO to AWS S3 (or
+        fixing the region) would otherwise leave the old s3-region/s3-endpoint in
+        place and every metadata write would fail with an S3 301 redirect.
+        """
+        current = existing.get("properties") or {}
+        wanted = self.settings.catalog_payload()["properties"]
+        updates: list[dict] = []
+        for key in _S3_ADDRESSING_KEYS:
+            if key in wanted:
+                if current.get(key) != wanted[key]:
+                    updates.append({"@type": "setProperty", "property": key, "value": wanted[key]})
+            elif key in current:
+                updates.append({"@type": "removeProperty", "property": key})
+        if not updates:
+            return
+
+        catalog = self.settings.catalog
+        response = await client.put(
+            f"/api/metalakes/{self._metalake}/catalogs/{catalog}", json={"updates": updates}
+        )
+        if response.is_error:
+            logger.warning(
+                "could not update S3 properties of catalog '%s' (%s): %s",
+                catalog,
+                response.status_code,
+                response.text,
+            )
+            return
+        logger.info(
+            "updated catalog '%s' properties: %s",
+            catalog,
+            ", ".join(u["property"] for u in updates),
+        )
+
+
+# Non-secret properties that decide where the catalog's S3FileIO sends requests.
+_S3_ADDRESSING_KEYS = ("s3-region", "s3-endpoint", "s3-path-style-access")
 
 
 async def bootstrap_gravitino(settings: Settings) -> Optional[GravitinoBootstrap]:

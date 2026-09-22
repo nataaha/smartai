@@ -111,6 +111,13 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app_state = AppState()
         settings = get_app_settings()
 
+        # A wrong aws.region makes AWS S3 answer every catalog write with a 301,
+        # so resolve the warehouse bucket's real region before anything uses it.
+        try:
+            await asyncio.to_thread(settings.align_s3_region)
+        except Exception as exc:
+            print(f"Could not verify S3 bucket region: {exc}")
+
         # Gravitino owns the metalake/catalog and serves the Iceberg REST endpoint.
         await bootstrap_gravitino(settings)
 

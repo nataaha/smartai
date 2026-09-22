@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 import pyarrow as pa
 from pyiceberg.catalog import Catalog
-from pyiceberg.exceptions import NamespaceAlreadyExistsError, NoSuchTableError
+from pyiceberg.exceptions import NamespaceAlreadyExistsError, NoSuchTableError, ServerError
 from pyiceberg.schema import Schema
 from pyiceberg.table import Table
 from quixstreams.sinks.base import BatchingSink, SinkBatch
@@ -38,6 +38,12 @@ def align_table_schema(table: Table, schema: Schema) -> Table:
     with table.update_schema() as update:
         update.union_by_name(schema)
     return table
+
+
+def _is_s3_redirect(exc: Exception) -> bool:
+    """AWS S3's 301 PermanentRedirect, as relayed by the REST catalog server."""
+    message = str(exc)
+    return "Status Code: 301" in message or "must be addressed using the specified endpoint" in message
 
 
 class IcebergBatchingSink(BatchingSink):
@@ -101,12 +107,23 @@ class IcebergBatchingSink(BatchingSink):
             kwargs: dict[str, Any] = {}
             if self.location:
                 kwargs["location"] = self.location
-            return self.catalog.create_table(
-                identifier=self.identifier,
-                schema=self.table_spec.iceberg_schema,
-                partition_spec=self.table_spec.partition_spec,
-                **kwargs,
-            )
+            try:
+                return self.catalog.create_table(
+                    identifier=self.identifier,
+                    schema=self.table_spec.iceberg_schema,
+                    partition_spec=self.table_spec.partition_spec,
+                    **kwargs,
+                )
+            except ServerError as exc:
+                if _is_s3_redirect(exc):
+                    raise RuntimeError(
+                        f"creating {self.namespace}.{self.table_name} failed: the Iceberg "
+                        "REST server's S3 client is using the wrong region/endpoint for "
+                        "the warehouse bucket. Set s3-region on the REST server to the "
+                        "bucket's region and drop s3-endpoint/s3-path-style-access when "
+                        "the warehouse is on AWS S3."
+                    ) from exc
+                raise
 
     @property
     def table(self) -> Table:
