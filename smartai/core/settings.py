@@ -245,10 +245,23 @@ class MobileAuthSettings(BaseModel):
 
     issuer: str = "smartai"
     audience: str = "smartai-mobile"
+    #: Where the token-signing key comes from:
+    #:  * "casdoor"   — the Casdoor application's own cert (its private key is
+    #:                  downloaded at startup and re-read periodically; see
+    #:                  `smartai.auth.jwt_keys`). Nothing to generate or distribute.
+    #:  * "file"      — `signing_key_file`.
+    #:  * "auto"      — "file" when `signing_key_file` is set, else "casdoor".
+    #:  * "ephemeral" — a random key per process; development and tests only.
+    signing_key_source: Literal["auto", "casdoor", "file", "ephemeral"] = "auto"
     #: PEM private key (EC P-256 -> ES256, RSA -> RS256, Ed25519 -> EdDSA). Every
-    #: worker must share it. When unset an ephemeral key is generated, which only
-    #: works for a single process and logs out every user on restart.
+    #: worker must share it.
     signing_key_file: Optional[str] = None
+    #: Casdoor cert to sign with; default: the one the application is configured with.
+    casdoor_cert: Optional[str] = None
+    #: Owner of that cert; default: try `auth.org_name`, then "admin" (built-in certs).
+    casdoor_cert_owner: Optional[str] = None
+    #: How often the Casdoor cert is re-read, so a key rotated in Casdoor is picked up.
+    casdoor_key_refresh_seconds: int = 3600
     #: Retired keys (public or private PEM) still accepted while their tokens live.
     verification_key_files: list[str] = Field(default_factory=list)
     access_token_ttl_seconds: int = 900
@@ -296,7 +309,8 @@ class AuthSettings(BaseModel):
     client_secret: str = ""
     org_name: str = ""
     application_name: str = ""
-    #: Path to Casdoor's token-signing certificate (PEM).
+    #: Path to Casdoor's token-signing certificate (PEM). Optional when mobile
+    #: tokens use the Casdoor cert: the certificate is then downloaded with it.
     certificate: Optional[str] = None
     mobile: MobileAuthSettings = Field(default_factory=MobileAuthSettings)
 

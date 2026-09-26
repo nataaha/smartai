@@ -10,7 +10,8 @@ Flow
   flag). Until the email is verified and an admin has assigned a role and an
   area, sign-in answers 403 ``account_pending``.
 * This API issues its own short-lived access token (asymmetric JWT, `kid`,
-  `jti`, `sid`) carrying the claims the app decodes, and opens a **session** in
+  `jti`, `sid`; signed with the Casdoor application's own cert by default, see
+  `smartai.auth.jwt_keys`) carrying the claims the app decodes, and opens a **session** in
   Valkey. The app has no refresh token: ``POST /auth/refresh`` accepts the
   current access token — expired up to `refresh_grace_seconds` — checks the
   signature, the session, the `jti` and the user in Casdoor, and rotates the
@@ -23,6 +24,7 @@ Flow
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import re
@@ -36,7 +38,7 @@ import jwt
 
 from smartai.auth.casdoor_client import CasdoorClient, CasdoorRejected, CasdoorUnavailable
 from smartai.auth.casdoor_models import CasdoorUser, NewCasdoorUser
-from smartai.auth.jwt_keys import KeySet
+from smartai.auth.jwt_keys import KeySet, SigningKey
 from smartai.auth.roles import app_roles, expand_permissions
 from smartai.auth.schemas import Claims, RegisterRequest, TokenResponse
 from smartai.core.settings import AuthSettings
@@ -129,23 +131,76 @@ class MobileAuthService:
         *,
         casdoor: CasdoorClient,
         state: StateStore,
-        keys: KeySet,
+        keys: Optional[KeySet] = None,
     ) -> None:
+        """`keys` is required unless the signing key comes from Casdoor, in which
+        case it is downloaded by :meth:`ensure_keys`."""
         self.settings = settings
         self.config = settings.mobile
         self.casdoor = casdoor
         self.state = state
-        self.keys = keys
+        self._keys = keys
+        self._from_casdoor = keys is None and KeySet.source(self.config) == "casdoor"
+        if keys is None and not self._from_casdoor:
+            raise ValueError("a KeySet is required unless the signing key comes from Casdoor")
+        self._keys_due = 0.0
+        self._keys_lock = asyncio.Lock()
         self._valid = _ValidityCache(self.config.session_cache_seconds, self.config.session_cache_size)
 
     @classmethod
     def from_settings(cls, settings: AuthSettings, state: StateStore) -> "MobileAuthService":
+        from_casdoor = KeySet.source(settings.mobile) == "casdoor"
         return cls(
             settings,
             casdoor=CasdoorClient(settings, timeout=settings.mobile.http_timeout_seconds),
             state=state,
-            keys=KeySet.from_settings(settings.mobile),
+            keys=None if from_casdoor else KeySet.from_settings(settings.mobile),
         )
+
+    @property
+    def keys(self) -> KeySet:
+        if self._keys is None:
+            raise AuthError(503, "Token signing key is not available yet; try again shortly.")
+        return self._keys
+
+    async def ensure_keys(self) -> None:
+        """Download (or re-read) the Casdoor application's signing cert when due.
+
+        Cheap when nothing is due: one clock comparison. A failed re-read keeps
+        the current key and retries a minute later; with no key at all yet, the
+        caller gets a 503 and Casdoor is asked again after 30 seconds at most.
+        """
+        if not self._from_casdoor or time.monotonic() < self._keys_due:
+            if self._keys is None and self._from_casdoor:
+                raise AuthError(503, "Token signing key is not available yet; try again shortly.")
+            return
+        async with self._keys_lock:
+            now = time.monotonic()
+            if now < self._keys_due:
+                return
+            try:
+                cert = await self.casdoor.signing_cert(
+                    name=self.config.casdoor_cert, owner=self.config.casdoor_cert_owner
+                )
+                key = SigningKey.from_casdoor(cert)
+            except (CasdoorUnavailable, CasdoorRejected, ValueError, TypeError) as exc:
+                if self._keys is None:
+                    self._keys_due = now + 30
+                    logger.error("cannot load the token signing key from Casdoor: %s", exc)
+                    raise AuthError(
+                        503, "Token signing key is not available yet; try again shortly."
+                    ) from exc
+                self._keys_due = now + 60
+                logger.warning("re-reading the Casdoor signing cert failed, keeping the current key: %s", exc)
+                return
+            if self._keys is None:
+                self._keys = KeySet(key, KeySet.retired_from_settings(self.config))
+                logger.info("signing mobile tokens with Casdoor cert %s (%s)", key.kid, key.algorithm)
+            elif not self._keys.signing.same_key(key):
+                self._keys.rotate(key)
+            # The same cert signs Casdoor's own tokens: verify those with it too.
+            self.casdoor.trust_certificate(cert.certificate)
+            self._keys_due = now + self.config.casdoor_key_refresh_seconds
 
     async def close(self) -> None:
         await self.casdoor.close()
@@ -159,6 +214,7 @@ class MobileAuthService:
         if not username or not password or len(username) > _MAX_USERNAME or len(password) > _MAX_PASSWORD:
             raise AuthError(400, "Invalid credentials.")
 
+        self.keys  # 503 now, before the password goes anywhere, if no token can be issued
         user_key = f"login-fail:user:{_digest(username.lower())}"
         ip_key = f"login-fail:ip:{ip}"
         await self._check_throttle(user_key, self.config.login_max_failures)
@@ -192,6 +248,7 @@ class MobileAuthService:
         allowed = self.config.redirect_uris
         if allowed and redirect_uri not in allowed:
             raise AuthError(400, "redirect_uri is not allowed.")
+        self.keys  # 503 before the single-use code is spent, if no token can be issued
         try:
             token = await self.casdoor.exchange_code(
                 code, code_verifier=code_verifier, redirect_uri=redirect_uri
@@ -214,6 +271,9 @@ class MobileAuthService:
     async def _user_from_casdoor_token(self, access_token: str) -> CasdoorUser:
         try:
             claims = self.casdoor.verify_token(access_token)
+        except CasdoorUnavailable as exc:
+            logger.error("cannot verify Casdoor's token: %s", exc)
+            raise _unavailable() from exc
         except CasdoorRejected as exc:
             # Casdoor issued it moments ago, so this is a configuration problem
             # (wrong certificate/client id), not the user's.
@@ -307,31 +367,44 @@ class MobileAuthService:
         )
 
     def issued_here(self, token: str) -> bool:
-        """Whether `token` claims to be one of ours (signed with a key we hold)."""
+        """Whether `token` claims to be one of ours — a routing hint, not a check.
+
+        The issuer decides, not the `kid` alone: with the Casdoor cert as signing
+        key, Casdoor's own tokens carry the very same `kid`.
+        """
         try:
-            return self.keys.owns(jwt.get_unverified_header(token).get("kid"))
+            header = jwt.get_unverified_header(token)
+            payload = jwt.decode(token, options={"verify_signature": False})
         except jwt.PyJWTError:
             return False
+        if payload.get("iss") != self.config.issuer:
+            return False
+        return self._keys is None or self._keys.owns(header.get("kid"))
 
     def _decode(self, token: str, *, verify_exp: bool) -> dict[str, Any]:
         try:
-            key = self.keys.key(jwt.get_unverified_header(token).get("kid"))
-            if key is None:
-                raise _invalid_token()
-            return jwt.decode(
-                token,
-                key.public_key,
-                algorithms=[key.algorithm],
-                audience=self.config.audience,
-                issuer=self.config.issuer,
-                leeway=_LEEWAY,
-                options={
-                    "verify_exp": verify_exp,
-                    "require": ["exp", "iat", "sub", "jti", "sid", "iss", "aud"],
-                },
-            )
+            candidates = self.keys.keys_for(jwt.get_unverified_header(token).get("kid"))
         except jwt.PyJWTError as exc:
             raise _invalid_token() from exc
+        for key in candidates:
+            try:
+                return jwt.decode(
+                    token,
+                    key.public_key,
+                    algorithms=[key.algorithm],
+                    audience=self.config.audience,
+                    issuer=self.config.issuer,
+                    leeway=_LEEWAY,
+                    options={
+                        "verify_exp": verify_exp,
+                        "require": ["exp", "iat", "sub", "jti", "sid", "iss", "aud"],
+                    },
+                )
+            except jwt.InvalidSignatureError:
+                continue  # an older key under the same kid may have signed it
+            except jwt.PyJWTError as exc:
+                raise _invalid_token() from exc
+        raise _invalid_token()
 
     async def verify_access(self, token: str) -> dict[str, Any]:
         """Claims of a valid access token whose session is still open (per request)."""

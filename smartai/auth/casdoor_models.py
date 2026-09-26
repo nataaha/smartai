@@ -14,10 +14,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic.alias_generators import to_camel
 
 __all__ = (
+    "CasdoorApplication",
+    "CasdoorCert",
     "CasdoorEnvelope",
     "CasdoorNamed",
     "CasdoorToken",
@@ -158,3 +160,35 @@ class CasdoorTokenClaims(BaseModel):
     exp: int
     owner: Optional[str] = None
     name: Optional[str] = None
+
+
+class CasdoorApplication(_CamelModel):
+    owner: str = "admin"
+    name: str
+    #: Name of the cert Casdoor signs this application's tokens with.
+    cert: str = ""
+    client_id: str = ""
+
+
+class CasdoorCert(_CamelModel):
+    """A Casdoor cert: an X.509 certificate plus, for signing certs, its private key.
+
+    Casdoor puts the cert's `name` in the `kid` header of the tokens it signs.
+    """
+
+    owner: str
+    name: str
+    #: "x509" for token-signing certs.
+    type: str = ""
+    #: "JWT" for token-signing certs.
+    scope: str = ""
+    #: "RS256", "RS512", "ES256", "ES384", "ES512", "PS256", ...
+    crypto_algorithm: str = ""
+    certificate: str = ""
+    #: SecretStr keeps the key out of reprs, logs and tracebacks.
+    private_key: SecretStr = SecretStr("")
+
+    @property
+    def has_private_key(self) -> bool:
+        # A caller without admin rights may get the field empty or masked.
+        return "PRIVATE KEY" in self.private_key.get_secret_value()

@@ -30,7 +30,6 @@ from smartai.auth.jwt_keys import KeySet
 from smartai.auth.mobile import MobileAuthService
 from smartai.auth.roles import expand_permissions, role_permissions
 from smartai.auth.router import router as auth_router
-from smartai.core.dependencies import get_mobile_auth
 from smartai.core.settings import AuthSettings, MobileAuthSettings
 from smartai.core.state import MemoryStateStore
 
@@ -52,6 +51,16 @@ def _casdoor_signing_material() -> tuple[Any, str]:
 
 
 CASDOOR_KEY, CASDOOR_CERT = _casdoor_signing_material()
+CASDOOR_ISSUER = "https://casdoor.test"
+
+
+def _private_pem(key: Any) -> str:
+    # Casdoor stores PKCS#1 ("BEGIN RSA PRIVATE KEY").
+    return key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.TraditionalOpenSSL,
+        serialization.NoEncryption(),
+    ).decode()
 
 
 def casdoor_user(name: str, **overrides: Any) -> dict[str, Any]:
@@ -73,6 +82,14 @@ class FakeCasdoor:
         self.codes: dict[str, tuple[str, str]] = {}
         self.down = False
         self.calls: list[str] = []
+        # The application's token-signing cert, as on Casdoor's Certs page.
+        self.cert_name, self.cert_owner = "cert-built-in", "admin"
+        self.signing_key, self.certificate = CASDOOR_KEY, CASDOOR_CERT
+        self.mask_private_key = False
+
+    def rotate_cert(self) -> None:
+        """Casdoor regenerating the cert's key pair (the cert keeps its name)."""
+        self.signing_key, self.certificate = _casdoor_signing_material()
 
     def add(self, user: dict[str, Any]) -> dict[str, Any]:
         self.users[user["name"]] = user
@@ -81,7 +98,9 @@ class FakeCasdoor:
     def _token_for(self, user: dict[str, Any]) -> dict[str, Any]:
         claims = {"owner": user["owner"], "name": user["name"], "sub": user["id"],
                   "aud": CLIENT_ID, "exp": int(time.time()) + 3600}
-        return {"access_token": jwt.encode(claims, CASDOOR_KEY, algorithm="RS256"),
+        claims["iss"] = CASDOOR_ISSUER
+        token = jwt.encode(claims, self.signing_key, algorithm="RS256", headers={"kid": self.cert_name})
+        return {"access_token": token,
                 "token_type": "Bearer", "expires_in": 3600}
 
     def _find(self, login: str) -> Optional[dict[str, Any]]:
@@ -111,6 +130,20 @@ class FakeCasdoor:
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 return httpx.Response(200, json=self._token_for(self.users[name]))
         assert request.headers.get("authorization", "").startswith("Basic ")
+        if path == "/api/get-application":
+            assert request.url.params["id"] == "admin/mobile"
+            return httpx.Response(200, json={"status": "ok", "data": {
+                "owner": "admin", "name": "mobile", "cert": self.cert_name, "clientId": CLIENT_ID,
+            }})
+        if path == "/api/get-cert":
+            owner, name = request.url.params["id"].split("/", 1)
+            if (owner, name) != (self.cert_owner, self.cert_name):
+                return httpx.Response(200, json={"status": "ok", "data": None})
+            return httpx.Response(200, json={"status": "ok", "data": {
+                "owner": owner, "name": name, "type": "x509", "scope": "JWT",
+                "cryptoAlgorithm": "RS256", "certificate": self.certificate,
+                "privateKey": "***" if self.mask_private_key else _private_pem(self.signing_key),
+            }})
         if path == "/api/get-user":
             params = dict(request.url.params)
             if "email" in params:
@@ -131,7 +164,11 @@ class FakeCasdoor:
 
 
 class Harness:
-    def __init__(self, **mobile: Any) -> None:
+    def __init__(self, *, casdoor_keys: bool = False, **mobile: Any) -> None:
+        """`casdoor_keys`: sign with the Casdoor application's cert, downloaded at
+        runtime, and learn Casdoor's certificate from it (no certificate file)."""
+        if casdoor_keys:
+            mobile.setdefault("signing_key_source", "casdoor")
         self.casdoor = FakeCasdoor()
         self.settings = AuthSettings(
             server="https://casdoor.test", client_id=CLIENT_ID, client_secret="s3cret",
@@ -144,13 +181,16 @@ class Harness:
         self.state = MemoryStateStore()
         self.service = MobileAuthService(
             self.settings,
-            casdoor=CasdoorClient(self.settings, http=http, certificate_pem=CASDOOR_CERT),
+            casdoor=CasdoorClient(
+                self.settings, http=http, certificate_pem=None if casdoor_keys else CASDOOR_CERT
+            ),
             state=self.state,
-            keys=KeySet(KeySet.generate()),
+            keys=None if casdoor_keys else KeySet(KeySet.generate()),
         )
         app = FastAPI()
         app.include_router(auth_router)
-        app.dependency_overrides[get_mobile_auth] = lambda: self.service
+        # The real `get_mobile_auth` dependency picks this up (and runs ensure_keys).
+        app.mobile_auth = self.service
         self.app = app
         self.client = TestClient(app)
 
@@ -469,8 +509,6 @@ def protected_app(h: Harness) -> TestClient:
     from smartai.auth.utils import get_current_user
     from fastapi import Depends
 
-    h.app.dependency_overrides[get_mobile_auth] = lambda: h.service
-
     @h.app.get("/whoami")
     async def whoami(user=Depends(get_current_user)):
         return {"sub": user.sub, "roles": user.roles, "org": user.org}
@@ -525,3 +563,106 @@ def test_jwks_publishes_the_verification_key(h):
     assert key["kid"] == jwt.get_unverified_header(token)["kid"] and key["alg"] == "ES256"
     public = jwt.PyJWK(key).key
     assert jwt.decode(token, public, algorithms=["ES256"], audience="smartai-mobile")["sub"] == "id-jane"
+
+
+# ── signing with the Casdoor application's cert ───────────────────────────────
+
+
+def casdoor_harness(**mobile: Any) -> Harness:
+    h = Harness(casdoor_keys=True, **mobile)
+    h.casdoor.add(casdoor_user("jane"))
+    return h
+
+
+def test_tokens_are_signed_with_the_applications_casdoor_cert():
+    h = casdoor_harness()
+    token = h.token()
+
+    header = jwt.get_unverified_header(token)
+    assert (header["kid"], header["alg"]) == ("cert-built-in", "RS256")
+    # Verifiable with the certificate Casdoor shows for the application.
+    public = x509.load_pem_x509_certificate(CASDOOR_CERT.encode()).public_key()
+    claims = jwt.decode(token, public, algorithms=["RS256"], audience="smartai-mobile")
+    assert claims["iss"] == "smartai" and claims["sub"] == "id-jane"
+    # Casdoor's certificate was learnt from the download: no certificate file needed.
+    assert "/api/get-cert" in h.casdoor.calls
+
+
+def test_casdoor_issued_tokens_share_the_kid_but_are_not_taken_for_ours():
+    h = casdoor_harness()
+    h.token()
+    casdoor_token = h.casdoor._token_for(h.casdoor.users["jane"])["access_token"]
+    assert jwt.get_unverified_header(casdoor_token)["kid"] == "cert-built-in"
+    assert not h.service.issued_here(casdoor_token)
+
+
+def test_the_cert_is_found_under_the_organisation_too():
+    h = casdoor_harness()
+    h.casdoor.cert_owner = "field-org"
+    assert h.login().status_code == 200
+
+
+def test_an_explicitly_named_cert_skips_the_application_lookup():
+    h = casdoor_harness(casdoor_cert="cert-built-in", casdoor_cert_owner="admin")
+    h.token()
+    assert "/api/get-application" not in h.casdoor.calls
+
+
+def test_a_masked_private_key_is_a_clear_503_and_never_logged(caplog):
+    h = casdoor_harness()
+    h.casdoor.mask_private_key = True
+    r = h.login()
+    assert r.status_code == 503
+    assert "without its private key" in caplog.text
+    assert "PRIVATE KEY" not in caplog.text
+
+
+def test_casdoor_down_at_first_use_is_503_then_recovers():
+    h = casdoor_harness()
+    h.casdoor.down = True
+    assert h.login().status_code == 503
+    h.casdoor.down = False
+    h.service._keys_due = 0  # the 30 s retry delay has passed
+    assert h.login().status_code == 200
+
+
+def test_a_key_rotated_in_casdoor_is_picked_up_and_old_tokens_keep_working():
+    h = casdoor_harness()
+    old = h.token()
+    h.casdoor.rotate_cert()
+    h.service._keys_due = 0  # casdoor_key_refresh_seconds elapsed
+
+    new = h.token()
+    assert jwt.get_unverified_header(new)["kid"] == jwt.get_unverified_header(old)["kid"]
+    rotated_public = x509.load_pem_x509_certificate(h.casdoor.certificate.encode()).public_key()
+    jwt.decode(new, rotated_public, algorithms=["RS256"], audience="smartai-mobile")
+    # Same kid, previous key: still verifies until it expires.
+    assert h.refresh(old).status_code == 200
+    # Casdoor's own tokens are now checked against the rotated certificate.
+    assert h.login().status_code == 200
+
+
+def test_a_failed_re_read_keeps_the_current_key():
+    h = casdoor_harness()
+    token = h.token()
+    h.casdoor.down = True
+    h.service._keys_due = 0
+    h.client.get("/auth/.well-known/jwks.json")  # triggers the re-read
+    h.casdoor.down = False
+    assert h.refresh(token).status_code == 200
+
+
+def test_jwks_publishes_the_casdoor_cert_key():
+    h = casdoor_harness()
+    token = h.token()
+    (key,) = h.client.get("/auth/.well-known/jwks.json").json()["keys"]
+    assert (key["kid"], key["alg"], key["kty"]) == ("cert-built-in", "RS256", "RSA")
+    assert jwt.decode(token, jwt.PyJWK(key).key, algorithms=["RS256"], audience="smartai-mobile")
+
+
+def test_cert_models_keep_the_private_key_out_of_reprs():
+    from smartai.auth.casdoor_models import CasdoorCert
+
+    cert = CasdoorCert.model_validate({"owner": "admin", "name": "c", "privateKey": _private_pem(CASDOOR_KEY)})
+    assert cert.has_private_key
+    assert "PRIVATE" not in repr(cert) and "PRIVATE" not in str(cert.model_dump())

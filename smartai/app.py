@@ -180,6 +180,11 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         app.mobile_auth = MobileAuthService.from_settings(
             settings.auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
         )
+        try:
+            # Fetch the Casdoor signing cert now, so a misconfiguration shows at boot.
+            await app.mobile_auth.ensure_keys()
+        except Exception as exc:
+            print(f"Mobile auth signing key not loaded yet (retried on demand): {exc}")
 
         # Run scheduler tasks
         while True:

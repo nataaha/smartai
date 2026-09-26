@@ -23,7 +23,7 @@ from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.core.settings import AppState, Settings
 from smartai.database.vector import MilvusVectorHandler
 from smartai.core.state import StateStore, ValkeyStateStore
-from smartai.auth.mobile import MobileAuthService
+from smartai.auth.mobile import AuthError, MobileAuthService
 from smartai.connection.storage_manager import AWSS3Manager
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
@@ -129,14 +129,23 @@ def get_observation_state(request: Request) -> StateStore:
     return state
 
 
-def get_mobile_auth(request: Request) -> MobileAuthService:
-    """Token issuing/verification for the mobile app (see `lifespan`)."""
+async def get_mobile_auth(request: Request) -> MobileAuthService:
+    """Token issuing/verification for the mobile app (see `lifespan`).
+
+    Also re-reads the Casdoor signing cert when due. A failure there is not
+    raised here: routes that only see Casdoor (web) tokens must keep working, and
+    the mobile routes answer 503 when they actually need the key.
+    """
     service = getattr(request.app, "mobile_auth", None)
     if service is None:
         service = MobileAuthService.from_settings(
             get_app_settings().auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
         )
         request.app.mobile_auth = service
+    try:
+        await service.ensure_keys()
+    except AuthError:
+        pass  # logged by ensure_keys
     return service
 
 

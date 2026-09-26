@@ -488,4 +488,8 @@ async def revoke_user_sessions(sub: str, claims: MobileClaims, mobile: MobileAut
 
 @router.get("/.well-known/jwks.json", summary="Public keys that verify mobile access tokens")
 async def jwks(mobile: MobileAuthDepends) -> JSONResponse:
-    return JSONResponse(mobile.keys.jwks(), headers={"Cache-Control": "public, max-age=300"})
+    try:
+        keys = mobile.keys.jwks()
+    except AuthError as exc:
+        return _auth_error(exc)
+    return JSONResponse(keys, headers={"Cache-Control": "public, max-age=300"})

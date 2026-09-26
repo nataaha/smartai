@@ -15,7 +15,6 @@ talks to Google or holds user passwords.
 from __future__ import annotations
 
 import logging
-from functools import cached_property
 from typing import Any, Optional
 
 import httpx
@@ -24,6 +23,8 @@ from cryptography import x509
 from pydantic import ValidationError
 
 from smartai.auth.casdoor_models import (
+    CasdoorApplication,
+    CasdoorCert,
     CasdoorEnvelope,
     CasdoorToken,
     CasdoorTokenClaims,
@@ -67,20 +68,35 @@ class CasdoorClient:
             follow_redirects=False,
         )
         self._certificate_pem = certificate_pem
+        self._verify_key: Optional[tuple[str, Any]] = None
 
     @property
     def org(self) -> str:
         return self._settings.org_name
 
-    @cached_property
     def _public_key(self):
+        """Key that verifies Casdoor-issued tokens.
+
+        The certificate downloaded with the application's cert wins (it follows
+        rotations in Casdoor); `auth.certificate` is the fallback.
+        """
         pem = self._certificate_pem
         if pem is None:
             if not self._settings.certificate:
-                raise RuntimeError("auth.certificate (Casdoor's signing certificate) is not set")
+                raise CasdoorUnavailable(
+                    "Casdoor's certificate is unknown: set auth.certificate or sign mobile "
+                    "tokens with the Casdoor cert (auth.mobile.signing_key_source)"
+                )
             with open(self._settings.certificate, "rb") as handle:
                 pem = handle.read().decode()
-        return x509.load_pem_x509_certificate(pem.encode()).public_key()
+            self._certificate_pem = pem
+        if self._verify_key is None or self._verify_key[0] != pem:
+            self._verify_key = (pem, x509.load_pem_x509_certificate(pem.encode()).public_key())
+        return self._verify_key[1]
+
+    def trust_certificate(self, pem: str) -> None:
+        """Verify Casdoor's tokens with this certificate from now on."""
+        self._certificate_pem = pem
 
     async def close(self) -> None:
         await self._http.aclose()
@@ -162,7 +178,7 @@ class CasdoorClient:
         try:
             claims = jwt.decode(
                 access_token,
-                self._public_key,
+                self._public_key(),
                 algorithms=["RS256", "RS512", "ES256", "ES384"],
                 audience=self._settings.client_id,
                 options={"require": ["exp", "sub"]},
@@ -170,6 +186,8 @@ class CasdoorClient:
             return CasdoorTokenClaims.model_validate(claims)
         except (jwt.PyJWTError, ValidationError) as exc:
             raise CasdoorRejected(f"invalid Casdoor token: {exc}") from exc
+        except (OSError, ValueError) as exc:
+            raise CasdoorUnavailable(f"Casdoor certificate unusable: {exc}") from exc
 
     # ── users ────────────────────────────────────────────────────────────────
 
@@ -186,3 +204,52 @@ class CasdoorClient:
 
     async def update_user(self, user: CasdoorUser) -> None:
         await self._api("POST", "/api/update-user", params={"id": user.key}, json=user.to_api())
+
+    # ── application cert (token-signing key) ─────────────────────────────────
+
+    async def get_application(self, name: Optional[str] = None) -> Optional[CasdoorApplication]:
+        # Applications belong to the built-in "admin" owner, as in the SDK.
+        envelope = await self._api(
+            "GET", "/api/get-application",
+            params={"id": f"admin/{name or self._settings.application_name}"},
+        )
+        return CasdoorApplication.model_validate(envelope.data) if envelope.data else None
+
+    async def get_cert(self, owner: str, name: str) -> Optional[CasdoorCert]:
+        envelope = await self._api("GET", "/api/get-cert", params={"id": f"{owner}/{name}"})
+        if not envelope.data:
+            return None
+        try:
+            return CasdoorCert.model_validate(envelope.data)
+        except ValidationError:
+            # The message would echo the input, private key included.
+            raise CasdoorUnavailable("unexpected Casdoor cert record") from None
+
+    async def signing_cert(
+        self, *, name: Optional[str] = None, owner: Optional[str] = None
+    ) -> CasdoorCert:
+        """The cert (private key included) Casdoor signs this application's tokens with.
+
+        The same workflow as the SDK: read the application's `cert` field, then
+        fetch that cert with the application's client credentials. Casdoor keeps
+        built-in certs under the "admin" owner and user-created ones under the
+        organisation, so both are tried unless `owner` is given.
+        """
+        if not name:
+            application = await self.get_application()
+            if application is None or not application.cert:
+                raise CasdoorRejected(
+                    f"application {self._settings.application_name!r} has no cert configured"
+                )
+            name = application.cert
+        for candidate in [owner] if owner else [self.org, "admin"]:
+            cert = await self.get_cert(candidate, name)
+            if cert is None:
+                continue
+            if not cert.has_private_key:
+                raise CasdoorRejected(
+                    f"Casdoor returned cert {candidate}/{name} without its private key: the "
+                    "application's credentials need permission to read it"
+                )
+            return cert
+        raise CasdoorRejected(f"cert {name!r} not found in Casdoor")
