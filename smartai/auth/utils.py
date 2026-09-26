@@ -1,8 +1,10 @@
 from typing import Optional
 from fastapi import HTTPException, Request, Depends, status
 
+from smartai.auth.mobile import AuthError, MobileAuthService
 from smartai.auth.userModel import User
-from smartai.core.dependencies import get_auth_config
+from smartai.core.dependencies import get_auth_config, get_mobile_auth
+from smartai.core.state import StateUnavailable
 from starlette.status import HTTP_401_UNAUTHORIZED
 from fastapi.security.utils import get_authorization_scheme_param
 from casdoor import AsyncCasdoorSDK
@@ -66,7 +68,13 @@ def authRequired(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
     
 
-async def get_current_user(req: Request, auth = Depends(get_auth_config)):
+async def get_current_user(req: Request, mobile: MobileAuthService = Depends(get_mobile_auth)):
+    """The caller, from a bearer token.
+
+    Tokens this API issued to the mobile app (recognised by their `kid`) are
+    verified here, session and revocation included; anything else is treated as
+    a Casdoor token, as the web client sends.
+    """
     authorization = req.headers.get("Authorization")
     scheme, param = get_authorization_scheme_param(authorization)
     if not authorization or scheme.lower() != "bearer":
@@ -78,8 +86,26 @@ async def get_current_user(req: Request, auth = Depends(get_auth_config)):
             },
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if mobile.issued_here(param):
+        try:
+            return User(**await mobile.verify_access(param))
+        except AuthError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail=exc.detail,
+                headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+            ) from exc
+        except StateUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Session store unavailable.") from exc
     else:
-        user_info = auth.sdk.parse_jwt_token(param)
+        auth = getattr(req.app, "auth_config", None)
+        if auth is None or auth.sdk is None:
+            raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="Token is invalid",
+                                headers={"WWW-Authenticate": "Bearer"})
+        try:
+            user_info = auth.sdk.parse_jwt_token(param)
+        except Exception:
+            user_info = None
         if not user_info:
             raise HTTPException(
                 status_code=HTTP_401_UNAUTHORIZED,

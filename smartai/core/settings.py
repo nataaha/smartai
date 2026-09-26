@@ -193,6 +193,114 @@ class ClickHouseSettings(BaseModel):
     image_url_ttl_seconds: int = 3600
 
 
+class ObservationSettings(BaseModel):
+    """`observations:` section — mobile sync, photo uploads and review routing.
+
+    See `smartai.server.lakehouse.service` for how these are used.
+    """
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    #: Check the `records:*` permissions carried by the Casdoor token. Turn off
+    #: only while the Casdoor application has no such permissions defined yet.
+    enforce_permissions: bool = True
+    #: Chunk size handed to the client for resumable photo uploads.
+    upload_chunk_size: int = 256 * 1024
+    #: An upload session unused for this long is gone (GET answers 404).
+    upload_session_ttl_seconds: int = 24 * 3600
+    #: How long a seen `Idempotency-Key` is remembered.
+    idempotency_ttl_seconds: int = 30 * 24 * 3600
+    #: How long the latest version of each observation is cached for conflict
+    #: checks; after that it is read back from ClickHouse.
+    head_ttl_seconds: int = 90 * 24 * 3600
+    #: A pushed `seq` not visible in ClickHouse after this long is assumed lost
+    #: and stops holding back the `/changes` feed.
+    pending_seq_timeout_seconds: float = 300.0
+    #: Upper bound on waiting for a per-record lock.
+    lock_timeout_seconds: float = 30.0
+    #: S3 prefixes (under `aws.image_prefix`) for finished photos and chunk staging.
+    photo_prefix: str = "photos"
+    staging_prefix: str = "uploads"
+    #: Public/CDN base URL for photos; the S3 https URL is used when unset.
+    photo_base_url: Optional[str] = None
+    #: `/changes` page size cap.
+    changes_max_limit: int = 1000
+    #: `/records/*` and `/review/batch` only look this far back.
+    records_window_days: int = 30
+    #: Hard cap on observations read for one `/records/*` or review request.
+    records_max_observations: int = 5000
+    review_batch_max: int = 100
+    #: Review routing thresholds.
+    review_low_confidence: float = 0.5
+    review_max_accuracy_m: float = 20.0
+    review_heavy_edit_ratio: float = 0.5
+    #: Category used for a capture whose observations carry none.
+    default_category: str = "energy"
+
+
+class MobileAuthSettings(BaseModel):
+    """`auth.mobile:` — tokens this API issues to the mobile app (see `smartai.auth.mobile`)."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    issuer: str = "smartai"
+    audience: str = "smartai-mobile"
+    #: PEM private key (EC P-256 -> ES256, RSA -> RS256, Ed25519 -> EdDSA). Every
+    #: worker must share it. When unset an ephemeral key is generated, which only
+    #: works for a single process and logs out every user on restart.
+    signing_key_file: Optional[str] = None
+    #: Retired keys (public or private PEM) still accepted while their tokens live.
+    verification_key_files: list[str] = Field(default_factory=list)
+    access_token_ttl_seconds: int = 900
+    #: An expired access token may still be refreshed this long after its `exp`.
+    refresh_grace_seconds: int = 7 * 24 * 3600
+    #: Absolute session lifetime; after it the user signs in again.
+    session_max_age_seconds: int = 30 * 24 * 3600
+    #: A just-rotated token may be refreshed again this long (lost response);
+    #: after that its reuse is treated as theft and the session is revoked.
+    refresh_reuse_window_seconds: int = 30
+    #: How often a refresh re-reads the user from Casdoor.
+    user_recheck_seconds: int = 300
+    #: When Casdoor is unreachable, a user snapshot this recent is still trusted.
+    user_stale_ok_seconds: int = 3600
+    #: In-process cache of "session still valid" per request (revocation delay).
+    session_cache_seconds: float = 5.0
+    session_cache_size: int = 10_000
+    #: Allowed `redirect_uri`s for the PKCE code exchange. Empty: rely on Casdoor.
+    redirect_uris: list[str] = Field(default_factory=list)
+    #: Casdoor role name -> app role (enumerator / supervisor / admin).
+    role_map: dict[str, str] = Field(default_factory=dict)
+    #: Casdoor user field holding the area/project (`properties.<key>` reads a property).
+    area_field: str = "properties.area"
+    require_email_verified: bool = True
+    login_max_failures: int = 5
+    login_window_seconds: int = 900
+    register_max_per_ip: int = 10
+    register_window_seconds: int = 3600
+    verify_email_ttl_seconds: int = 48 * 3600
+    #: Public URL of `GET /auth/verify-email`; verification mails are not sent when unset.
+    verify_email_url: Optional[str] = None
+    email_profile: str = "default"
+    #: Take the client IP from X-Forwarded-For (only behind a trusted proxy).
+    trust_forwarded_for: bool = False
+    http_timeout_seconds: float = 10.0
+
+
+class AuthSettings(BaseModel):
+    """`auth:` section — the Casdoor application the API authenticates against."""
+
+    model_config = ConfigDict(populate_by_name=True, extra="allow")
+
+    server: str = ""
+    client_id: str = ""
+    client_secret: str = ""
+    org_name: str = ""
+    application_name: str = ""
+    #: Path to Casdoor's token-signing certificate (PEM).
+    certificate: Optional[str] = None
+    mobile: MobileAuthSettings = Field(default_factory=MobileAuthSettings)
+
+
 class S3ObjectSettings(BaseModel):
     """The subset of S3 config the request handlers need."""
 
@@ -222,6 +330,8 @@ class Settings(BaseSettings):
     iceberg: IcebergSettings = Field(default_factory=IcebergSettings)
     broker: BrokerSettings = Field(default_factory=BrokerSettings)
     clickhouse: ClickHouseSettings = Field(default_factory=ClickHouseSettings)
+    observations: ObservationSettings = Field(default_factory=ObservationSettings)
+    auth: AuthSettings = Field(default_factory=AuthSettings)
 
     max_image_bytes: int = 50 * 1024 * 1024  # 50 MB
 

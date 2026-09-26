@@ -19,12 +19,17 @@ from fastapi.testclient import TestClient
 
 from smartai.core.dependencies import (
     get_app_settings,
+    get_iceberg_clickhouse_sync,
     get_lakehouse_stream,
+    get_observation_state,
     get_s3_client,
 )
 from smartai.core.settings import Settings
+from smartai.server.lakehouse.dependencies import get_observer
 from smartai.server.lakehouse.router import router
 from smartai.server.lakehouse.schema import ImageCaptureRecord
+from smartai.server.lakehouse.service import Observer
+from smartai.core.state import MemoryStateStore
 
 URL = "/observations/v1/stream"
 
@@ -90,6 +95,18 @@ class FakeS3:
         self.deleted.append(key)
 
 
+class EmptyClickHouse:
+    """Nothing materialised yet: every pid is new to the server."""
+
+    async def latest_observations(self, **_: Any) -> list[dict[str, Any]]:
+        return []
+
+
+SURVEYOR = Observer(
+    sub="user-1", name="Surveyor", org="org-1", permissions=frozenset({"records:capture"})
+)
+
+
 def build_client(
     stream: Optional[FakeStream] = None,
     s3: Optional[FakeS3] = None,
@@ -97,9 +114,13 @@ def build_client(
 ) -> TestClient:
     app = FastAPI()
     app.include_router(router)
+    state = MemoryStateStore()
     app.dependency_overrides[get_lakehouse_stream] = lambda: (stream or FakeStream())
     app.dependency_overrides[get_s3_client] = lambda: (s3 or FakeS3())
     app.dependency_overrides[get_app_settings] = lambda: (settings or Settings())
+    app.dependency_overrides[get_observation_state] = lambda: state
+    app.dependency_overrides[get_iceberg_clickhouse_sync] = EmptyClickHouse
+    app.dependency_overrides[get_observer] = lambda: SURVEYOR
     return TestClient(app)
 
 
@@ -230,17 +251,18 @@ def test_an_oversized_image_is_rejected():
 # ── idempotency ───────────────────────────────────────────────────────────────
 
 
-def test_the_idempotency_key_makes_a_retry_reuse_the_capture_id():
+def test_a_replayed_idempotency_key_returns_200_and_changes_nothing():
     stream, s3 = FakeStream(), FakeS3()
     client = build_client(stream, s3)
     headers = {"Idempotency-Key": "sync-42"}
 
-    first = post(client, headers=headers).json()
-    second = post(client, headers=headers).json()
+    first = post(client, headers=headers)
+    second = post(client, headers=headers)
 
-    assert first["capture_id"] == second["capture_id"]
-    # Same capture id means the same S3 object, so the retry overwrites it.
-    assert s3.puts[0][0] == s3.puts[1][0]
+    assert first.status_code == 202 and second.status_code == 200
+    assert first.json()["capture_id"] == second.json()["capture_id"]
+    # Nothing was uploaded or streamed a second time.
+    assert len(s3.puts) == 1 and len(stream.pushed) == 1
 
 
 def test_without_a_key_the_device_and_capture_time_still_identify_the_capture():

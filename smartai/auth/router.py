@@ -1,7 +1,10 @@
 import hashlib
+import html
+import logging
 from typing import Annotated, Any, Dict
-from fastapi import APIRouter, Depends, Query, Body, Request,HTTPException
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Body, Request,HTTPException, status
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from pydantic import ValidationError
 
 
 from datetime import datetime, timedelta, timezone
@@ -19,6 +22,21 @@ from smartai.core.security.revocation import revoked
 from smartai.core.security.tenants import validate_tenant_redirect
 from smartai.core.security.tokens import issue_tokens
 from smartai.utils.query import AppQueryRequest, AuthApiRequest
+from smartai.auth.mobile import AuthError, MobileAuthService, Verification
+from smartai.auth.roles import expand_permissions
+from smartai.auth.schemas import (
+    CodeExchangeRequest,
+    PasswordLoginRequest,
+    RegisterRequest,
+    RegisterResponse,
+    SessionRevokeResponse,
+    TokenResponse,
+)
+from smartai.core.dependencies import MobileAuthDepends
+from smartai.core.state import StateUnavailable
+from fastapi.security.utils import get_authorization_scheme_param
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(
@@ -97,7 +115,35 @@ async def login(
 
 
 @router.post("/callback", response_class=JSONResponse)
-async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_auth_config)) -> JSONResponse:
+async def callback(
+    request: Request,
+    body: Annotated[Dict[str, Any], Body()],
+    mobile: MobileAuthDepends,
+) -> JSONResponse:
+    """SSO code exchange.
+
+    The mobile app (PKCE: it sends `code_verifier`) gets a `TokenResponse` issued
+    by this API; the web client keeps the original Casdoor-token response.
+    """
+    if "code_verifier" in body:
+        try:
+            payload = CodeExchangeRequest.model_validate(body)
+        except ValidationError:
+            return _auth_error(AuthError(400, "Invalid code exchange request."))
+        return await _token_call(
+            mobile.exchange_code(
+                payload.code,
+                code_verifier=payload.code_verifier,
+                redirect_uri=payload.redirect_uri,
+                ip=_client_ip(request, mobile),
+                user_agent=request.headers.get("user-agent", ""),
+            )
+        )
+    auth = request.app.auth_config
+    return await _web_callback(request, AuthApiRequest.model_validate(body), auth)
+
+
+async def _web_callback(request: Request, payload: AuthApiRequest, auth) -> JSONResponse:
     state = payload.state
     code = payload.code
     device_pub = payload.device_public_key
@@ -163,7 +209,12 @@ async def callback(request: Request, payload: AuthApiRequest,auth = Depends(get_
         return { "status_code": 401, "detail": "Authentication failed"}
 
 @router.post("/refresh", response_class=JSONResponse)
-async def refresh_token( payload: RefreshBody, auth = Depends(get_auth_config)) -> JSONResponse:
+async def refresh_token(request: Request, payload: RefreshBody, mobile: MobileAuthDepends) -> JSONResponse:
+    """Mobile: exchange the current (possibly just-expired) access token for a new
+    one. Web: exchange a Casdoor refresh token, as before."""
+    if mobile.issued_here(payload.token):
+        return await _token_call(mobile.refresh(payload.token, ip=_client_ip(request, mobile)))
+    auth = request.app.auth_config
     token = await auth.sdk.refresh_oauth_token(refresh_token=payload.token)
 
     return JSONResponse(content ={
@@ -235,3 +286,206 @@ async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = 
         Dict[str, Any]: A dictionary containing the status and user data.
     """
     return user
+
+
+# ── Mobile auth ───────────────────────────────────────────────────────────────
+#
+# Casdoor checks every credential; this API issues the app's tokens. See
+# `smartai.auth.mobile` for the session/refresh model.
+
+#: RFC 6749 §5.1: token responses must not be cached.
+_NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+
+
+def _client_ip(request: Request, mobile: MobileAuthService) -> str:
+    if mobile.config.trust_forwarded_for:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        # The proxy appends the address it saw, so the last hop is the trustworthy one.
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+        if hops:
+            return hops[-1]
+    return request.client.host if request.client else "unknown"
+
+
+def _auth_error(exc: AuthError) -> JSONResponse:
+    headers = dict(_NO_STORE)
+    if exc.retry_after:
+        headers["Retry-After"] = str(exc.retry_after)
+    if exc.status_code == 401:
+        headers["WWW-Authenticate"] = 'Bearer error="invalid_token"'
+    return JSONResponse(status_code=exc.status_code, content=exc.body(), headers=headers)
+
+
+async def _token_call(call) -> JSONResponse:
+    try:
+        token: TokenResponse = await call
+    except AuthError as exc:
+        return _auth_error(exc)
+    except StateUnavailable:
+        logger.exception("session store unavailable")
+        return _auth_error(AuthError(503, "Authentication service unavailable; try again shortly."))
+    return JSONResponse(content=token.model_dump(mode="json", exclude_none=True), headers=_NO_STORE)
+
+
+@router.post(
+    "/login/password",
+    response_model=TokenResponse,
+    responses={401: {}, 403: {}, 429: {}, 503: {}},
+    summary="Mobile sign-in with username (or email) and password, checked by Casdoor",
+)
+async def login_password(
+    request: Request, payload: PasswordLoginRequest, mobile: MobileAuthDepends
+) -> JSONResponse:
+    """401 for bad credentials, 403 `account_pending` until the email is verified
+    and an admin has assigned a role and an area, 429 after repeated failures."""
+    return await _token_call(
+        mobile.login_password(
+            payload.username,
+            payload.password,
+            ip=_client_ip(request, mobile),
+            user_agent=request.headers.get("user-agent", ""),
+        )
+    )
+
+
+def _send_verification(verification: Verification, url: str, profile: str) -> None:
+    from smartai.connection.email_manager import EmailSender
+
+    link = f"{url}{'&' if '?' in url else '?'}token={verification.token}"
+    safe_name, safe_link = html.escape(verification.name), html.escape(link, quote=True)
+    try:
+        EmailSender(profile=profile).send_email(
+            to_emails=verification.email,
+            subject="Verify your email address",
+            body=(
+                f"Hello {verification.name},\n\nConfirm your email address by opening:\n{link}\n\n"
+                "An administrator will then activate your account.\n"
+            ),
+            body_html=(
+                f"<p>Hello {safe_name},</p><p><a href=\"{safe_link}\">Confirm your email address</a>.</p>"
+                "<p>An administrator will then activate your account.</p>"
+            ),
+        )
+    except Exception:
+        logger.exception("could not send the verification email")
+
+
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    response_model=RegisterResponse,
+    responses={409: {}, 429: {}, 503: {}},
+    summary="Create a pending Casdoor account and email a verification link",
+)
+async def register_account(
+    request: Request,
+    payload: RegisterRequest,
+    background: BackgroundTasks,
+    mobile: MobileAuthDepends,
+):
+    """No session is issued: the user verifies their email, then an admin assigns
+    a role and an area."""
+    try:
+        verification = await mobile.register(payload, ip=_client_ip(request, mobile))
+    except AuthError as exc:
+        return _auth_error(exc)
+    except StateUnavailable:
+        return _auth_error(AuthError(503, "Registration unavailable; try again shortly."))
+
+    config = mobile.config
+    if config.verify_email_url:
+        background.add_task(
+            _send_verification, verification, config.verify_email_url, config.email_profile
+        )
+    else:
+        logger.warning(
+            "auth.mobile.verify_email_url is not set; no verification email sent for a new "
+            "registration (verify it in Casdoor instead)"
+        )
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED,
+        content=RegisterResponse().model_dump(),
+        headers=_NO_STORE,
+    )
+
+
+_VERIFY_PAGE = """<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem">
+<h1 style="font-size:1.4rem">{title}</h1><p>{message}</p></body></html>"""
+
+
+@router.get("/verify-email", response_class=HTMLResponse, summary="Confirm an email address")
+async def verify_email(mobile: MobileAuthDepends, token: str = Query("", max_length=128)):
+    headers = {**_NO_STORE, "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"}
+    try:
+        await mobile.verify_email(token)
+    except AuthError as exc:
+        page = _VERIFY_PAGE.format(title="Link not valid", message=html.escape(exc.detail))
+        return HTMLResponse(page, status_code=exc.status_code, headers=headers)
+    except StateUnavailable:
+        page = _VERIFY_PAGE.format(title="Try again later", message="The service is busy.")
+        return HTMLResponse(page, status_code=503, headers=headers)
+    page = _VERIFY_PAGE.format(
+        title="Email confirmed",
+        message="Thank you. An administrator will activate your account; you can then sign in.",
+    )
+    return HTMLResponse(page, headers=headers)
+
+
+async def _mobile_claims(request: Request, mobile: MobileAuthDepends) -> dict[str, Any]:
+    """Verified claims of the mobile access token on this request."""
+    scheme, token = get_authorization_scheme_param(request.headers.get("Authorization"))
+    if scheme.lower() != "bearer" or not token or not mobile.issued_here(token):
+        raise HTTPException(status_code=401, detail="Not authenticated",
+                            headers={"WWW-Authenticate": "Bearer"})
+    try:
+        return await mobile.verify_access(token)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    except StateUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Session store unavailable.") from exc
+
+
+MobileClaims = Annotated[dict[str, Any], Depends(_mobile_claims)]
+
+
+@router.post(
+    "/sessions/revoke",
+    response_model=SessionRevokeResponse,
+    summary="Sign this device out: its session and token stop working",
+)
+async def revoke_own_session(claims: MobileClaims, mobile: MobileAuthDepends):
+    try:
+        await mobile.revoke_token(claims)
+        revoked = await mobile.revoke_session(claims["sid"])
+    except StateUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Session store unavailable.") from exc
+    return SessionRevokeResponse(revoked=revoked)
+
+
+#: Revoking other people's sessions is a write; the admin role's grants are
+#: read-only, so it takes this explicit Casdoor permission.
+REVOKE_SESSIONS = "admin:sessions:revoke"
+
+
+@router.post(
+    "/admin/users/{sub}/sessions/revoke",
+    response_model=SessionRevokeResponse,
+    summary="Remote wipe: sign a user out on every device",
+)
+async def revoke_user_sessions(sub: str, claims: MobileClaims, mobile: MobileAuthDepends):
+    granted = expand_permissions(claims.get("roles") or [], claims.get("permissions") or [])
+    if REVOKE_SESSIONS not in granted:
+        raise HTTPException(status_code=403, detail=f"Missing permission {REVOKE_SESSIONS}.")
+    try:
+        revoked = await mobile.revoke_user(sub)
+    except StateUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Session store unavailable.") from exc
+    logger.warning("sessions of %s revoked by %s (%s)", sub, claims["sub"], revoked)
+    return SessionRevokeResponse(revoked=revoked)
+
+
+@router.get("/.well-known/jwks.json", summary="Public keys that verify mobile access tokens")
+async def jwks(mobile: MobileAuthDepends) -> JSONResponse:
+    return JSONResponse(mobile.keys.jwks(), headers={"Cache-Control": "public, max-age=300"})

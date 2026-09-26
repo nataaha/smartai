@@ -22,6 +22,8 @@ from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
 from smartai.core.nlp.nlp_query_manager import NLPQueryManager
 from smartai.core.settings import AppState, Settings
 from smartai.database.vector import MilvusVectorHandler
+from smartai.core.state import StateStore, ValkeyStateStore
+from smartai.auth.mobile import MobileAuthService
 from smartai.connection.storage_manager import AWSS3Manager
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
@@ -118,6 +120,25 @@ def get_iceberg_clickhouse_sync(request: Request) -> IcebergClickHouseSync:
         request.app.iceberg_clickhouse_sync = sync
     return sync
 
+def get_observation_state(request: Request) -> StateStore:
+    """Valkey-backed bookkeeping for the mobile sync endpoints (see `lifespan`)."""
+    state = getattr(request.app, "observation_state", None)
+    if state is None:
+        state = ValkeyStateStore.from_config()
+        request.app.observation_state = state
+    return state
+
+
+def get_mobile_auth(request: Request) -> MobileAuthService:
+    """Token issuing/verification for the mobile app (see `lifespan`)."""
+    service = getattr(request.app, "mobile_auth", None)
+    if service is None:
+        service = MobileAuthService.from_settings(
+            get_app_settings().auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
+        )
+        request.app.mobile_auth = service
+    return service
+
 
 S3Depends = Annotated[AWSS3Manager, Depends(get_s3_client)]
 CacheDepends = Annotated[ValkeyManager, Depends(get_cache_client)]
@@ -129,3 +150,5 @@ LakehouseStreamDepends = Annotated[
 IcebergClickHouseDepends = Annotated[
     IcebergClickHouseSync, Depends(get_iceberg_clickhouse_sync)
 ]
+ObservationStateDepends = Annotated[StateStore, Depends(get_observation_state)]
+MobileAuthDepends = Annotated[MobileAuthService, Depends(get_mobile_auth)]

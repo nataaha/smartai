@@ -120,6 +120,37 @@ class AWSS3Manager:
             logger.warning("could not presign %s", key, exc_info=True)
             return None
 
+    def photo_key(self, sha256: str, content_type: str, folder: str = "photos") -> str:
+        """Content-addressed key, so the same photo is stored once however often it is sent."""
+        ext = _EXTENSIONS.get((content_type or "").lower(), "bin")
+        prefix = self.image_prefix.strip("/")
+        head = f"{prefix}/" if prefix else ""
+        return f"{head}{folder.strip('/')}/{sha256[:2]}/{sha256}.{ext}"
+
+    def public_url(self, key: str, base_url: Optional[str] = None) -> str:
+        """Stable https URL for an object: `base_url` (a CDN) or the S3 endpoint."""
+        if base_url:
+            return f"{base_url.rstrip('/')}/{key}"
+        return self._settings.s3_http_url(self.uri(key))
+
+    async def get_bytes(self, key: str) -> bytes:
+        def _read() -> bytes:
+            response = self.client.get_object(Bucket=self.bucket, Key=key)
+            with response["Body"] as body:
+                return body.read()
+
+        return await asyncio.to_thread(_read)
+
+    async def exists(self, key: str) -> bool:
+        try:
+            await asyncio.to_thread(self.client.head_object, Bucket=self.bucket, Key=key)
+            return True
+        except ClientError as exc:
+            code = str(exc.response.get("Error", {}).get("Code", ""))
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            raise
+
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=key)
 

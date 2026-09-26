@@ -333,7 +333,8 @@ def test_sync_selects_every_column_the_iceberg_table_has():
     run(make_sync(fake).sync())
     sql, _ = fake.find("INSERT INTO")
     assert "CAST(NULL" not in sql
-    assert ", tag, deleted FROM icebergS3(" in sql
+    assert ", tag, deleted, pid, seq, doc," in sql
+    assert ", decided_by FROM icebergS3(" in sql
 
 
 def test_ensure_ready_creates_the_database_and_table_once():

@@ -19,6 +19,8 @@ from smartai.core.settings import AppState, S3ObjectSettings
 from smartai.database.redis import RedisConnection
 from smartai.database.stream_dhis2 import run_flow_main
 from smartai.server.lakehouse.schema import OBSERVATION_SCHEMA, PARTITION_SPEC
+from smartai.core.state import ValkeyStateStore
+from smartai.auth.mobile import MobileAuthService
 from smartai.server.schemas.router import router as SchemasRouter
 from smartai.server.uischemas.router import router as UiSchemasRouter
 from smartai.server.metadata.router import router as MetadataRouter
@@ -169,6 +171,16 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         # connects lazily, so a ClickHouse that is still starting doesn't block boot.
         app.iceberg_clickhouse_sync = IcebergClickHouseSync(settings=settings)
 
+        # Idempotency keys, seq, upload sessions and review decisions for the
+        # mobile sync endpoints (Valkey; connects lazily).
+        app.observation_state = ValkeyStateStore.from_config()
+
+        # Mobile sign-in: Casdoor checks credentials, this API issues the tokens
+        # and keeps the sessions (Valkey) so they can be refreshed and revoked.
+        app.mobile_auth = MobileAuthService.from_settings(
+            settings.auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
+        )
+
         # Run scheduler tasks
         while True:
             try:
@@ -195,6 +207,15 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
             await app.iceberg_clickhouse_sync.close()
         except Exception as exc:
             print(f"ClickHouse sync shutdown: {exc}")
+        try:
+            await app.mobile_auth.close()
+            await app.mobile_auth.state.close()
+        except Exception as exc:
+            print(f"Mobile auth shutdown: {exc}")
+        try:
+            await app.observation_state.close()
+        except Exception as exc:
+            print(f"Observation state shutdown: {exc}")
         await mongo_client.close()
         for task in tasks:
             task.cancel()

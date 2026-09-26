@@ -8,13 +8,22 @@ build PyArrow batches whose layout matches the table exactly.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Literal, Optional
 
 import pyarrow as pa
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
+from pydantic.alias_generators import to_camel
 from pyiceberg.io.pyarrow import schema_to_pyarrow
 from pyiceberg.partitioning import PartitionField, PartitionSpec
 from pyiceberg.schema import Schema
@@ -105,6 +114,22 @@ CAPTURE_SCHEMA = Schema(
     # to be added, so rows written before carry null here.
     NestedField(18, "tag", StringType(), required=False),
     NestedField(19, "deleted", BooleanType(), required=False),
+    # Mobile sync (see `smartai.server.lakehouse.service`). `doc` is the full
+    # observation JSON, kept opaque so unknown fields round-trip to other devices;
+    # the rest are the columns the sync/review queries filter on.
+    NestedField(20, "pid", StringType(), required=False),
+    NestedField(21, "seq", LongType(), required=False),
+    NestedField(22, "doc", StringType(), required=False),
+    NestedField(23, "captured_by", StringType(), required=False),
+    NestedField(24, "captured_by_name", StringType(), required=False),
+    NestedField(25, "org", StringType(), required=False),
+    NestedField(26, "category", StringType(), required=False),
+    NestedField(27, "capture_group", StringType(), required=False),
+    NestedField(28, "photo_url", StringType(), required=False),
+    NestedField(29, "review_state", StringType(), required=False),
+    NestedField(30, "reject_reason", StringType(), required=False),
+    NestedField(31, "decided_at", TimestamptzType(), required=False),
+    NestedField(32, "decided_by", StringType(), required=False),
 )
 
 # Capture day + asset type match the most common query filters.
@@ -162,6 +187,24 @@ def _coerce_capture_row(row: dict[str, Any]) -> dict[str, Any]:
         # A record written before the column existed reads back null, which is
         # what "not deleted" meant then.
         "deleted": bool(row.get("deleted")),
+        "pid": row.get("pid"),
+        "seq": None if row.get("seq") is None else int(row["seq"]),
+        "doc": row.get("doc"),
+        "captured_by": row.get("captured_by"),
+        "captured_by_name": row.get("captured_by_name"),
+        "org": row.get("org"),
+        "category": row.get("category"),
+        "capture_group": row.get("capture_group"),
+        "photo_url": row.get("photo_url"),
+        "review_state": row.get("review_state"),
+        "reject_reason": row.get("reject_reason"),
+        # `_parse_timestamp` reads a missing value as "now", which is wrong here.
+        "decided_at": (
+            None
+            if row.get("decided_at") is None
+            else _parse_timestamp(row["decided_at"], tz_aware=True)
+        ),
+        "decided_by": row.get("decided_by"),
     }
 
 
@@ -370,6 +413,24 @@ class ImageCaptureRecord(BaseModel):
     tag: Optional[str] = None
     #: Tombstone: the device deleted this record and synced the deletion.
     deleted: bool = False
+    # Mobile sync columns; null for captures posted in the canonical shape.
+    pid: Optional[str] = None
+    #: Monotonic change number that orders the `/changes` feed.
+    seq: Optional[int] = None
+    #: The whole observation document as JSON, returned to devices unchanged.
+    doc: Optional[str] = None
+    captured_by: Optional[str] = None
+    captured_by_name: Optional[str] = None
+    org: Optional[str] = None
+    category: Optional[str] = None
+    #: Observations sharing a capture (captureId, else photoId, else pid).
+    capture_group: Optional[str] = None
+    #: https URL of the photo uploaded for this observation.
+    photo_url: Optional[str] = None
+    review_state: Optional[str] = None
+    reject_reason: Optional[str] = None
+    decided_at: Optional[datetime] = None
+    decided_by: Optional[str] = None
 
     def kafka_key(self) -> bytes:
         # Partition by device so a device's captures stay ordered.
@@ -531,6 +592,16 @@ class CaptureRow(BaseModel):
     content_type: str
     tag: Optional[str] = None
     deleted: bool = False
+    pid: Optional[str] = None
+    seq: Optional[int] = None
+    captured_by: Optional[str] = None
+    org: Optional[str] = None
+    category: Optional[str] = None
+    capture_group: Optional[str] = None
+    photo_url: Optional[str] = None
+    review_state: Optional[str] = None
+    reject_reason: Optional[str] = None
+    decided_at: Optional[datetime] = None
     #: Presigned https URL for the image, when `include_image_urls` was requested.
     image_url: Optional[str] = None
 
@@ -568,3 +639,283 @@ class StreamQueryResponse(BaseModel):
     #: The ClickHouse table the rows were served from.
     table: str = ""
     sync: SyncStats = Field(default_factory=SyncStats)
+
+
+# ── Mobile sync: /observations/v1/{stream,changes,uploads,review,records} ─────
+#
+# camelCase on the wire (`alias_generator=to_camel`); the Python side uses
+# snake_case. See the backend API contract the mobile client is built against.
+
+Category = Literal["energy", "water", "telecom", "roads"]
+AssetStatus = Literal[
+    "good", "inclined", "vegetation", "cracked", "rust", "sagging_lines",
+    "under_construction", "leaking", "blocked", "eroded", "potholes", "vandalised",
+]
+LocationFlag = Literal["gps_unverified", "mock_location", "duplicate_nearby"]
+VectorClock = dict[str, int]
+
+
+class CamelModel(BaseModel):
+    """camelCase on the wire; unknown fields kept so they round-trip to other devices."""
+
+    model_config = ConfigDict(extra="allow", alias_generator=to_camel, populate_by_name=True)
+
+
+def iso_to_ms(value: Any) -> Optional[int]:
+    """Epoch milliseconds of an ISO-8601 string (or of a number already in ms)."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    if isinstance(value, str) and value:
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp() * 1000)
+    return None
+
+
+def ms_to_iso(ms: Optional[int]) -> Optional[str]:
+    if ms is None:
+        return None
+    dt = datetime.fromtimestamp(ms / 1000, tz=timezone.utc)
+    return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+class Observation(CamelModel):
+    """One observation ("pole") pushed by a device.
+
+    The server treats it as an opaque document: only the fields below are
+    validated, because the sync and conflict logic depends on them. Everything
+    else (classification, tagging form, `captureMetadata`, ...) is kept exactly as
+    sent, so a later version of the app can add fields without a server change.
+    """
+
+    pid: str = Field(..., min_length=1, max_length=128)
+    id: Optional[str] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    #: Epoch ms of capture.
+    timestamp: Optional[int] = None
+    vc: VectorClock = Field(default_factory=dict)
+    updated_at: str
+    device_id: str = Field(..., min_length=1, max_length=128)
+    deleted: bool = False
+    #: Epoch ms per field, for the field-level merge.
+    field_updated_at: Optional[dict[str, int]] = None
+    #: Set by the server from the token; whatever the client sends is replaced.
+    captured_by: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _normalise(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        d = dict(data)
+        # The client accepts "id" when pid is missing, so the server does too.
+        if not d.get("pid") and d.get("id"):
+            d["pid"] = d["id"]
+        # `vc` may arrive as a JSON string.
+        if isinstance(d.get("vc"), str):
+            try:
+                d["vc"] = json.loads(d["vc"]) if d["vc"] else {}
+            except json.JSONDecodeError:
+                pass
+        if d.get("vc") is None:
+            d.pop("vc", None)
+        if d.get("deleted") is None:
+            d.pop("deleted", None)
+        return d
+
+    @field_validator("updated_at")
+    @classmethod
+    def _parsable_updated_at(cls, v: str) -> str:
+        if iso_to_ms(v) is None:
+            raise ValueError("updatedAt must be an ISO 8601 timestamp")
+        return v
+
+    @model_validator(mode="after")
+    def _position_unless_deleted(self) -> "Observation":
+        if not self.deleted and (self.latitude is None or self.longitude is None):
+            raise ValueError("latitude and longitude are required unless deleted")
+        return self
+
+
+class ChangesPage(CamelModel):
+    """`GET /observations/v1/changes` — observations and tombstones after a cursor."""
+
+    items: list[dict[str, Any]] = Field(default_factory=list)
+    next_cursor: Optional[str] = None
+    has_more: bool = False
+
+
+@dataclass(frozen=True)
+class ObservationScope:
+    """Whose observations a caller may read: their own, plus their org's."""
+
+    sub: str
+    org: Optional[str] = None
+    own_only: bool = False
+
+
+# ── photo uploads ─────────────────────────────────────────────────────────────
+
+
+class UploadStartRequest(CamelModel):
+    entity_id: str = Field(..., min_length=1, max_length=128)
+    sha256: str = Field(..., pattern=r"^[0-9a-fA-F]{64}$")
+    byte_size: int = Field(..., gt=0)
+    file_name: Optional[str] = Field(default=None, max_length=256)
+    content_type: str = "image/jpeg"
+
+    @field_validator("sha256")
+    @classmethod
+    def _lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class UploadSession(CamelModel):
+    upload_id: str
+    chunk_size: int
+    offset: int
+    complete: Optional[bool] = None
+    url: Optional[str] = None
+
+
+class UploadStatus(CamelModel):
+    offset: int
+    chunk_size: int
+
+
+class UploadOffset(CamelModel):
+    offset: int
+
+
+class UploadCompleteRequest(CamelModel):
+    sha256: str = Field(..., pattern=r"^[0-9a-fA-F]{64}$")
+
+    @field_validator("sha256")
+    @classmethod
+    def _lower(cls, v: str) -> str:
+        return v.lower()
+
+
+class UploadCompleteResponse(CamelModel):
+    url: str
+
+
+# ── review / records ──────────────────────────────────────────────────────────
+
+RejectReason = Literal["wrong_class", "poor_photo", "bad_location", "duplicate", "other"]
+
+
+class ReviewReason(CamelModel):
+    kind: Literal["low_confidence", "gps_unverified", "heavy_edits", "duplicate"]
+    confidence: Optional[float] = None
+    accuracy_m: Optional[float] = None
+    edited: Optional[int] = None
+    total: Optional[int] = None
+    distance_m: Optional[float] = None
+
+    @model_serializer(mode="wrap")
+    def _only_the_kinds_fields(self, handler: Any) -> dict[str, Any]:
+        # Discriminated on `kind`: the fields of the other kinds are noise.
+        return {k: v for k, v in handler(self).items() if v is not None}
+
+
+class Enumerator(CamelModel):
+    id: str
+    name: str
+
+
+class CaptureSummary(CamelModel):
+    id: str
+    category: Category
+    title: str
+    detail: Optional[str] = None
+    asset_id: Optional[str] = None
+    captured_at: str
+    accuracy_m: float
+    sync_status: Literal["pending", "uploading", "synced", "failed"] = "synced"
+    flagged: bool
+    captured_by: Optional[Enumerator] = None
+
+
+class RecordPhoto(CamelModel):
+    uri: Optional[str] = None
+
+
+class CaptureLocation(CamelModel):
+    latitude: float
+    longitude: float
+    accuracy: Optional[float] = None
+    altitude: Optional[float] = None
+    satellites: Optional[int] = None
+    flags: list[LocationFlag] = Field(default_factory=list)
+
+
+class DetectionAttribute(CamelModel):
+    key: Literal[
+        "material", "inclination", "estimatedAge", "estimatedSize",
+        "estimatedHeight", "vegetationCover", "countInFrame", "distanceFromRoad",
+    ]
+    value: Optional[str] = None
+    source: Literal["ai", "ar", "sensor", "gis", "user"]
+    confidence: Optional[Literal["high", "medium", "low"]] = None
+
+
+class CaptureRecord(CamelModel):
+    id: str
+    category: Category
+    title: str
+    asset_id: Optional[str] = None
+    captured_at: str
+    photos: list[RecordPhoto] = Field(default_factory=list)
+    location: CaptureLocation
+    attributes: list[DetectionAttribute] = Field(default_factory=list)
+    statuses: list[AssetStatus] = Field(default_factory=list)
+    suggested_statuses: list[AssetStatus] = Field(default_factory=list)
+    functional: Literal["yes", "no", "unknown"] = "unknown"
+    comment: str = ""
+    #: pids of the observations that make up this capture.
+    pole_ids: list[str] = Field(default_factory=list)
+    captured_by: Optional[Enumerator] = None
+
+
+class TeamRecord(CamelModel):
+    summary: CaptureSummary
+    record: CaptureRecord
+
+
+class ReviewItem(CamelModel):
+    #: Queue item id.
+    id: str
+    #: The capture this item reviews; the PATCH goes to this id.
+    capture_id: Optional[str] = None
+    category: Category
+    title: str
+    enumerator: str
+    captured_at: str
+    reason: ReviewReason
+
+
+class ReviewBatchResponse(CamelModel):
+    batch_id: str
+    items: list[ReviewItem] = Field(default_factory=list)
+    records: list[TeamRecord] = Field(default_factory=list)
+
+
+class ReviewDecisionRequest(CamelModel):
+    outcome: Literal["approved", "rejected"]
+    reject_reason: Optional[RejectReason] = None
+    decided_at: Optional[str] = None
+
+
+class MyReviewStatus(CamelModel):
+    capture_id: str
+    state: Literal["waiting", "approved", "rejected"]
+    reject_reason: Optional[RejectReason] = None
+    decided_at: Optional[str] = None

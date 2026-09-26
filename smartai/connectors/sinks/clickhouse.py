@@ -56,6 +56,7 @@ from smartai.core.settings import Settings, get_base_settings
 from smartai.server.lakehouse.schema import (
     CaptureQueryParams,
     CaptureSortField,
+    ObservationScope,
     SortOrder,
     SyncStats,
 )
@@ -94,6 +95,19 @@ _SOURCE_EXPRESSIONS: dict[str, str] = {
     "content_type": "assumeNotNull(content_type)",
     "tag": "tag",
     "deleted": "deleted",
+    "pid": "pid",
+    "seq": "seq",
+    "doc": "doc",
+    "captured_by": "captured_by",
+    "captured_by_name": "captured_by_name",
+    "org": "org",
+    "category": "category",
+    "capture_group": "capture_group",
+    "photo_url": "photo_url",
+    "review_state": "review_state",
+    "reject_reason": "reject_reason",
+    "decided_at": "toDateTime64(decided_at, 6, 'UTC')",
+    "decided_by": "decided_by",
 }
 
 #: Columns that must be present for a row to be materialisable at all.
@@ -540,6 +554,117 @@ class IcebergClickHouseSync:
             parameters["q"] = params.q
 
         return where, parameters
+
+    # ── mobile sync queries ──────────────────────────────────────────────────
+    #
+    # Each accepted push is its own row (a new `seq`); re-pushes that only attach
+    # a photo or a review decision reuse the row's `capture_id`, so FINAL
+    # collapses them. "The observation" is therefore the highest-`seq` row per
+    # `pid`, which is what `LIMIT 1 BY pid` picks out.
+
+    @staticmethod
+    def _scope_filter(scope: Optional[ObservationScope]) -> tuple[list[str], dict[str, Any]]:
+        if scope is None:
+            return [], {}
+        if scope.own_only or not scope.org:
+            return ["captured_by = {scope_sub:String}"], {"scope_sub": scope.sub}
+        return (
+            ["(captured_by = {scope_sub:String} OR org = {scope_org:String})"],
+            {"scope_sub": scope.sub, "scope_org": scope.org},
+        )
+
+    def _latest_per_pid_sql(self, inner_where: list[str]) -> str:
+        columns = ", ".join(quote_identifier(name) for name in CAPTURE_COLUMN_NAMES)
+        where = " AND ".join(["ifNull(pid, '') != ''", *inner_where])
+        return (
+            f"SELECT {columns} FROM {self._target} FINAL WHERE {where} "
+            "ORDER BY ifNull(seq, 0) DESC, ingested_at DESC LIMIT 1 BY pid"
+        )
+
+    @staticmethod
+    def _rows(result) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for row in result.named_results():
+            record = dict(row)
+            for field in ("captured_at", "ingested_at", "decided_at"):
+                record[field] = _to_utc(record.get(field))
+            rows.append(record)
+        return rows
+
+    async def observation_changes(
+        self,
+        *,
+        after_seq: int,
+        limit: int,
+        max_seq: Optional[int] = None,
+        scope: Optional[ObservationScope] = None,
+    ) -> list[dict[str, Any]]:
+        """Latest version of every observation changed after `after_seq`, oldest first.
+
+        Tombstones are included. `max_seq` holds back changes whose predecessors
+        are not visible yet, so a cursor never skips over one.
+        """
+        await self.ensure_ready()
+        where, parameters = self._scope_filter(scope)
+        where.append("ifNull(seq, 0) > {after_seq:UInt64}")
+        parameters["after_seq"] = after_seq
+        if max_seq is not None:
+            where.append("ifNull(seq, 0) <= {max_seq:UInt64}")
+            parameters["max_seq"] = max_seq
+        sql = (
+            f"SELECT * FROM ({self._latest_per_pid_sql(where)}) "
+            "ORDER BY seq ASC LIMIT {limit:UInt32}"
+        )
+        result = await self._manager.query(sql, parameters={**parameters, "limit": limit})
+        return self._rows(result)
+
+    async def latest_observations(
+        self,
+        *,
+        scope: Optional[ObservationScope] = None,
+        pids: Optional[list[str]] = None,
+        capture_groups: Optional[list[str]] = None,
+        captured_since: Optional[datetime] = None,
+        exclude_captured_by: Optional[str] = None,
+        include_deleted: bool = False,
+        limit: int = 1000,
+    ) -> list[dict[str, Any]]:
+        """Latest version of each matching observation, oldest capture first."""
+        await self.ensure_ready()
+        where, parameters = self._scope_filter(scope)
+        if pids is not None:
+            where.append("pid IN {pids:Array(String)}")
+            parameters["pids"] = list(pids)
+        if capture_groups is not None:
+            where.append("capture_group IN {capture_groups:Array(String)}")
+            parameters["capture_groups"] = list(capture_groups)
+        if captured_since is not None:
+            where.append(
+                "captured_at >= parseDateTime64BestEffort({captured_since:String}, 6, 'UTC')"
+            )
+            parameters["captured_since"] = captured_since.isoformat()
+        if exclude_captured_by is not None:
+            where.append("ifNull(captured_by, '') != {exclude_captured_by:String}")
+            parameters["exclude_captured_by"] = exclude_captured_by
+        # Deletion is a property of the latest version, so filter after picking it.
+        outer = "" if include_deleted else " WHERE ifNull(deleted, false) = false"
+        sql = (
+            f"SELECT * FROM ({self._latest_per_pid_sql(where)}){outer} "
+            "ORDER BY captured_at ASC, pid ASC LIMIT {limit:UInt32}"
+        )
+        result = await self._manager.query(sql, parameters={**parameters, "limit": limit})
+        return self._rows(result)
+
+    async def visible_seqs(self, seqs: list[int]) -> set[int]:
+        """Which of `seqs` have reached the serving table."""
+        if not seqs:
+            return set()
+        await self.ensure_ready()
+        result = await self._manager.query(
+            f"SELECT DISTINCT seq FROM {self._target} WHERE seq IN {{seqs:Array(UInt64)}}",
+            parameters={"seqs": list(seqs)},
+        )
+        return {int(row[0]) for row in result.result_rows if row[0] is not None}
 
     # ── teardown ─────────────────────────────────────────────────────────────
 

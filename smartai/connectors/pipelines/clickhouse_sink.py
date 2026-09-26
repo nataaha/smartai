@@ -85,6 +85,20 @@ CAPTURE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("content_type", "LowCardinality(String)"),
     ("tag", "Nullable(String)"),
     ("deleted", "Nullable(Bool)"),
+    # Mobile sync columns (see smartai.server.lakehouse.service).
+    ("pid", "Nullable(String)"),
+    ("seq", "Nullable(UInt64)"),
+    ("doc", "Nullable(String)"),
+    ("captured_by", "Nullable(String)"),
+    ("captured_by_name", "Nullable(String)"),
+    ("org", "Nullable(String)"),
+    ("category", "Nullable(String)"),
+    ("capture_group", "Nullable(String)"),
+    ("photo_url", "Nullable(String)"),
+    ("review_state", "Nullable(String)"),
+    ("reject_reason", "Nullable(String)"),
+    ("decided_at", "Nullable(DateTime64(6, 'UTC'))"),
+    ("decided_by", "Nullable(String)"),
 )
 
 CAPTURE_COLUMN_NAMES: tuple[str, ...] = tuple(name for name, _type in CAPTURE_COLUMNS)
