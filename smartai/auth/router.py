@@ -186,7 +186,7 @@ async def _web_callback(request: Request, payload: AuthApiRequest, auth) -> JSON
         #print(f"user:{user}")
         #print(f"Device Pub:{device_pub}")
         if not user:
-            return { "status_code": 401, "detail": "Invalid token"}
+            return JSONResponse(status_code=401, content={"status_code": 401, "detail": "Invalid token"})
         """if device_pub:
             device_id = await register_device(user["sub"], device_pub)
         """
@@ -206,7 +206,7 @@ async def _web_callback(request: Request, payload: AuthApiRequest, auth) -> JSON
         #return issue_tokens(user["sub"], device_id)
         return response
     else:
-        return { "status_code": 401, "detail": "Authentication failed"}
+        return JSONResponse(status_code=401, content={"status_code": 401, "detail": "Authentication failed"})
 
 @router.post("/refresh", response_class=JSONResponse)
 async def refresh_token(request: Request, payload: RefreshBody, mobile: MobileAuthDepends) -> JSONResponse:

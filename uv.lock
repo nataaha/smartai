@@ -4401,7 +4401,7 @@ wheels = [
 
 [[package]]
 name = "smartai"
-version = "1.0.123"
+version = "1.0.133"
 source = { editable = "." }
 dependencies = [
     { name = "aioboto3" },

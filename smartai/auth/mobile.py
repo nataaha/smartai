@@ -296,6 +296,7 @@ class MobileAuthService:
     def profile(self, user: CasdoorUser) -> dict[str, Any]:
         """The token claims for a Casdoor user; raises if they may not sign in."""
         if user.is_forbidden or user.is_deleted:
+            logger.info("account disabled for %s", user.key)
             raise AuthError(403, "Account disabled.")
         roles = app_roles(user.role_names, self.config.role_map)
         area = user.field(self.config.area_field)
@@ -304,6 +305,14 @@ class MobileAuthService:
         # Admins manage every area, so only field roles need one assigned.
         needs_area = "admin" not in roles
         if not verified or not roles or (needs_area and not area):
+            missing = [
+                reason for reason, gap in (
+                    ("verified email", not verified),
+                    (f"app role (Casdoor roles: {user.role_names})", not roles),
+                    (f"area ({self.config.area_field})", needs_area and not area),
+                ) if gap
+            ]
+            logger.info("account pending for %s: missing %s", user.key, ", ".join(missing))
             raise AuthError(403, "Account awaiting approval", code="account_pending")
 
         implied = expand_permissions(roles)
