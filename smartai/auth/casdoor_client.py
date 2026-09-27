@@ -132,11 +132,14 @@ class CasdoorClient:
 
     async def _user(self, params: dict[str, str]) -> Optional[CasdoorUser]:
         envelope = await self._api("GET", "/api/get-user", params=params)
+        print("Envelope:",envelope)
         if not envelope.data:
             return None
         try:
+            print("Return Envelope:",CasdoorUser.model_validate(envelope.data))
             return CasdoorUser.model_validate(envelope.data)
         except ValidationError as exc:
+            print("Return Envelope Err:",exc)
             raise CasdoorUnavailable(f"unexpected Casdoor user record: {exc}") from exc
 
     # ── tokens ───────────────────────────────────────────────────────────────
