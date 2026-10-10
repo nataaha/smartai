@@ -44,3 +44,9 @@ dist/
 .vscode
 # Local credentials for the Iceberg REST catalog container
 docker/gravitino.env
+
+# React form renderer (ui/): its TypeScript sources are tracked, unlike *.ts video segments
+!ui/**/*.ts
+ui/node_modules/
+logs.txt
+designs/

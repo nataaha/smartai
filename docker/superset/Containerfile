@@ -1,0 +1,14 @@
+# Apache Superset for SmartAI: ClickHouse driver, PostgreSQL metadata store and
+# the `smartai_superset` single sign-on module.
+#   podman build -t smartai-superset -f docker/superset/Containerfile docker/superset
+FROM docker.io/apache/superset:6.1.0
+
+USER root
+RUN . /app/.venv/bin/activate && \
+    uv pip install --no-cache psycopg2-binary clickhouse-connect
+# /app/pythonpath is on Superset's PYTHONPATH: superset_config.py is picked up from there.
+COPY --chown=superset:superset smartai_superset /app/pythonpath/smartai_superset
+COPY --chown=superset:superset superset_config.py /app/pythonpath/superset_config.py
+COPY --chown=superset:superset docker-init.sh /app/docker/smartai-init.sh
+RUN chmod +x /app/docker/smartai-init.sh
+USER superset

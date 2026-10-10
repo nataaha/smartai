@@ -20,8 +20,12 @@ from pydantic.alias_generators import to_camel
 __all__ = (
     "CasdoorApplication",
     "CasdoorCert",
+    "CasdoorDirectoryEntry",
     "CasdoorEnvelope",
+    "CasdoorGroup",
     "CasdoorNamed",
+    "CasdoorPermission",
+    "CasdoorRole",
     "CasdoorToken",
     "CasdoorTokenClaims",
     "CasdoorTokenError",
@@ -46,6 +50,98 @@ class CasdoorNamed(_CamelModel):
     owner: Optional[str] = None
 
 
+class CasdoorDirectoryEntry(_CamelModel):
+    """A role or group of an organisation, from `get-roles` / `get-groups`."""
+
+    name: str
+    owner: Optional[str] = None
+    display_name: str = ""
+    is_enabled: bool = True
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class _CasdoorObject(_CamelModel):
+    """A role, group or permission. Unknown fields are kept (`update-*` replaces
+    the whole record)."""
+
+    owner: str
+    name: str
+    created_time: str = Field(default_factory=_now)
+    display_name: str = ""
+    is_enabled: bool = True
+
+    @property
+    def key(self) -> str:
+        return f"{self.owner}/{self.name}"
+
+    def to_api(self) -> dict[str, Any]:
+        return self.model_dump(by_alias=True, mode="json")
+
+
+class CasdoorRole(_CasdoorObject):
+    description: str = ""
+    #: `org/user` names.
+    users: list[str] = Field(default_factory=list)
+    #: `org/group` names: every member of the group has the role.
+    groups: list[str] = Field(default_factory=list)
+    #: `org/role` names this role includes (their holders' permissions are inherited).
+    roles: list[str] = Field(default_factory=list)
+    domains: list[str] = Field(default_factory=list)
+
+    @field_validator("users", "groups", "roles", "domains", mode="before")
+    @classmethod
+    def _null_lists(cls, value: Any) -> Any:
+        return _list_or_empty(value)
+
+
+class CasdoorGroup(_CasdoorObject):
+    updated_time: str = Field(default_factory=_now)
+    #: "Virtual" (a label) or "Physical" (a user belongs to one).
+    type: str = "Virtual"
+    manager: str = ""
+    contact_email: str = ""
+    #: The parent group's name; the organisation's name for a top group.
+    parent_id: str = ""
+    is_top_group: bool = True
+    #: Filled in by Casdoor on reads; membership lives on the user (`groups`).
+    users: Optional[list[str]] = None
+
+    def to_api(self) -> dict[str, Any]:
+        return self.model_dump(by_alias=True, mode="json", exclude={"users"})
+
+
+class CasdoorPermission(_CasdoorObject):
+    description: str = ""
+    users: list[str] = Field(default_factory=list)
+    groups: list[str] = Field(default_factory=list)
+    roles: list[str] = Field(default_factory=list)
+    domains: list[str] = Field(default_factory=list)
+    model: str = ""
+    adapter: str = ""
+    resource_type: str = "Custom"
+    #: `org:application:resource[:sub]` keys.
+    resources: list[str] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
+    #: "Allow" or "Deny".
+    effect: str = "Allow"
+    submitter: str = ""
+    approver: str = ""
+    approve_time: str = ""
+    state: str = "Approved"
+
+    @field_validator("users", "groups", "roles", "domains", "resources", "actions", mode="before")
+    @classmethod
+    def _null_lists(cls, value: Any) -> Any:
+        return _list_or_empty(value)
+
+    @property
+    def denies(self) -> bool:
+        return self.effect.lower() == "deny"
+
+
 class CasdoorUser(_CamelModel):
     owner: str
     name: str
@@ -58,9 +154,11 @@ class CasdoorUser(_CamelModel):
     is_deleted: bool = False
     roles: list[CasdoorNamed] = Field(default_factory=list)
     permissions: list[CasdoorNamed] = Field(default_factory=list)
+    #: `org/group` names.
+    groups: list[str] = Field(default_factory=list)
     properties: dict[str, str] = Field(default_factory=dict)
 
-    @field_validator("roles", "permissions", mode="before")
+    @field_validator("roles", "permissions", "groups", mode="before")
     @classmethod
     def _null_lists(cls, value: Any) -> Any:
         return _list_or_empty(value)
@@ -74,6 +172,14 @@ class CasdoorUser(_CamelModel):
     def key(self) -> str:
         """`owner/name`, how Casdoor's API addresses a user."""
         return f"{self.owner}/{self.name}"
+
+    def extra(self, name: str, default: Any = None) -> Any:
+        """A field this model does not declare, by its Casdoor (camelCase) name."""
+        return (self.model_extra or {}).get(name, default)
+
+    @property
+    def is_admin(self) -> bool:
+        return bool(self.extra("isAdmin", False))
 
     @property
     def role_names(self) -> list[str]:

@@ -327,6 +327,9 @@ class MobileAuthService:
             "roles": roles,
             "permissions": extra,
             "org": area,
+            # The Casdoor organisation and groups, for form permissions.
+            "organization": user.owner,
+            "groups": user.groups,
         }
 
     # ── sessions & tokens ────────────────────────────────────────────────────

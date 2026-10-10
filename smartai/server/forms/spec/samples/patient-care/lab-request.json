@@ -1,0 +1,72 @@
+{
+  "id": "lab-request",
+  "formEngine": "1.0",
+  "standalone": false,
+  "metadata": {"name": "Lab request", "description": "A test ordered for a patient.", "category": "clinical", "tags": ["lab", "sample"]},
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "test": {"type": "string", "title": "Test", "enum": ["malaria-rdt", "cbc", "hiv", "tb-genexpert", "urinalysis", "blood-glucose", "lft", "rft"]},
+        "specimen": {"type": "string", "title": "Specimen", "enum": ["blood", "urine", "sputum", "stool", "swab"]},
+        "priority": {"type": "string", "title": "Priority", "enum": ["routine", "urgent", "stat"]},
+        "requestedDate": {"type": "string", "format": "date", "title": "Requested on"},
+        "requestedBy": {"type": "string", "title": "Requested by"},
+        "clinicalNotes": {"type": "string", "title": "Clinical notes", "maxLength": 2000}
+      },
+      "required": ["test", "specimen", "priority", "requestedDate"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "grid", "columns": 12, "gap": 4},
+    "submitLabel": "Send request",
+    "fields": [
+      {
+        "name": "test",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "malaria-rdt", "label": "Malaria RDT"},
+          {"value": "cbc", "label": "Complete blood count"},
+          {"value": "hiv", "label": "HIV test"},
+          {"value": "tb-genexpert", "label": "TB GeneXpert"},
+          {"value": "urinalysis", "label": "Urinalysis"},
+          {"value": "blood-glucose", "label": "Blood glucose"},
+          {"value": "lft", "label": "Liver function tests"},
+          {"value": "rft", "label": "Renal function tests"}
+        ]
+      },
+      {
+        "name": "specimen",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "blood", "label": "Blood"},
+          {"value": "urine", "label": "Urine"},
+          {"value": "sputum", "label": "Sputum"},
+          {"value": "stool", "label": "Stool"},
+          {"value": "swab", "label": "Swab"}
+        ]
+      },
+      {
+        "name": "priority",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [{"value": "routine", "label": "Routine"}, {"value": "urgent", "label": "Urgent"}, {"value": "stat", "label": "STAT"}]
+      },
+      {"name": "requestedDate", "component": "date", "colSpan": {"xs": 12, "md": 6}},
+      {"name": "requestedBy", "component": "text"},
+      {"name": "clinicalNotes", "component": "textarea"}
+    ]
+  },
+  "workflow": {
+    "states": ["draft", "requested", "received", "cancelled"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [
+      {"from": "draft", "to": "requested", "action": "submit", "label": "Send request"},
+      {"from": "requested", "to": "received", "action": "receive", "label": "Sample received", "authorization": {"roles": ["lab-technician", "lab-supervisor"]}},
+      {"from": "requested", "to": "cancelled", "action": "cancel", "label": "Cancel request", "requireComment": true, "authorization": {"owner": true}}
+    ]
+  }
+}

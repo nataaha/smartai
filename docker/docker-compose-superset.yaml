@@ -1,0 +1,77 @@
+# Apache Superset — the dashboard and BI module — with single sign-on from the
+# SmartAI app (docker/superset/smartai_superset) and embedded dashboards.
+#
+# The image is built by CI (.github/workflows/superset.yaml) from docker/superset
+# and pulled from Docker Hub (<DOCKERHUB_USERNAME>/smartai-superset); SUPERSET_IMAGE
+# picks another tag or account.
+#
+# Usage:
+#   cp docker/superset.env.example docker/superset.env   # then fill in the secrets
+#   docker/superset/podman-up.sh   # plain podman: same services, in order, init checked
+# or
+#   podman-compose -f docker/docker-compose-superset.yaml up -d
+#   (or: docker compose -f docker/docker-compose-superset.yaml up -d)
+#
+# To build it locally instead (changing docker/superset), add the build override:
+#   podman-compose -f docker/docker-compose-superset.yaml -f docker/docker-compose-superset.build.yaml up -d --build
+#
+# Then add the `superset:` section to the app config (docs/superset.md): `url` as
+# the browser reaches Superset (behind your reverse proxy), `internal_url:
+# http://localhost:8088`, the service account and the same SSO client secret.
+
+x-superset: &superset
+  image: ${SUPERSET_IMAGE:-docker.io/nataaha/smartai-superset:6.1.0}
+  env_file:
+    - superset.env
+  environment:
+    SUPERSET_DATABASE_URI: postgresql+psycopg2://superset:superset@superset-db:5432/superset
+    SUPERSET_CACHE_URL: redis://superset-cache:6379/0
+  # Lets Superset reach the SmartAI API on the host (podman; docker maps it below).
+  extra_hosts:
+    - "host.containers.internal:host-gateway"
+  depends_on:
+    superset-db:
+      condition: service_healthy
+    superset-cache:
+      condition: service_started
+
+services:
+  superset-db:
+    image: docker.io/library/postgres:16
+    container_name: smartai-superset-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: superset
+      POSTGRES_DB: superset
+    volumes:
+      - superset-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  superset-cache:
+    image: docker.io/valkey/valkey:8
+    container_name: smartai-superset-cache
+    restart: unless-stopped
+
+  superset-init:
+    <<: *superset
+    container_name: smartai-superset-init
+    command: ["/app/docker/smartai-init.sh"]
+    restart: "no"
+
+  superset:
+    <<: *superset
+    container_name: smartai-superset
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+
+volumes:
+  superset-db:

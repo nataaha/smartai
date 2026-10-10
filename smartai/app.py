@@ -1,9 +1,8 @@
 import asyncio
 from contextlib import asynccontextmanager
 import os
-import time
-from typing import Annotated, Any, AsyncIterator, Dict
-from fastapi.responses import JSONResponse, RedirectResponse
+from pathlib import Path
+from typing import Any, AsyncGenerator, AsyncIterator, Dict
 from fastapi.templating import Jinja2Templates
 
 from smartai.auth.userModel import User
@@ -12,12 +11,10 @@ from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connectors.sinks.clickhouse import IcebergClickHouseSync
 from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.core.bootstrap_gravitino import bootstrap_gravitino
-from smartai.core.dependencies import get_api_client_manager, get_auth_config, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_milvus_manager, get_mongo_client, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
+from smartai.core.dependencies import get_api_client_manager, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_mongo_client, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
 from smartai.core.settings import AppState, S3ObjectSettings
-from smartai.database.redis import RedisConnection
-from smartai.database.stream_dhis2 import run_flow_main
 from smartai.server.lakehouse.schema import OBSERVATION_SCHEMA, PARTITION_SPEC
 from smartai.core.state import ValkeyStateStore
 from smartai.auth.mobile import MobileAuthService
@@ -31,47 +28,47 @@ from smartai.server.email.router import router as EmailSenderRouter
 from smartai.server.analytics.router import router as AnalyticsRouter
 from smartai.server.lakehouse.router import router as LakeHouseRouter
 from smartai.server.gateways.router import router as GatewaysRouter
+from smartai.server.tasks.router import router as TasksRouter
+from smartai.server.forms.router import router as FormsRouter
+from smartai.server.connections.router import router as ConnectionsRouter
+from smartai.server.bi.router import router as BiRouter, sso_router as BiSsoRouter
+from smartai.server.connections import models as _connection_tables  # noqa: F401  (created by init_db)
+from smartai.server.forms.events import FormEventPublisher, FormEventRelay
+from smartai.server.forms.models import upgrade_form_tables
+from smartai.server.connections.models import rename_legacy_connection_tables, upgrade_connection_tables
+from smartai.connection.postgres_manager import PostgreSQLManager
 from smartai.auth.router import router as UsersRouter
+from smartai.auth.admin.router import router as UserAdminRouter
 
 from smartai.auth.config import Config
-from smartai.utils.query import AuthApiRequest, ByodAiPromptRequest
-from smartai.utils.config import sync_init_config
 
-from fastapi import FastAPI, Depends, HTTPException, Request, Body, Query
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_keycloak_middleware import KeycloakConfiguration
+from fastapi.staticfiles import StaticFiles
 
 from starlette.middleware.sessions import SessionMiddleware
 
-from smartai.scheduler.celery import scheduler
 from fastapi_mcp import FastApiMCP
 from pyiceberg.exceptions import NoSuchTableError
 import boto3
 #from observability import instrument_app
 
 
-configuration = sync_init_config()
+configuration = get_app_settings()
 
 # Authentication Settings
-auth = configuration.get('auth')
+auth = configuration.auth
 auth_type="KEYCLOAK"
 
 excluded_routes = [
     "/stream",
     "/video"
 ]
-# Set up Keycloak
-keycloak_config = KeycloakConfiguration(
-    url=auth['server'],
-    realm=auth['real_name'],
-    client_id=auth['client_id'],
-    client_secret=auth['client_secret'],
-)
 
-origins = configuration.get('origins',[])
+origins = configuration.origins
 
-app_name = auth['application_name']
-auth_server = auth['server']
+app_name = auth.application_name
+auth_server = auth.server
 
 # Store our connection managers in app state
 #app_state: Dict[str, Any] = {}
@@ -105,7 +102,7 @@ def _ensure_table_exists(app_state: AppState) -> bool:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
+async def lifespan(app: FastAPI)->AsyncGenerator[Dict[str, Any]]:
         app.httpx_client = get_httpx_manager()
         
         """Initialise catalog and S3 client once at startup."""
@@ -140,16 +137,15 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
             print(f"Check lakehouse settings: {exc}")
         sdk_config = Config()
         print(f"Loading Caching Services")
-        redis_conn = RedisConnection()
         await sdk_config.get_auth_config()
         #app.db_client = await init_mongodb(app=app)
         await mongo_client.connect()
         app.db_client = mongo_client
-        app.milvus_client = get_milvus_manager()
+        # Milvus (optional `vector` extra) is connected on first use: get_milvus_client.
+        app.milvus_client = None
         app.auth_config = sdk_config
         
         app.clickhouse_client = get_clickhouse_manager()
-        app.redis_client = await redis_conn.get_conn()
         app.api_client = get_api_client_manager()
         app.ts_client = get_typesense_manager()
         app.cache_client = await get_cache_manager()
@@ -186,25 +182,40 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         except Exception as exc:
             print(f"Mobile auth signing key not loaded yet (retried on demand): {exc}")
 
-        # Run scheduler tasks
-        while True:
-            try:
-                # Attempt to ping the Celery worker (simple check)
-                scheduler.control.ping()
-                break
-            except Exception:
-                print("Waiting for Celery worker to be ready...")
-                time.sleep(2)  # Retry every 2 seconds
-        
-        
-        tasks = [
-            asyncio.create_task(run_flow_main()),
-        ]  
+        # Forms (definitions, instances, workflow events), connections (HTTP, DHIS2) and the
+        # BI dashboard registry live in PostgreSQL. The
+        # engine connects lazily; a database that is not up yet fails the
+        # requests that need it, not the boot.
+        app.pg_client = PostgreSQLManager(settings.postgres)
+        try:
+            await app.pg_client.init_db(
+                upgrade_form_tables, upgrade_connection_tables, prepare=(rename_legacy_connection_tables,)
+            )
+        except Exception as exc:
+            print(f"Forms database not initialised (form routes will fail until it is): {exc}")
+        # Ships form events from PostgreSQL to Kafka, retrying while Kafka is down.
+        app.form_event_publisher = FormEventPublisher(settings)
+        app.form_event_relay = FormEventRelay(
+            app.pg_client, app.form_event_publisher, interval=settings.forms.relay_interval
+        )
+        form_events_task = (
+            asyncio.create_task(app.form_event_relay.run()) if settings.forms.publish_events else None
+        )
+
+        # DHIS2 and HTTP pull connections are scheduled by Temporal and
+        # run by its own worker (smartai.orchestration.worker); nothing to start here.
         audit_task = asyncio.create_task(mongo_client.audit_background_task())
         #worker_task = asyncio.create_task(start_workers(mongo=mongo_client))
         
         yield
         audit_task.cancel()
+        if form_events_task is not None:
+            form_events_task.cancel()
+        try:
+            await asyncio.to_thread(app.form_event_publisher.close)
+            await app.pg_client.close()
+        except Exception as exc:
+            print(f"Forms shutdown: {exc}")
         #worker_task.cancel()
         ## Shutdown and close connections
         app.lakehouse_stream.stop()
@@ -222,13 +233,7 @@ async def lifespan(app: FastAPI)->AsyncIterator[Dict[str, Any]]:
         except Exception as exc:
             print(f"Observation state shutdown: {exc}")
         await mongo_client.close()
-        for task in tasks:
-            task.cancel()
-        try:
-            await task  # Ensure proper cleanup
-        except asyncio.CancelledError:
-            print("Task cancelled successfully.")
-                
+
 app = FastAPI(
     title="Bombeke Observation Platform",
     description="Bombeke Lakehouse",
@@ -257,6 +262,7 @@ app.add_middleware(
 app.add_middleware(AuditMiddleware)
 
 app.include_router(UsersRouter)
+app.include_router(UserAdminRouter)
 app.include_router(SchemasRouter)
 app.include_router(UiSchemasRouter)
 app.include_router(MetadataRouter)
@@ -267,16 +273,34 @@ app.include_router(EmailSenderRouter)
 app.include_router(AnalyticsRouter)
 app.include_router(GatewaysRouter)
 app.include_router(LakeHouseRouter)
+app.include_router(TasksRouter)
+app.include_router(FormsRouter)
+app.include_router(ConnectionsRouter)
+app.include_router(BiRouter)
+app.include_router(BiSsoRouter)
 #app.router.redirect_slashes = False
+
+# Web app (`cd ui && pnpm build`), served at /ui/ when the build exists.
+UI_DIST = Path(os.environ.get("SMARTAI_UI_DIR", Path(__file__).resolve().parent.parent / "ui" / "dist"))
+if (UI_DIST / "index.html").is_file():
+    app.mount("/ui", StaticFiles(directory=UI_DIST, html=True), name="ui")
+else:
+    print(f"UI build not found at {UI_DIST}; /ui is not served")
 
 mcp = FastApiMCP(app)
 mcp.mount_http(AnalyticsRouter)
 
 #instrument_app(app)
-# Add middleware with basic config
-"""setup_keycloak_middleware(
+# Keycloak (not attached; needs the `keycloak` extra):
+"""from fastapi_keycloak_middleware import KeycloakConfiguration, setup_keycloak_middleware
+setup_keycloak_middleware(
     app,
-    keycloak_configuration=keycloak_config,
+    keycloak_configuration=KeycloakConfiguration(
+        url=auth.server,
+        realm=auth.real_name,
+        client_id=auth.client_id,
+        client_secret=auth.client_secret,
+    ),
     exclude_patterns=excluded_routes
 )"""
 
@@ -289,73 +313,11 @@ async def index():
         "data": []
     }
 
-@app.post("/tasks")
-def get_tasks():
-    from smartai.scheduler.tasks import run_pipeline_http_opensearch, run_pipeline_duckdb
-    task2 = run_pipeline_http_opensearch.apply_async(kwargs={'verify_certs': False},queue="smartai")
-    task = run_pipeline_duckdb.apply_async(queue="smartai")
-    return {"task_id": task.id, "task2": task2.id }
-
-@app.get("/tasks/{task_id}")
-async def get_task_status(task_id: str):
-    # Check the task status from Celery
-    from celery.result import AsyncResult
-    result = AsyncResult(task_id, app=scheduler)
-    return {"task_id": task_id, "status": result.status}
-
 @app.get("/dashboard")
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
 
     return {"message": "Welcome!", "user": currentUser}
 
-@app.get("/login")
-async def login(redirect_uri : str | None = Query(None), auth = Depends(get_auth_config)) -> RedirectResponse:
-    if redirect_uri:
-        auth.redirect_uri = redirect_uri
-    login_url = await auth.sdk.get_auth_link(redirect_uri=auth.redirect_uri)
-    return RedirectResponse(url=login_url)
-
-@app.post("/callback", response_class=JSONResponse)
-async def post_sign_in( request: Request, params: AuthApiRequest,auth = Depends(get_auth_config)) -> JSONResponse:
-    code_req: str =  params.code
-    state_req: str = params.state
-    
-    token = await auth.sdk.get_oauth_token(code_req)
-    access_token = token.get("access_token")
-    if isinstance(access_token, bytes):
-        user = auth.sdk.parse_jwt_token(access_token)
-        if not user:
-            return { "status_code": 401, "detail": "Invalid token"}
-        request.session["casdoorUser"] = user
-    response = JSONResponse(content={ "status":"ok", "token": token })
-    response.set_cookie(key="fastapi-session", value=access_token)
-    return response
-
-async def to_login_url(auth = Depends(get_auth_config)):
-    redirect_url = await auth.sdk.get_auth_link(redirect_uri=auth.redirect_uri)
-    return { 
-        'login_url': redirect_url
-    }
-
-
-
-@app.get("/toLogin", response_class=JSONResponse)
-async def to_login( data: dict = Depends(to_login_url)): 
-    return data
-
-
-
-
-@app.post("/byodai/ask")
-async def ask(req: Annotated[ByodAiPromptRequest,Body()]=None):
-    from ollama import AsyncClient
-    ai_config = configuration.get('ai_server') 
-    if ai_config is None:
-        raise HTTPException(status_code=500, detail="AI server configuration not found")
-    ai_server_host = ai_config.get('host') or 'http://localhost:11434'
-    return await AsyncClient(
-        host = ai_server_host
-    ).generate(model='hermes3:8b', prompt=f"{req.prompt}. Respond using JSON", format='json')
         
 @app.get("/health")
 async def health(mongo: MongoDBManager = Depends(get_mongo_client)):

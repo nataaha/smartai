@@ -119,9 +119,9 @@ class USSDState:
 
 """
 TO Be implemented
-# Redis integration
-import redis
-r = redis.Redis(host='localhost', port=6379, db=0)
+# Valkey integration (the `cache:` server; see smartai.connection.cache_manager)
+import valkey
+r = valkey.Valkey(host='localhost', port=6379, db=0)
 
 def get_session(session_id):
     data = r.get(f"ussd:{session_id}")

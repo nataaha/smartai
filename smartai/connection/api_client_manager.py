@@ -1,7 +1,7 @@
 from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 from smartai.connection.auth_manager import BearerAuth
-from smartai.utils.config import init_config
+from smartai.core.settings import get_base_settings
 from smartai.utils.query import AppIntegrationQueryRequest
 from httpx import AsyncClient
 from pydantic import BaseModel, ConfigDict
@@ -40,12 +40,11 @@ class ApiClient(BaseModel):
         Returns:
             Optional[Tuple[Client, str]]: Authenticated client and the URL
         """
-        config = await init_config()
-        dhis2_config = config.get("dhis2")
-        if params.get("source") == "dhis2" and dhis2_config:
-            self.url = dhis2_config["url"]
-            self.username = dhis2_config["username"]
-            self.password = dhis2_config["password"]
+        dhis2 = get_base_settings().dhis2
+        if params.get("source") == "dhis2" and dhis2.url:
+            self.url = dhis2.url
+            self.username = dhis2.username
+            self.password = dhis2.password
             if not self.password or not self.username:
                 raise ValueError("dhis2 username and password are required")
             return self.get_session(), self.url

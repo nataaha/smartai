@@ -1,0 +1,3617 @@
+{
+  "id": "accreditation-annual-report",
+  "formEngine": "1.0",
+  "standalone": false,
+  "metadata": {
+    "name": "Accreditation annual report",
+    "description": "An accredited organisation's yearly report: what it did against the national HIV & AIDS strategic interventions, what it plans next year, and its HIV & AIDS financing.",
+    "category": "accreditation",
+    "tags": ["accreditation", "report", "sample"]
+  },
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "period": {"type": "integer", "title": "Financial year", "minimum": 2000, "maximum": 2100},
+        "report": {"type": "object", "title": "Annual report document"},
+        "scaleUpServices": {
+          "type": "array",
+          "title": "1. Scale-up age- and audience-specific social and behavioral change",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "youthLedServices": {
+          "type": "array",
+          "title": "2. Youth-led HIV prevention programs utilizing innovative intervention",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "engagementServices": {
+          "type": "array",
+          "title": "3. Engagement of community structures and networks in design and scale up innovative HIV prevention programs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "keepingAGYWinSchool": {
+          "type": "array",
+          "title": "4. Keeping adolescent girls and young women in school by scaling up training for menstrual hygiene management among in-school AGYW, ending gender-based violence, providing sanitary pads for needy AGYW at school and cash transfers, among other interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "increaseAvailability": {
+          "type": "array",
+          "title": "5. Increase availability and access to quality condoms through targeted distribution of free condoms, improved social marketing approaches, and adoption of the total market approach.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "condomEducation": {
+          "type": "array",
+          "title": "6. Condom education through evidence-based social mobilization and social marketing approaches to address complacency and fatigue.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "harmReduction": {
+          "type": "array",
+          "title": "7. Harm reduction programs for people who inject drugs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "comprehensiveMapping": {
+          "type": "array",
+          "title": "8.Comprehensive mapping and size estimation and determination of HIV prevalence among all key populations and comprehensive interventions targeting key populations",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "familyCenterApproach": {
+          "type": "array",
+          "title": "9. Family –Centre approaches to prevention of HIV infections",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageOfDifferantiatedHIV": {
+          "type": "array",
+          "title": "1.Coverage of differentiated HIV testing services to high-risk groups to identify HIV infected individuals and enroll them on ART and reduce the ability to transmit HIV to other people",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "EMTCTprogram": {
+          "type": "array",
+          "title": "2.EMTCT program coverage and quality of services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageAndAccessibility": {
+          "type": "array",
+          "title": "3.Coverage and accessibility of targeted biomedical interventions for key and priority populations, including STI services, HIV testing, VMMC, PrEP, PEP, EMTCT and harm-reduction interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "eliminationBarriers": {
+          "type": "array",
+          "title": "4. Elimination of all barriers to accessing PrEP and PEP for those at high risk of exposure to HIV infection",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageAndAccess": {
+          "type": "array",
+          "title": "5. Coverage and access to quality voluntary medical male circumcision targeting males of all age groups, with priority given to adolescents and adults; and move towards a systems approach to sustain VMMC services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "medicalInfectionControl": {
+          "type": "array",
+          "title": "6.Medical infection control and universal precaution and consolidation of mechanisms for improved blood collection, screening and storage, to support HIV prevention",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "highQualityResearch": {
+          "type": "array",
+          "title": "7. High-quality research in promising HIV prevention interventions, including microbicides and vaccines, as well as evaluate the impact of key interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "integrateSRHR": {
+          "type": "array",
+          "title": "8.Integrate sexual and reproductive health and rights (SRHR), maternal, newborn and child health and nutrition (MNCHN) and TB services into HIV prevention programming",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressSocialCulturalDrivers": {
+          "type": "array",
+          "title": "1. Address socio-cultural drivers of the epidemic through strategic engagement of the media, civil society organizations, religious, cultural, and political institutions in the HIV prevention effort",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "promoteMaleInvolvement": {
+          "type": "array",
+          "title": "2. Promote male involvement in HIV prevention for their own health, the health of their partners and families, and address gender and cultural norms that perpetuate inequality and gender-based violence through innovative community peer engagement models",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityCivilSociety": {
+          "type": "array",
+          "title": "3. Build capacity of civil society organizations and service providers to manage SGBV cases, deliver integrated youth-friendly HIV, sexual and reproductive health services that include prevention of gender-based violence and address health worker-stigma that continues to hamper effective utilization of health facility-based services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "Malefriendlyinterventions": {
+          "type": "array",
+          "title": "4. Male-friendly interventions (e.g. work-place programs; mobile HIV testing, etc.) to attract men to use HIV prevention and care services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "integrateSGBV": {
+          "type": "array",
+          "title": "5. Integrate sexual and gender-based violence (SGBV) prevention into HIV prevention programming and build the capacity of service providers to deliver integrated HIV, SRHR. psycho-social, SGBV and violence against children (VAC) prevention and mitigation services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "humanRightsBasedApproach": {
+          "type": "array",
+          "title": "6. Human rights-based approach to HIV programming through leveraging civil society for local advocacy to address legal, policy and institutional barriers to HIV prevention among key and priority populations",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityServiceProviders": {
+          "type": "array",
+          "title": "7. Build capacity of service providers in delivery of KP-friendly services and address health worker-stigma for effective utilization of health facility-based services and scale out peer-led community outreaches",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressStigmaAndDiscrimination": {
+          "type": "array",
+          "title": "8. Address stigma and discrimination through enhancing the knowledge, attitudes, actions and accountability of various actors such as community leaders, health workers, PLHIV and family members for non-discriminatory and inclusive HIV prevention response",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "increaseHIVCare": {
+          "type": "array",
+          "title": "1. Increase HIV care entry points for HIV exposed infants, children, adolescents and men",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityHealth": {
+          "type": "array",
+          "title": "2.Strengthen community health platform to identify, support and link people living with HIV including key populations that remain undiagnosed to care",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "implementAFHS": {
+          "type": "array",
+          "title": "3. Implement adolescent-friendly health services (AFHS)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "qualityTreatmentAndCare": {
+          "type": "array",
+          "title": "4.Quality treatment and care for key populations and other vulnerable groups realizing their health-related rights",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "optimizingAndRolling": {
+          "type": "array",
+          "title": "1.Optimizing and rolling out ARV treatment regimens including consolidation of the DTG transition plan to enhance sustained viral suppression, tolerability and sustainability",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "communityEmpowerment": {
+          "type": "array",
+          "title": "2. Community empowerment to keep people engaged in care and help them access treatment, adhere to their medications and prevent the transmission of HIV",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "DSDM": {
+          "type": "array",
+          "title": "3. Differentiated service delivery model (DSDM)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenEfforts": {
+          "type": "array",
+          "title": "1. Strengthen efforts to improve quality of care and patient safety",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "provideTargetedMessages": {
+          "type": "array",
+          "title": "1. Targeted messages and community education to engender comprehensive knowledge of HIV and AIDS-related stigma and to transform norms and values in order to eliminate social stigma and discrimination against people living with HIV, including PWDs, KPs and other vulnerable groups",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "empowermentPrograms": {
+          "type": "array",
+          "title": "2. Empowerment programs to reduce internal stigma for people living with HIV, Key Populations and other vulnerable populations and promote positive health living including life skills training",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "prioritizeImplementation": {
+          "type": "array",
+          "title": "3. Prioritize implementation of the recommendations of the 2019 HIV-stigma index survey and conduct a follow up National Stigma Index Survey in 2022 to inform policy, response mechanism and practice change",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityOfReligious": {
+          "type": "array",
+          "title": "4. Build capacity of religious, cultural and community leaders to address and reduce HIV related stigma, discrimination and violence in communities and to improve uptake and retention in services.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenEngagementWithSchool": {
+          "type": "array",
+          "title": "5. Strengthen engagement with school going children, teachers and other education stakeholders to address stigma and discrimination in schools and other education settings",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityLedStructures": {
+          "type": "array",
+          "title": "6. Strengthen community led structures, organizations and networks to effectively engage out of school youth and young people to address stigma",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "sustainEffortsToTrain": {
+          "type": "array",
+          "title": "7. Sustain efforts to train health and social service workers in adoption of anti- oppressive, human rights based service delivery approaches that addresses anti-stigma and anti- discriminatory practices, behaviour and attitudes and enforce strict mechanisms for monitoring and reporting of stigma and discrimination",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "socioEconomicStatus": {
+          "type": "array",
+          "title": "1. Socio-economic status of households and individuals infected, affected, or at high risk of HIV acquisition",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "institutionalizeSpecificForms": {
+          "type": "array",
+          "title": "2. Institutionalize specific forms of affirmative action, including direct targeting approaches that assure access to existing social protection/ social assistance programmes for people at high risk of and those living with HIV including women, AGYW, PWDs and OVC",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsImproveNutrition": {
+          "type": "array",
+          "title": "3. Interventions to improve nutrition and household food safety for people living with HIV, children aged under 5, AGYW, pregnant, PWDs and lactating women and other vulnerable households",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityLedStructures": {
+          "type": "array",
+          "title": "4. Support community led structures, organizations and networks to structural barriers that deter PLHIV and other vulnerable groups from accessing services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "prioritizeGenderResponsive": {
+          "type": "array",
+          "title": "5. Prioritize gender responsive interventions at community level by identifying gender-specific needs for women, girls, boys, men and PWDs that address their vulnerability to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsThatIncreaseAccess": {
+          "type": "array",
+          "title": "6. Interventions that increase access to affordable and inclusive formal and non-formal education in order to reduce young people’s socio-economic vulnerability",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "enhanceSocialCapital": {
+          "type": "array",
+          "title": "1. Enhance social capital and networks for social support at the community levels",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "expandBothFacilityAndCommunity": {
+          "type": "array",
+          "title": "2. Expand both facility and community based counseling services for people living with HIV and other vulnerable groups",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressHarmfulGenderNorms": {
+          "type": "array",
+          "title": "1. Address harmful gender norms and expand programs that reduce HIV-related gender discrimination, PWDs, violence against women and girls, KPs and other vulnerable people in all their diversity",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "mobilizeCommunities": {
+          "type": "array",
+          "title": "2. Mobilize communities, policy-makers and other stakeholders on the importance of male participation/involvement in attaining positive outcomes in gender equality and addressing harmful gender norms",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenAndDeepenCommunity": {
+          "type": "array",
+          "title": "3. Strengthen and deepen community and social support systems in order to increase the scope of community based interventions that promote gender and social norm transformation and respond to structural drivers of SGBV and gender inequality, discrimination and violence against women and girls",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "lawsAndLawEnforcement": {
+          "type": "array",
+          "title": "4. Laws and law enforcement practices on age of consent, spousal consent, domestic violence, sexual consent, and child marriage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenAndSustainNetworks": {
+          "type": "array",
+          "title": "5. Strengthen and sustain the capacity of networks and CSOs led-by or working with girls and women (women and girls living with HIV and those who are members of key and vulnerable populations to sensitise and empower communities to mobilise for ending gender- based violence)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "sustainComprehensive": {
+          "type": "array",
+          "title": "6. Sustain comprehensive, collaborative responses for survivors of gender-based violence in communities including strengthening the capacity of all health and social service workforce and legal service providers to respond quickly and effectively to all cases of gender-based violence",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityLevelChildProtection": {
+          "type": "array",
+          "title": "1. Strengthen community level child protection systems and structures to engender early identification, response and referral for child protection cases",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "developTheCapacityOfChildProtectionWorkers": {
+          "type": "array",
+          "title": "2. Develop the capacity of child protection workers at the community and sub- national levels to prevent and appropriately respond to sexual violence against",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsAddressChildMarriage": {
+          "type": "array",
+          "title": "3. Interventions to address child marriage and teenage pregnancies that increase vulnerability to HIV and AIDS in the community",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenChildProtectionDataCollection": {
+          "type": "array",
+          "title": "4. Strengthen child protection data collection, management and use along the referral pathway",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "facilitateAccessToJustice": {
+          "type": "array",
+          "title": "5. Facilitate access to justice in relation to rights violations of people living with HIV, PWDs, KPs, priority populations and OVCs through strategic litigation and expansion of legal services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildTheCapacity": {
+          "type": "array",
+          "title": "1. Build the capacity of political, cultural, religious and private sector leaders for more effective governance, leadership and participation in the multi-sectoral response to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportKeyInstitutions": {
+          "type": "array",
+          "title": "2. Support key institutions, organizations, facilities and communities to develop strategic and operational plans aligned to the national multi-sectoral HIV and AIDS strategic plans",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "communityHealthAndNonhealthSystems": {
+          "type": "array",
+          "title": "3. Community health and non-health systems in the multi-sectoral response to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "enhanceNationalSubNational": {
+          "type": "array",
+          "title": "4. Enhance national and sub-national capacity for the supply chain, with emphasis on quantification, procurement, storage and distribution of health commodities, cold chain infrastructures and waste management",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "expandCommunityDialogues": {
+          "type": "array",
+          "title": "1. Expand community dialogues, outreaches, clubs, and other innovative platforms among priority and key populations for demand creation and mobilization for HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCapacityCulturalInstitutions": {
+          "type": "array",
+          "title": "2. Strengthen capacity of cultural institutions to empower their communities to change negative social norms and address socio-cultural barriers to HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityFacilityLinkages": {
+          "type": "array",
+          "title": "3. Support community-facility linkages for enhancing HIV services uptake through peer to peer initiatives and other community based/social networks among PLHIV and KPs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityLedOutreachCampaigns": {
+          "type": "array",
+          "title": "4. Support community led outreach campaigns targeting men and boys to address social cultural harmful gender norms and stereotypes and other human rights-related barriers to HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenThePublicSectorBudgeting": {
+          "type": "array",
+          "title": "1. Strengthen the public sector budgeting tools for facilitating the mainstreaming of HIV and AIDS at national and LG levels and in major development",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenHarmonizedFinancial": {
+          "type": "array",
+          "title": "2. Strengthen harmonized financial (allocations, disbursements, expenditures) and programmatic accountability against set targets on a quarterly and annual basis by public and non-public partners",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0},
+              "actual": {"type": "number", "title": "Actual outputs", "minimum": 0},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["activity"]
+          }
+        },
+        "scaleUpServicesPlan": {
+          "type": "array",
+          "title": "1. Scale-up age- and audience-specific social and behavioral change",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "youthLedServicesPlan": {
+          "type": "array",
+          "title": "2. Youth-led HIV prevention programs utilizing innovative intervention",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "engagementServicesPlan": {
+          "type": "array",
+          "title": "3. Engagement of community structures and networks in design and scale up innovative HIV prevention programs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "keepingAGYWinSchoolPlan": {
+          "type": "array",
+          "title": "4. Keeping adolescent girls and young women in school by scaling up training for menstrual hygiene management among in-school AGYW, ending gender-based violence, providing sanitary pads for needy AGYW at school and cash transfers, among other interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "increaseAvailabilityPlan": {
+          "type": "array",
+          "title": "5. Increase availability and access to quality condoms through targeted distribution of free condoms, improved social marketing approaches, and adoption of the total market approach.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "condomEducationPlan": {
+          "type": "array",
+          "title": "6. Condom education through evidence-based social mobilization and social marketing approaches to address complacency and fatigue.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "harmReductionPlan": {
+          "type": "array",
+          "title": "7. Harm reduction programs for people who inject drugs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "comprehensiveMappingPlan": {
+          "type": "array",
+          "title": "8.Comprehensive mapping and size estimation and determination of HIV prevalence among all key populations and comprehensive interventions targeting key populations",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "familyCenterApproachPlan": {
+          "type": "array",
+          "title": "9. Family –Centre approaches to prevention of HIV infections",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageOfDifferantiatedHIVPlan": {
+          "type": "array",
+          "title": "1.Coverage of differentiated HIV testing services to high-risk groups to identify HIV infected individuals and enroll them on ART and reduce the ability to transmit HIV to other people",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "EMTCTprogramPlan": {
+          "type": "array",
+          "title": "2.EMTCT program coverage and quality of services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageAndAccessibilityPlan": {
+          "type": "array",
+          "title": "3.Coverage and accessibility of targeted biomedical interventions for key and priority populations, including STI services, HIV testing, VMMC, PrEP, PEP, EMTCT and harm-reduction interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "eliminationBarriersPlan": {
+          "type": "array",
+          "title": "4. Elimination of all barriers to accessing PrEP and PEP for those at high risk of exposure to HIV infection",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "coverageAndAccessPlan": {
+          "type": "array",
+          "title": "5. Coverage and access to quality voluntary medical male circumcision targeting males of all age groups, with priority given to adolescents and adults; and move towards a systems approach to sustain VMMC services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "medicalInfectionControlPlan": {
+          "type": "array",
+          "title": "6.Medical infection control and universal precaution and consolidation of mechanisms for improved blood collection, screening and storage, to support HIV prevention",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "highQualityResearchPlan": {
+          "type": "array",
+          "title": "7. High-quality research in promising HIV prevention interventions, including microbicides and vaccines, as well as evaluate the impact of key interventions",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "integrateSRHRPlan": {
+          "type": "array",
+          "title": "8.Integrate sexual and reproductive health and rights (SRHR), maternal, newborn and child health and nutrition (MNCHN) and TB services into HIV prevention programming",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressSocialCulturalDriversPlan": {
+          "type": "array",
+          "title": "1. Address socio-cultural drivers of the epidemic through strategic engagement of the media, civil society organizations, religious, cultural, and political institutions in the HIV prevention effort",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "promoteMaleInvolvementPlan": {
+          "type": "array",
+          "title": "2. Promote male involvement in HIV prevention for their own health, the health of their partners and families, and address gender and cultural norms that perpetuate inequality and gender-based violence through innovative community peer engagement models",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityCivilSocietyPlan": {
+          "type": "array",
+          "title": "3. Build capacity of civil society organizations and service providers to manage SGBV cases, deliver integrated youth-friendly HIV, sexual and reproductive health services that include prevention of gender-based violence and address health worker-stigma that continues to hamper effective utilization of health facility-based services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "MalefriendlyinterventionsPlan": {
+          "type": "array",
+          "title": "4. Male-friendly interventions (e.g. work-place programs; mobile HIV testing, etc.) to attract men to use HIV prevention and care services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "integrateSGBVPlan": {
+          "type": "array",
+          "title": "5. Integrate sexual and gender-based violence (SGBV) prevention into HIV prevention programming and build the capacity of service providers to deliver integrated HIV, SRHR. psycho-social, SGBV and violence against children (VAC) prevention and mitigation services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "humanRightsBasedApproachPlan": {
+          "type": "array",
+          "title": "6. Human rights-based approach to HIV programming through leveraging civil society for local advocacy to address legal, policy and institutional barriers to HIV prevention among key and priority populations",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityServiceProvidersPlan": {
+          "type": "array",
+          "title": "7. Build capacity of service providers in delivery of KP-friendly services and address health worker-stigma for effective utilization of health facility-based services and scale out peer-led community outreaches",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressStigmaAndDiscriminationPlan": {
+          "type": "array",
+          "title": "8. Address stigma and discrimination through enhancing the knowledge, attitudes, actions and accountability of various actors such as community leaders, health workers, PLHIV and family members for non-discriminatory and inclusive HIV prevention response",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "increaseHIVCarePlan": {
+          "type": "array",
+          "title": "1. Increase HIV care entry points for HIV exposed infants, children, adolescents and men",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityHealthPlan": {
+          "type": "array",
+          "title": "2.Strengthen community health platform to identify, support and link people living with HIV including key populations that remain undiagnosed to care",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "implementAFHSPlan": {
+          "type": "array",
+          "title": "3. Implement adolescent-friendly health services (AFHS)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "qualityTreatmentAndCarePlan": {
+          "type": "array",
+          "title": "4.Quality treatment and care for key populations and other vulnerable groups realizing their health-related rights",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "optimizingAndRollingPlan": {
+          "type": "array",
+          "title": "1.Optimizing and rolling out ARV treatment regimens including consolidation of the DTG transition plan to enhance sustained viral suppression, tolerability and sustainability",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "communityEmpowermentPlan": {
+          "type": "array",
+          "title": "2. Community empowerment to keep people engaged in care and help them access treatment, adhere to their medications and prevent the transmission of HIV",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "DSDMPlan": {
+          "type": "array",
+          "title": "3. Differentiated service delivery model (DSDM)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenEffortsPlan": {
+          "type": "array",
+          "title": "1. Strengthen efforts to improve quality of care and patient safety",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "provideTargetedMessagesPlan": {
+          "type": "array",
+          "title": "1. Targeted messages and community education to engender comprehensive knowledge of HIV and AIDS-related stigma and to transform norms and values in order to eliminate social stigma and discrimination against people living with HIV, including PWDs, KPs and other vulnerable groups",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "empowermentProgramsPlan": {
+          "type": "array",
+          "title": "2. Empowerment programs to reduce internal stigma for people living with HIV, Key Populations and other vulnerable populations and promote positive health living including life skills training",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "prioritizeImplementationPlan": {
+          "type": "array",
+          "title": "3. Prioritize implementation of the recommendations of the 2019 HIV-stigma index survey and conduct a follow up National Stigma Index Survey in 2022 to inform policy, response mechanism and practice change",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildCapacityOfReligiousPlan": {
+          "type": "array",
+          "title": "4. Build capacity of religious, cultural and community leaders to address and reduce HIV related stigma, discrimination and violence in communities and to improve uptake and retention in services.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenEngagementWithSchoolPlan": {
+          "type": "array",
+          "title": "5. Strengthen engagement with school going children, teachers and other education stakeholders to address stigma and discrimination in schools and other education settings",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityLedStructuresPlan": {
+          "type": "array",
+          "title": "6. Strengthen community led structures, organizations and networks to effectively engage out of school youth and young people to address stigma",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "sustainEffortsToTrainPlan": {
+          "type": "array",
+          "title": "7. Sustain efforts to train health and social service workers in adoption of anti- oppressive, human rights based service delivery approaches that addresses anti-stigma and anti- discriminatory practices, behaviour and attitudes and enforce strict mechanisms for monitoring and reporting of stigma and discrimination",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "socioEconomicStatusPlan": {
+          "type": "array",
+          "title": "1. Socio-economic status of households and individuals infected, affected, or at high risk of HIV acquisition",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "institutionalizeSpecificFormsPlan": {
+          "type": "array",
+          "title": "2. Institutionalize specific forms of affirmative action, including direct targeting approaches that assure access to existing social protection/ social assistance programmes for people at high risk of and those living with HIV including women, AGYW, PWDs and OVC",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsImproveNutritionPlan": {
+          "type": "array",
+          "title": "3. Interventions to improve nutrition and household food safety for people living with HIV, children aged under 5, AGYW, pregnant, PWDs and lactating women and other vulnerable households",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityLedStructuresPlan": {
+          "type": "array",
+          "title": "4. Support community led structures, organizations and networks to structural barriers that deter PLHIV and other vulnerable groups from accessing services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "prioritizeGenderResponsivePlan": {
+          "type": "array",
+          "title": "5. Prioritize gender responsive interventions at community level by identifying gender-specific needs for women, girls, boys, men and PWDs that address their vulnerability to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsThatIncreaseAccessPlan": {
+          "type": "array",
+          "title": "6. Interventions that increase access to affordable and inclusive formal and non-formal education in order to reduce young people’s socio-economic vulnerability",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "enhanceSocialCapitalPlan": {
+          "type": "array",
+          "title": "1. Enhance social capital and networks for social support at the community levels",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "expandBothFacilityAndCommunityPlan": {
+          "type": "array",
+          "title": "2. Expand both facility and community based counseling services for people living with HIV and other vulnerable groups",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "addressHarmfulGenderNormsPlan": {
+          "type": "array",
+          "title": "1. Address harmful gender norms and expand programs that reduce HIV-related gender discrimination, PWDs, violence against women and girls, KPs and other vulnerable people in all their diversity",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "mobilizeCommunitiesPlan": {
+          "type": "array",
+          "title": "2. Mobilize communities, policy-makers and other stakeholders on the importance of male participation/involvement in attaining positive outcomes in gender equality and addressing harmful gender norms",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenAndDeepenCommunityPlan": {
+          "type": "array",
+          "title": "3. Strengthen and deepen community and social support systems in order to increase the scope of community based interventions that promote gender and social norm transformation and respond to structural drivers of SGBV and gender inequality, discrimination and violence against women and girls",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "lawsAndLawEnforcementPlan": {
+          "type": "array",
+          "title": "4. Laws and law enforcement practices on age of consent, spousal consent, domestic violence, sexual consent, and child marriage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenAndSustainNetworksPlan": {
+          "type": "array",
+          "title": "5. Strengthen and sustain the capacity of networks and CSOs led-by or working with girls and women (women and girls living with HIV and those who are members of key and vulnerable populations to sensitise and empower communities to mobilise for ending gender- based violence)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "sustainComprehensivePlan": {
+          "type": "array",
+          "title": "6. Sustain comprehensive, collaborative responses for survivors of gender-based violence in communities including strengthening the capacity of all health and social service workforce and legal service providers to respond quickly and effectively to all cases of gender-based violence",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCommunityLevelChildProtectionPlan": {
+          "type": "array",
+          "title": "1. Strengthen community level child protection systems and structures to engender early identification, response and referral for child protection cases",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "developTheCapacityOfChildProtectionWorkersPlan": {
+          "type": "array",
+          "title": "2. Develop the capacity of child protection workers at the community and sub- national levels to prevent and appropriately respond to sexual violence against",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "interventionsAddressChildMarriagePlan": {
+          "type": "array",
+          "title": "3. Interventions to address child marriage and teenage pregnancies that increase vulnerability to HIV and AIDS in the community",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenChildProtectionDataCollectionPlan": {
+          "type": "array",
+          "title": "4. Strengthen child protection data collection, management and use along the referral pathway",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "facilitateAccessToJusticePlan": {
+          "type": "array",
+          "title": "5. Facilitate access to justice in relation to rights violations of people living with HIV, PWDs, KPs, priority populations and OVCs through strategic litigation and expansion of legal services",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "buildTheCapacityPlan": {
+          "type": "array",
+          "title": "1. Build the capacity of political, cultural, religious and private sector leaders for more effective governance, leadership and participation in the multi-sectoral response to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportKeyInstitutionsPlan": {
+          "type": "array",
+          "title": "2. Support key institutions, organizations, facilities and communities to develop strategic and operational plans aligned to the national multi-sectoral HIV and AIDS strategic plans",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "communityHealthAndNonhealthSystemsPlan": {
+          "type": "array",
+          "title": "3. Community health and non-health systems in the multi-sectoral response to HIV and AIDS",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "enhanceNationalSubNationalPlan": {
+          "type": "array",
+          "title": "4. Enhance national and sub-national capacity for the supply chain, with emphasis on quantification, procurement, storage and distribution of health commodities, cold chain infrastructures and waste management",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "expandCommunityDialoguesPlan": {
+          "type": "array",
+          "title": "1. Expand community dialogues, outreaches, clubs, and other innovative platforms among priority and key populations for demand creation and mobilization for HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenCapacityCulturalInstitutionsPlan": {
+          "type": "array",
+          "title": "2. Strengthen capacity of cultural institutions to empower their communities to change negative social norms and address socio-cultural barriers to HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityFacilityLinkagesPlan": {
+          "type": "array",
+          "title": "3. Support community-facility linkages for enhancing HIV services uptake through peer to peer initiatives and other community based/social networks among PLHIV and KPs",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "supportCommunityLedOutreachCampaignsPlan": {
+          "type": "array",
+          "title": "4. Support community led outreach campaigns targeting men and boys to address social cultural harmful gender norms and stereotypes and other human rights-related barriers to HIV services uptake",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenThePublicSectorBudgetingPlan": {
+          "type": "array",
+          "title": "1. Strengthen the public sector budgeting tools for facilitating the mainstreaming of HIV and AIDS at national and LG levels and in major development",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "strengthenHarmonizedFinancialPlan": {
+          "type": "array",
+          "title": "2. Strengthen harmonized financial (allocations, disbursements, expenditures) and programmatic accountability against set targets on a quarterly and annual basis by public and non-public partners",
+          "items": {
+            "type": "object",
+            "properties": {
+              "activity": {"type": "string", "title": "Key activity (indicator)"},
+              "planned": {"type": "number", "title": "Planned outputs", "minimum": 0}
+            },
+            "required": ["activity"]
+          }
+        },
+        "fundsReceived": {
+          "type": "array",
+          "title": "Funds received over the reporting period",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {"type": "string", "title": "Source"},
+              "agent": {"type": "string", "title": "Financing agent"},
+              "implementer": {"type": "string", "title": "Implementer"},
+              "amount": {"type": "number", "title": "Amount (UGX)", "minimum": 0}
+            },
+            "required": ["source", "amount"]
+          }
+        },
+        "fundsExpended": {
+          "type": "array",
+          "title": "Funds expended over the reporting period",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {"type": "string", "title": "Source"},
+              "agent": {"type": "string", "title": "Financing agent"},
+              "implementer": {"type": "string", "title": "Implementer"},
+              "amount": {"type": "number", "title": "Amount (UGX)", "minimum": 0}
+            },
+            "required": ["source", "amount"]
+          }
+        },
+        "fundsExpected": {
+          "type": "array",
+          "title": "Funds expected in the next reporting period",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {"type": "string", "title": "Source"},
+              "agent": {"type": "string", "title": "Financing agent"},
+              "implementer": {"type": "string", "title": "Implementer"},
+              "amount": {"type": "number", "title": "Amount (UGX)", "minimum": 0}
+            },
+            "required": ["source", "amount"]
+          }
+        },
+        "spendingByProgramArea": {
+          "type": "array",
+          "title": "HIV & AIDS spending by programme area",
+          "items": {
+            "type": "object",
+            "properties": {
+              "programArea": {"type": "string", "title": "Programme area"},
+              "otherArea": {"type": "string", "title": "Others – please specify"},
+              "amount": {"type": "number", "title": "Amount (UGX)", "minimum": 0}
+            },
+            "required": ["programArea", "amount"]
+          }
+        },
+        "remitToOtherOrganisation": {"type": "string", "title": "Did your organisation remit funds it received to another organisation?", "enum": ["Yes", "No"]},
+        "fundsToOtherOrganisations": {
+          "type": "array",
+          "title": "Recipients, purpose and amount",
+          "items": {
+            "type": "object",
+            "properties": {
+              "recipient": {"type": "string", "title": "Recipient"},
+              "purpose": {"type": "string", "title": "Purpose"},
+              "amount": {"type": "number", "title": "Amount (UGX)", "minimum": 0}
+            },
+            "required": ["recipient", "amount"]
+          }
+        }
+      },
+      "required": ["period"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "stepper", "columns": 12, "gap": 4},
+    "submitLabel": "Submit report",
+    "steps": [
+      {"id": "details", "title": "Report", "description": "The financial year reported on, and the narrative report.", "fields": ["period", "report"]},
+      {
+        "id": "reporting-prevention",
+        "title": "Reporting – HIV prevention",
+        "description": "Key activities carried out over the reporting period, their planned and actual outputs and where.",
+        "fields": [
+          "scaleUpServices",
+          "youthLedServices",
+          "engagementServices",
+          "keepingAGYWinSchool",
+          "increaseAvailability",
+          "condomEducation",
+          "harmReduction",
+          "comprehensiveMapping",
+          "familyCenterApproach",
+          "coverageOfDifferantiatedHIV",
+          "EMTCTprogram",
+          "coverageAndAccessibility",
+          "eliminationBarriers",
+          "coverageAndAccess",
+          "medicalInfectionControl",
+          "highQualityResearch",
+          "integrateSRHR",
+          "addressSocialCulturalDrivers",
+          "promoteMaleInvolvement",
+          "buildCapacityCivilSociety",
+          "Malefriendlyinterventions",
+          "integrateSGBV",
+          "humanRightsBasedApproach",
+          "buildCapacityServiceProviders",
+          "addressStigmaAndDiscrimination"
+        ]
+      },
+      {
+        "id": "reporting-care",
+        "title": "Reporting – Care & treatment",
+        "description": "Key activities carried out over the reporting period, their planned and actual outputs and where.",
+        "fields": [
+          "increaseHIVCare",
+          "strengthenCommunityHealth",
+          "implementAFHS",
+          "qualityTreatmentAndCare",
+          "optimizingAndRolling",
+          "communityEmpowerment",
+          "DSDM",
+          "strengthenEfforts"
+        ]
+      },
+      {
+        "id": "reporting-social-support",
+        "title": "Reporting – Social support & protection",
+        "description": "Key activities carried out over the reporting period, their planned and actual outputs and where.",
+        "fields": [
+          "provideTargetedMessages",
+          "empowermentPrograms",
+          "prioritizeImplementation",
+          "buildCapacityOfReligious",
+          "strengthenEngagementWithSchool",
+          "strengthenCommunityLedStructures",
+          "sustainEffortsToTrain",
+          "socioEconomicStatus",
+          "institutionalizeSpecificForms",
+          "interventionsImproveNutrition",
+          "supportCommunityLedStructures",
+          "prioritizeGenderResponsive",
+          "interventionsThatIncreaseAccess",
+          "enhanceSocialCapital",
+          "expandBothFacilityAndCommunity",
+          "addressHarmfulGenderNorms",
+          "mobilizeCommunities",
+          "strengthenAndDeepenCommunity",
+          "lawsAndLawEnforcement",
+          "strengthenAndSustainNetworks",
+          "sustainComprehensive",
+          "strengthenCommunityLevelChildProtection",
+          "developTheCapacityOfChildProtectionWorkers",
+          "interventionsAddressChildMarriage",
+          "strengthenChildProtectionDataCollection",
+          "facilitateAccessToJustice"
+        ]
+      },
+      {
+        "id": "reporting-systems",
+        "title": "Reporting – Systems strengthening",
+        "description": "Key activities carried out over the reporting period, their planned and actual outputs and where.",
+        "fields": [
+          "buildTheCapacity",
+          "supportKeyInstitutions",
+          "communityHealthAndNonhealthSystems",
+          "enhanceNationalSubNational",
+          "expandCommunityDialogues",
+          "strengthenCapacityCulturalInstitutions",
+          "supportCommunityFacilityLinkages",
+          "supportCommunityLedOutreachCampaigns",
+          "strengthenThePublicSectorBudgeting",
+          "strengthenHarmonizedFinancial"
+        ]
+      },
+      {
+        "id": "planning-prevention",
+        "title": "Planning – HIV prevention",
+        "description": "Key activities and their planned outputs for the next financial year.",
+        "fields": [
+          "scaleUpServicesPlan",
+          "youthLedServicesPlan",
+          "engagementServicesPlan",
+          "keepingAGYWinSchoolPlan",
+          "increaseAvailabilityPlan",
+          "condomEducationPlan",
+          "harmReductionPlan",
+          "comprehensiveMappingPlan",
+          "familyCenterApproachPlan",
+          "coverageOfDifferantiatedHIVPlan",
+          "EMTCTprogramPlan",
+          "coverageAndAccessibilityPlan",
+          "eliminationBarriersPlan",
+          "coverageAndAccessPlan",
+          "medicalInfectionControlPlan",
+          "highQualityResearchPlan",
+          "integrateSRHRPlan",
+          "addressSocialCulturalDriversPlan",
+          "promoteMaleInvolvementPlan",
+          "buildCapacityCivilSocietyPlan",
+          "MalefriendlyinterventionsPlan",
+          "integrateSGBVPlan",
+          "humanRightsBasedApproachPlan",
+          "buildCapacityServiceProvidersPlan",
+          "addressStigmaAndDiscriminationPlan"
+        ]
+      },
+      {
+        "id": "planning-care",
+        "title": "Planning – Care & treatment",
+        "description": "Key activities and their planned outputs for the next financial year.",
+        "fields": [
+          "increaseHIVCarePlan",
+          "strengthenCommunityHealthPlan",
+          "implementAFHSPlan",
+          "qualityTreatmentAndCarePlan",
+          "optimizingAndRollingPlan",
+          "communityEmpowermentPlan",
+          "DSDMPlan",
+          "strengthenEffortsPlan"
+        ]
+      },
+      {
+        "id": "planning-social-support",
+        "title": "Planning – Social support & protection",
+        "description": "Key activities and their planned outputs for the next financial year.",
+        "fields": [
+          "provideTargetedMessagesPlan",
+          "empowermentProgramsPlan",
+          "prioritizeImplementationPlan",
+          "buildCapacityOfReligiousPlan",
+          "strengthenEngagementWithSchoolPlan",
+          "strengthenCommunityLedStructuresPlan",
+          "sustainEffortsToTrainPlan",
+          "socioEconomicStatusPlan",
+          "institutionalizeSpecificFormsPlan",
+          "interventionsImproveNutritionPlan",
+          "supportCommunityLedStructuresPlan",
+          "prioritizeGenderResponsivePlan",
+          "interventionsThatIncreaseAccessPlan",
+          "enhanceSocialCapitalPlan",
+          "expandBothFacilityAndCommunityPlan",
+          "addressHarmfulGenderNormsPlan",
+          "mobilizeCommunitiesPlan",
+          "strengthenAndDeepenCommunityPlan",
+          "lawsAndLawEnforcementPlan",
+          "strengthenAndSustainNetworksPlan",
+          "sustainComprehensivePlan",
+          "strengthenCommunityLevelChildProtectionPlan",
+          "developTheCapacityOfChildProtectionWorkersPlan",
+          "interventionsAddressChildMarriagePlan",
+          "strengthenChildProtectionDataCollectionPlan",
+          "facilitateAccessToJusticePlan"
+        ]
+      },
+      {
+        "id": "planning-systems",
+        "title": "Planning – Systems strengthening",
+        "description": "Key activities and their planned outputs for the next financial year.",
+        "fields": [
+          "buildTheCapacityPlan",
+          "supportKeyInstitutionsPlan",
+          "communityHealthAndNonhealthSystemsPlan",
+          "enhanceNationalSubNationalPlan",
+          "expandCommunityDialoguesPlan",
+          "strengthenCapacityCulturalInstitutionsPlan",
+          "supportCommunityFacilityLinkagesPlan",
+          "supportCommunityLedOutreachCampaignsPlan",
+          "strengthenThePublicSectorBudgetingPlan",
+          "strengthenHarmonizedFinancialPlan"
+        ]
+      },
+      {
+        "id": "financing",
+        "title": "HIV & AIDS financing",
+        "fields": ["fundsReceived", "fundsExpended", "fundsExpected", "spendingByProgramArea", "remitToOtherOrganisation", "fundsToOtherOrganisations"]
+      },
+      {"id": "review", "title": "Review", "component": "review", "fields": []}
+    ],
+    "fields": [
+      {"name": "period", "component": "number", "placeholder": "e.g. 2025", "colSpan": {"xs": 12, "md": 6}},
+      {"name": "report", "component": "file", "props": {"accept": "application/pdf"}, "colSpan": {"xs": 12, "md": 6}},
+      {
+        "name": "scaleUpServices",
+        "component": "table",
+        "label": "1. Scale-up age- and audience-specific social and behavioral change",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "youthLedServices",
+        "component": "table",
+        "label": "2. Youth-led HIV prevention programs utilizing innovative intervention",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "engagementServices",
+        "component": "table",
+        "label": "3. Engagement of community structures and networks in design and scale up innovative HIV prevention programs",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "keepingAGYWinSchool",
+        "component": "table",
+        "label": "4. Keeping adolescent girls and young women in school by scaling up training for menstrual hygiene management among in-school AGYW, ending gender-based violence, providing sanitary pads for needy AGYW at school and cash transfers, among other interventions",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "increaseAvailability",
+        "component": "table",
+        "label": "5. Increase availability and access to quality condoms through targeted distribution of free condoms, improved social marketing approaches, and adoption of the total market approach.",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "condomEducation",
+        "component": "table",
+        "label": "6. Condom education through evidence-based social mobilization and social marketing approaches to address complacency and fatigue.",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "harmReduction",
+        "component": "table",
+        "label": "7. Harm reduction programs for people who inject drugs",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "comprehensiveMapping",
+        "component": "table",
+        "label": "8. Comprehensive mapping and size estimation and determination of HIV prevalence among all key populations and comprehensive interventions targeting key populations",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "familyCenterApproach",
+        "component": "table",
+        "label": "9. Family –Centre approaches to prevention of HIV infections",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "coverageOfDifferantiatedHIV",
+        "component": "table",
+        "label": "1. Coverage of differentiated HIV testing services to high-risk groups to identify HIV infected individuals and enroll them on ART and reduce the ability to transmit HIV to other people",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "EMTCTprogram",
+        "component": "table",
+        "label": "2. EMTCT program coverage and quality of services",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "coverageAndAccessibility",
+        "component": "table",
+        "label": "3. Coverage and accessibility of targeted biomedical interventions for key and priority populations, including STI services, HIV testing, VMMC, PrEP, PEP, EMTCT and harm-reduction interventions",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "eliminationBarriers",
+        "component": "table",
+        "label": "4. Elimination of all barriers to accessing PrEP and PEP for those at high risk of exposure to HIV infection",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "coverageAndAccess",
+        "component": "table",
+        "label": "5. Coverage and access to quality voluntary medical male circumcision targeting males of all age groups, with priority given to adolescents and adults; and move towards a systems approach to sustain VMMC services",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "medicalInfectionControl",
+        "component": "table",
+        "label": "6. Medical infection control and universal precaution and consolidation of mechanisms for improved blood collection, screening and storage, to support HIV prevention",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "highQualityResearch",
+        "component": "table",
+        "label": "7. High-quality research in promising HIV prevention interventions, including microbicides and vaccines, as well as evaluate the impact of key interventions",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "integrateSRHR",
+        "component": "table",
+        "label": "8. Integrate sexual and reproductive health and rights (SRHR), maternal, newborn and child health and nutrition (MNCHN) and TB services into HIV prevention programming",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "addressSocialCulturalDrivers",
+        "component": "table",
+        "label": "1. Address socio-cultural drivers of the epidemic through strategic engagement of the media, civil society organizations, religious, cultural, and political institutions in the HIV prevention effort",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "promoteMaleInvolvement",
+        "component": "table",
+        "label": "2. Promote male involvement in HIV prevention for their own health, the health of their partners and families, and address gender and cultural norms that perpetuate inequality and gender-based violence through innovative community peer engagement models",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "buildCapacityCivilSociety",
+        "component": "table",
+        "label": "3. Build capacity of civil society organizations and service providers to manage SGBV cases, deliver integrated youth-friendly HIV, sexual and reproductive health services that include prevention of gender-based violence and address health worker-stigma that continues to hamper effective utilization of health facility-based services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "Malefriendlyinterventions",
+        "component": "table",
+        "label": "4. Male-friendly interventions (e.g. work-place programs; mobile HIV testing, etc.) to attract men to use HIV prevention and care services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "integrateSGBV",
+        "component": "table",
+        "label": "5. Integrate sexual and gender-based violence (SGBV) prevention into HIV prevention programming and build the capacity of service providers to deliver integrated HIV, SRHR. psycho-social, SGBV and violence against children (VAC) prevention and mitigation services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "humanRightsBasedApproach",
+        "component": "table",
+        "label": "6. Human rights-based approach to HIV programming through leveraging civil society for local advocacy to address legal, policy and institutional barriers to HIV prevention among key and priority populations",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "buildCapacityServiceProviders",
+        "component": "table",
+        "label": "7. Build capacity of service providers in delivery of KP-friendly services and address health worker-stigma for effective utilization of health facility-based services and scale out peer-led community outreaches",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "addressStigmaAndDiscrimination",
+        "component": "table",
+        "label": "8. Address stigma and discrimination through enhancing the knowledge, attitudes, actions and accountability of various actors such as community leaders, health workers, PLHIV and family members for non-discriminatory and inclusive HIV prevention response",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "increaseHIVCare",
+        "component": "table",
+        "label": "1. Increase HIV care entry points for HIV exposed infants, children, adolescents and men",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenCommunityHealth",
+        "component": "table",
+        "label": "2. Strengthen community health platform to identify, support and link people living with HIV including key populations that remain undiagnosed to care",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "implementAFHS",
+        "component": "table",
+        "label": "3. Implement adolescent-friendly health services (AFHS)",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "qualityTreatmentAndCare",
+        "component": "table",
+        "label": "4. Quality treatment and care for key populations and other vulnerable groups realizing their health-related rights",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "optimizingAndRolling",
+        "component": "table",
+        "label": "1. Optimizing and rolling out ARV treatment regimens including consolidation of the DTG transition plan to enhance sustained viral suppression, tolerability and sustainability",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "communityEmpowerment",
+        "component": "table",
+        "label": "2. Community empowerment to keep people engaged in care and help them access treatment, adhere to their medications and prevent the transmission of HIV",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "DSDM",
+        "component": "table",
+        "label": "3. Differentiated service delivery model (DSDM)",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenEfforts",
+        "component": "table",
+        "label": "1. Strengthen efforts to improve quality of care and patient safety",
+        "description": "Increase the prevalence of VLS among HIV-diagnosed individuals on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "provideTargetedMessages",
+        "component": "table",
+        "label": "1. Targeted messages and community education to engender comprehensive knowledge of HIV and AIDS-related stigma and to transform norms and values in order to eliminate social stigma and discrimination against people living with HIV, including PWDs, KPs and other vulnerable groups",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "empowermentPrograms",
+        "component": "table",
+        "label": "2. Empowerment programs to reduce internal stigma for people living with HIV, Key Populations and other vulnerable populations and promote positive health living including life skills training",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "prioritizeImplementation",
+        "component": "table",
+        "label": "3. Prioritize implementation of the recommendations of the 2019 HIV-stigma index survey and conduct a follow up National Stigma Index Survey in 2022 to inform policy, response mechanism and practice change",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "buildCapacityOfReligious",
+        "component": "table",
+        "label": "4. Build capacity of religious, cultural and community leaders to address and reduce HIV related stigma, discrimination and violence in communities and to improve uptake and retention in services.",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenEngagementWithSchool",
+        "component": "table",
+        "label": "5. Strengthen engagement with school going children, teachers and other education stakeholders to address stigma and discrimination in schools and other education settings",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenCommunityLedStructures",
+        "component": "table",
+        "label": "6. Strengthen community led structures, organizations and networks to effectively engage out of school youth and young people to address stigma",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "sustainEffortsToTrain",
+        "component": "table",
+        "label": "7. Sustain efforts to train health and social service workers in adoption of anti- oppressive, human rights based service delivery approaches that addresses anti-stigma and anti- discriminatory practices, behaviour and attitudes and enforce strict mechanisms for monitoring and reporting of stigma and discrimination",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "socioEconomicStatus",
+        "component": "table",
+        "label": "1. Socio-economic status of households and individuals infected, affected, or at high risk of HIV acquisition",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "institutionalizeSpecificForms",
+        "component": "table",
+        "label": "2. Institutionalize specific forms of affirmative action, including direct targeting approaches that assure access to existing social protection/ social assistance programmes for people at high risk of and those living with HIV including women, AGYW, PWDs and OVC",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "interventionsImproveNutrition",
+        "component": "table",
+        "label": "3. Interventions to improve nutrition and household food safety for people living with HIV, children aged under 5, AGYW, pregnant, PWDs and lactating women and other vulnerable households",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "supportCommunityLedStructures",
+        "component": "table",
+        "label": "4. Support community led structures, organizations and networks to structural barriers that deter PLHIV and other vulnerable groups from accessing services",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "prioritizeGenderResponsive",
+        "component": "table",
+        "label": "5. Prioritize gender responsive interventions at community level by identifying gender-specific needs for women, girls, boys, men and PWDs that address their vulnerability to HIV and AIDS",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "interventionsThatIncreaseAccess",
+        "component": "table",
+        "label": "6. Interventions that increase access to affordable and inclusive formal and non-formal education in order to reduce young people’s socio-economic vulnerability",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "enhanceSocialCapital",
+        "component": "table",
+        "label": "1. Enhance social capital and networks for social support at the community levels",
+        "description": "Psychosocial support for people living with HIV, PWDs, key and priority populations and other vulnerable people",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "expandBothFacilityAndCommunity",
+        "component": "table",
+        "label": "2. Expand both facility and community based counseling services for people living with HIV and other vulnerable groups",
+        "description": "Psychosocial support for people living with HIV, PWDs, key and priority populations and other vulnerable people",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "addressHarmfulGenderNorms",
+        "component": "table",
+        "label": "1. Address harmful gender norms and expand programs that reduce HIV-related gender discrimination, PWDs, violence against women and girls, KPs and other vulnerable people in all their diversity",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "mobilizeCommunities",
+        "component": "table",
+        "label": "2. Mobilize communities, policy-makers and other stakeholders on the importance of male participation/involvement in attaining positive outcomes in gender equality and addressing harmful gender norms",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenAndDeepenCommunity",
+        "component": "table",
+        "label": "3. Strengthen and deepen community and social support systems in order to increase the scope of community based interventions that promote gender and social norm transformation and respond to structural drivers of SGBV and gender inequality, discrimination and violence against women and girls",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "lawsAndLawEnforcement",
+        "component": "table",
+        "label": "4. Laws and law enforcement practices on age of consent, spousal consent, domestic violence, sexual consent, and child marriage",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenAndSustainNetworks",
+        "component": "table",
+        "label": "5. Strengthen and sustain the capacity of networks and CSOs led-by or working with girls and women (women and girls living with HIV and those who are members of key and vulnerable populations to sensitise and empower communities to mobilise for ending gender- based violence)",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "sustainComprehensive",
+        "component": "table",
+        "label": "6. Sustain comprehensive, collaborative responses for survivors of gender-based violence in communities including strengthening the capacity of all health and social service workforce and legal service providers to respond quickly and effectively to all cases of gender-based violence",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenCommunityLevelChildProtection",
+        "component": "table",
+        "label": "1. Strengthen community level child protection systems and structures to engender early identification, response and referral for child protection cases",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "developTheCapacityOfChildProtectionWorkers",
+        "component": "table",
+        "label": "2. Develop the capacity of child protection workers at the community and sub- national levels to prevent and appropriately respond to sexual violence against",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "interventionsAddressChildMarriage",
+        "component": "table",
+        "label": "3. Interventions to address child marriage and teenage pregnancies that increase vulnerability to HIV and AIDS in the community",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenChildProtectionDataCollection",
+        "component": "table",
+        "label": "4. Strengthen child protection data collection, management and use along the referral pathway",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "facilitateAccessToJustice",
+        "component": "table",
+        "label": "5. Facilitate access to justice in relation to rights violations of people living with HIV, PWDs, KPs, priority populations and OVCs through strategic litigation and expansion of legal services",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "buildTheCapacity",
+        "component": "table",
+        "label": "1. Build the capacity of political, cultural, religious and private sector leaders for more effective governance, leadership and participation in the multi-sectoral response to HIV and AIDS",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "supportKeyInstitutions",
+        "component": "table",
+        "label": "2. Support key institutions, organizations, facilities and communities to develop strategic and operational plans aligned to the national multi-sectoral HIV and AIDS strategic plans",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "communityHealthAndNonhealthSystems",
+        "component": "table",
+        "label": "3. Community health and non-health systems in the multi-sectoral response to HIV and AIDS",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "enhanceNationalSubNational",
+        "component": "table",
+        "label": "4. Enhance national and sub-national capacity for the supply chain, with emphasis on quantification, procurement, storage and distribution of health commodities, cold chain infrastructures and waste management",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "expandCommunityDialogues",
+        "component": "table",
+        "label": "1. Expand community dialogues, outreaches, clubs, and other innovative platforms among priority and key populations for demand creation and mobilization for HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenCapacityCulturalInstitutions",
+        "component": "table",
+        "label": "2. Strengthen capacity of cultural institutions to empower their communities to change negative social norms and address socio-cultural barriers to HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "supportCommunityFacilityLinkages",
+        "component": "table",
+        "label": "3. Support community-facility linkages for enhancing HIV services uptake through peer to peer initiatives and other community based/social networks among PLHIV and KPs",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "supportCommunityLedOutreachCampaigns",
+        "component": "table",
+        "label": "4. Support community led outreach campaigns targeting men and boys to address social cultural harmful gender norms and stereotypes and other human rights-related barriers to HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenThePublicSectorBudgeting",
+        "component": "table",
+        "label": "1. Strengthen the public sector budgeting tools for facilitating the mainstreaming of HIV and AIDS at national and LG levels and in major development",
+        "description": "Mobilize resources and streamline management for efficient utilization and accountability",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "strengthenHarmonizedFinancial",
+        "component": "table",
+        "label": "2. Strengthen harmonized financial (allocations, disbursements, expenditures) and programmatic accountability against set targets on a quarterly and annual basis by public and non-public partners",
+        "description": "Mobilize resources and streamline management for efficient utilization and accountability",
+        "props": {"itemLabel": "activity"},
+        "columns": [
+          {"name": "activity", "component": "text"},
+          {"name": "planned", "component": "number"},
+          {"name": "actual", "component": "number"},
+          {"name": "areas", "component": "text", "placeholder": "e.g. Hoima City, Kikuube"}
+        ]
+      },
+      {
+        "name": "scaleUpServicesPlan",
+        "component": "table",
+        "label": "1. Scale-up age- and audience-specific social and behavioral change",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "youthLedServicesPlan",
+        "component": "table",
+        "label": "2. Youth-led HIV prevention programs utilizing innovative intervention",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "engagementServicesPlan",
+        "component": "table",
+        "label": "3. Engagement of community structures and networks in design and scale up innovative HIV prevention programs",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "keepingAGYWinSchoolPlan",
+        "component": "table",
+        "label": "4. Keeping adolescent girls and young women in school by scaling up training for menstrual hygiene management among in-school AGYW, ending gender-based violence, providing sanitary pads for needy AGYW at school and cash transfers, among other interventions",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "increaseAvailabilityPlan",
+        "component": "table",
+        "label": "5. Increase availability and access to quality condoms through targeted distribution of free condoms, improved social marketing approaches, and adoption of the total market approach.",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "condomEducationPlan",
+        "component": "table",
+        "label": "6. Condom education through evidence-based social mobilization and social marketing approaches to address complacency and fatigue.",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "harmReductionPlan",
+        "component": "table",
+        "label": "7. Harm reduction programs for people who inject drugs",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "comprehensiveMappingPlan",
+        "component": "table",
+        "label": "8. Comprehensive mapping and size estimation and determination of HIV prevalence among all key populations and comprehensive interventions targeting key populations",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "familyCenterApproachPlan",
+        "component": "table",
+        "label": "9. Family –Centre approaches to prevention of HIV infections",
+        "description": "Adoption of safer sexual behaviors and reduction in risky behaviors among key populations, priority population groups and the general population",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "coverageOfDifferantiatedHIVPlan",
+        "component": "table",
+        "label": "1. Coverage of differentiated HIV testing services to high-risk groups to identify HIV infected individuals and enroll them on ART and reduce the ability to transmit HIV to other people",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "EMTCTprogramPlan",
+        "component": "table",
+        "label": "2. EMTCT program coverage and quality of services",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "coverageAndAccessibilityPlan",
+        "component": "table",
+        "label": "3. Coverage and accessibility of targeted biomedical interventions for key and priority populations, including STI services, HIV testing, VMMC, PrEP, PEP, EMTCT and harm-reduction interventions",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "eliminationBarriersPlan",
+        "component": "table",
+        "label": "4. Elimination of all barriers to accessing PrEP and PEP for those at high risk of exposure to HIV infection",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "coverageAndAccessPlan",
+        "component": "table",
+        "label": "5. Coverage and access to quality voluntary medical male circumcision targeting males of all age groups, with priority given to adolescents and adults; and move towards a systems approach to sustain VMMC services",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "medicalInfectionControlPlan",
+        "component": "table",
+        "label": "6. Medical infection control and universal precaution and consolidation of mechanisms for improved blood collection, screening and storage, to support HIV prevention",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "highQualityResearchPlan",
+        "component": "table",
+        "label": "7. High-quality research in promising HIV prevention interventions, including microbicides and vaccines, as well as evaluate the impact of key interventions",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "integrateSRHRPlan",
+        "component": "table",
+        "label": "8. Integrate sexual and reproductive health and rights (SRHR), maternal, newborn and child health and nutrition (MNCHN) and TB services into HIV prevention programming",
+        "description": "Coverage and quality biomedical priority HIV interventions",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "addressSocialCulturalDriversPlan",
+        "component": "table",
+        "label": "1. Address socio-cultural drivers of the epidemic through strategic engagement of the media, civil society organizations, religious, cultural, and political institutions in the HIV prevention effort",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "promoteMaleInvolvementPlan",
+        "component": "table",
+        "label": "2. Promote male involvement in HIV prevention for their own health, the health of their partners and families, and address gender and cultural norms that perpetuate inequality and gender-based violence through innovative community peer engagement models",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "buildCapacityCivilSocietyPlan",
+        "component": "table",
+        "label": "3. Build capacity of civil society organizations and service providers to manage SGBV cases, deliver integrated youth-friendly HIV, sexual and reproductive health services that include prevention of gender-based violence and address health worker-stigma that continues to hamper effective utilization of health facility-based services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "MalefriendlyinterventionsPlan",
+        "component": "table",
+        "label": "4. Male-friendly interventions (e.g. work-place programs; mobile HIV testing, etc.) to attract men to use HIV prevention and care services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "integrateSGBVPlan",
+        "component": "table",
+        "label": "5. Integrate sexual and gender-based violence (SGBV) prevention into HIV prevention programming and build the capacity of service providers to deliver integrated HIV, SRHR. psycho-social, SGBV and violence against children (VAC) prevention and mitigation services",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "humanRightsBasedApproachPlan",
+        "component": "table",
+        "label": "6. Human rights-based approach to HIV programming through leveraging civil society for local advocacy to address legal, policy and institutional barriers to HIV prevention among key and priority populations",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "buildCapacityServiceProvidersPlan",
+        "component": "table",
+        "label": "7. Build capacity of service providers in delivery of KP-friendly services and address health worker-stigma for effective utilization of health facility-based services and scale out peer-led community outreaches",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "addressStigmaAndDiscriminationPlan",
+        "component": "table",
+        "label": "8. Address stigma and discrimination through enhancing the knowledge, attitudes, actions and accountability of various actors such as community leaders, health workers, PLHIV and family members for non-discriminatory and inclusive HIV prevention response",
+        "description": "Underlying socio-cultural, gender and other structural factors that drive the HIV epidemic",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "increaseHIVCarePlan",
+        "component": "table",
+        "label": "1. Increase HIV care entry points for HIV exposed infants, children, adolescents and men",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenCommunityHealthPlan",
+        "component": "table",
+        "label": "2. Strengthen community health platform to identify, support and link people living with HIV including key populations that remain undiagnosed to care",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "implementAFHSPlan",
+        "component": "table",
+        "label": "3. Implement adolescent-friendly health services (AFHS)",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "qualityTreatmentAndCarePlan",
+        "component": "table",
+        "label": "4. Quality treatment and care for key populations and other vulnerable groups realizing their health-related rights",
+        "description": "Increase the diagnosed HIV persons who start antiretroviral therapy to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "optimizingAndRollingPlan",
+        "component": "table",
+        "label": "1. Optimizing and rolling out ARV treatment regimens including consolidation of the DTG transition plan to enhance sustained viral suppression, tolerability and sustainability",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "communityEmpowermentPlan",
+        "component": "table",
+        "label": "2. Community empowerment to keep people engaged in care and help them access treatment, adhere to their medications and prevent the transmission of HIV",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "DSDMPlan",
+        "component": "table",
+        "label": "3. Differentiated service delivery model (DSDM)",
+        "description": "Increase HIV-diagnosed individuals started on ART who adhere to regimens and are retained on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenEffortsPlan",
+        "component": "table",
+        "label": "1. Strengthen efforts to improve quality of care and patient safety",
+        "description": "Increase the prevalence of VLS among HIV-diagnosed individuals on treatment to 95% by 2025",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "provideTargetedMessagesPlan",
+        "component": "table",
+        "label": "1. Targeted messages and community education to engender comprehensive knowledge of HIV and AIDS-related stigma and to transform norms and values in order to eliminate social stigma and discrimination against people living with HIV, including PWDs, KPs and other vulnerable groups",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "empowermentProgramsPlan",
+        "component": "table",
+        "label": "2. Empowerment programs to reduce internal stigma for people living with HIV, Key Populations and other vulnerable populations and promote positive health living including life skills training",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "prioritizeImplementationPlan",
+        "component": "table",
+        "label": "3. Prioritize implementation of the recommendations of the 2019 HIV-stigma index survey and conduct a follow up National Stigma Index Survey in 2022 to inform policy, response mechanism and practice change",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "buildCapacityOfReligiousPlan",
+        "component": "table",
+        "label": "4. Build capacity of religious, cultural and community leaders to address and reduce HIV related stigma, discrimination and violence in communities and to improve uptake and retention in services.",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenEngagementWithSchoolPlan",
+        "component": "table",
+        "label": "5. Strengthen engagement with school going children, teachers and other education stakeholders to address stigma and discrimination in schools and other education settings",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenCommunityLedStructuresPlan",
+        "component": "table",
+        "label": "6. Strengthen community led structures, organizations and networks to effectively engage out of school youth and young people to address stigma",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "sustainEffortsToTrainPlan",
+        "component": "table",
+        "label": "7. Sustain efforts to train health and social service workers in adoption of anti- oppressive, human rights based service delivery approaches that addresses anti-stigma and anti- discriminatory practices, behaviour and attitudes and enforce strict mechanisms for monitoring and reporting of stigma and discrimination",
+        "description": "Interventions aimed at eliminating stigma and discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "socioEconomicStatusPlan",
+        "component": "table",
+        "label": "1. Socio-economic status of households and individuals infected, affected, or at high risk of HIV acquisition",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "institutionalizeSpecificFormsPlan",
+        "component": "table",
+        "label": "2. Institutionalize specific forms of affirmative action, including direct targeting approaches that assure access to existing social protection/ social assistance programmes for people at high risk of and those living with HIV including women, AGYW, PWDs and OVC",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "interventionsImproveNutritionPlan",
+        "component": "table",
+        "label": "3. Interventions to improve nutrition and household food safety for people living with HIV, children aged under 5, AGYW, pregnant, PWDs and lactating women and other vulnerable households",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "supportCommunityLedStructuresPlan",
+        "component": "table",
+        "label": "4. Support community led structures, organizations and networks to structural barriers that deter PLHIV and other vulnerable groups from accessing services",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "prioritizeGenderResponsivePlan",
+        "component": "table",
+        "label": "5. Prioritize gender responsive interventions at community level by identifying gender-specific needs for women, girls, boys, men and PWDs that address their vulnerability to HIV and AIDS",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "interventionsThatIncreaseAccessPlan",
+        "component": "table",
+        "label": "6. Interventions that increase access to affordable and inclusive formal and non-formal education in order to reduce young people’s socio-economic vulnerability",
+        "description": "Socio-economic interventions aimed at reducing social and economic vulnerability for people living with HIV and other vulnerable groups",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "enhanceSocialCapitalPlan",
+        "component": "table",
+        "label": "1. Enhance social capital and networks for social support at the community levels",
+        "description": "Psychosocial support for people living with HIV, PWDs, key and priority populations and other vulnerable people",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "expandBothFacilityAndCommunityPlan",
+        "component": "table",
+        "label": "2. Expand both facility and community based counseling services for people living with HIV and other vulnerable groups",
+        "description": "Psychosocial support for people living with HIV, PWDs, key and priority populations and other vulnerable people",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "addressHarmfulGenderNormsPlan",
+        "component": "table",
+        "label": "1. Address harmful gender norms and expand programs that reduce HIV-related gender discrimination, PWDs, violence against women and girls, KPs and other vulnerable people in all their diversity",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "mobilizeCommunitiesPlan",
+        "component": "table",
+        "label": "2. Mobilize communities, policy-makers and other stakeholders on the importance of male participation/involvement in attaining positive outcomes in gender equality and addressing harmful gender norms",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenAndDeepenCommunityPlan",
+        "component": "table",
+        "label": "3. Strengthen and deepen community and social support systems in order to increase the scope of community based interventions that promote gender and social norm transformation and respond to structural drivers of SGBV and gender inequality, discrimination and violence against women and girls",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "lawsAndLawEnforcementPlan",
+        "component": "table",
+        "label": "4. Laws and law enforcement practices on age of consent, spousal consent, domestic violence, sexual consent, and child marriage",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenAndSustainNetworksPlan",
+        "component": "table",
+        "label": "5. Strengthen and sustain the capacity of networks and CSOs led-by or working with girls and women (women and girls living with HIV and those who are members of key and vulnerable populations to sensitise and empower communities to mobilise for ending gender- based violence)",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "sustainComprehensivePlan",
+        "component": "table",
+        "label": "6. Sustain comprehensive, collaborative responses for survivors of gender-based violence in communities including strengthening the capacity of all health and social service workforce and legal service providers to respond quickly and effectively to all cases of gender-based violence",
+        "description": "Prevention and response to gender-based violence/discrimination",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenCommunityLevelChildProtectionPlan",
+        "component": "table",
+        "label": "1. Strengthen community level child protection systems and structures to engender early identification, response and referral for child protection cases",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "developTheCapacityOfChildProtectionWorkersPlan",
+        "component": "table",
+        "label": "2. Develop the capacity of child protection workers at the community and sub- national levels to prevent and appropriately respond to sexual violence against",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "interventionsAddressChildMarriagePlan",
+        "component": "table",
+        "label": "3. Interventions to address child marriage and teenage pregnancies that increase vulnerability to HIV and AIDS in the community",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenChildProtectionDataCollectionPlan",
+        "component": "table",
+        "label": "4. Strengthen child protection data collection, management and use along the referral pathway",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "facilitateAccessToJusticePlan",
+        "component": "table",
+        "label": "5. Facilitate access to justice in relation to rights violations of people living with HIV, PWDs, KPs, priority populations and OVCs through strategic litigation and expansion of legal services",
+        "description": "Prevention and response to child protection issues and violence against children (VAC)",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "buildTheCapacityPlan",
+        "component": "table",
+        "label": "1. Build the capacity of political, cultural, religious and private sector leaders for more effective governance, leadership and participation in the multi-sectoral response to HIV and AIDS",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "supportKeyInstitutionsPlan",
+        "component": "table",
+        "label": "2. Support key institutions, organizations, facilities and communities to develop strategic and operational plans aligned to the national multi-sectoral HIV and AIDS strategic plans",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "communityHealthAndNonhealthSystemsPlan",
+        "component": "table",
+        "label": "3. Community health and non-health systems in the multi-sectoral response to HIV and AIDS",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "enhanceNationalSubNationalPlan",
+        "component": "table",
+        "label": "4. Enhance national and sub-national capacity for the supply chain, with emphasis on quantification, procurement, storage and distribution of health commodities, cold chain infrastructures and waste management",
+        "description": "Governance and leadership of the multi-sectoral HIV and AIDS response at all levels",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "expandCommunityDialoguesPlan",
+        "component": "table",
+        "label": "1. Expand community dialogues, outreaches, clubs, and other innovative platforms among priority and key populations for demand creation and mobilization for HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenCapacityCulturalInstitutionsPlan",
+        "component": "table",
+        "label": "2. Strengthen capacity of cultural institutions to empower their communities to change negative social norms and address socio-cultural barriers to HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "supportCommunityFacilityLinkagesPlan",
+        "component": "table",
+        "label": "3. Support community-facility linkages for enhancing HIV services uptake through peer to peer initiatives and other community based/social networks among PLHIV and KPs",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "supportCommunityLedOutreachCampaignsPlan",
+        "component": "table",
+        "label": "4. Support community led outreach campaigns targeting men and boys to address social cultural harmful gender norms and stereotypes and other human rights-related barriers to HIV services uptake",
+        "description": "Community systems to support population groups including PLHIV and members of KPs for HIV services uptake",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenThePublicSectorBudgetingPlan",
+        "component": "table",
+        "label": "1. Strengthen the public sector budgeting tools for facilitating the mainstreaming of HIV and AIDS at national and LG levels and in major development",
+        "description": "Mobilize resources and streamline management for efficient utilization and accountability",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "strengthenHarmonizedFinancialPlan",
+        "component": "table",
+        "label": "2. Strengthen harmonized financial (allocations, disbursements, expenditures) and programmatic accountability against set targets on a quarterly and annual basis by public and non-public partners",
+        "description": "Mobilize resources and streamline management for efficient utilization and accountability",
+        "props": {"itemLabel": "activity"},
+        "columns": [{"name": "activity", "component": "text"}, {"name": "planned", "component": "number"}]
+      },
+      {
+        "name": "fundsReceived",
+        "component": "table",
+        "props": {"itemLabel": "source of funds"},
+        "columns": [{"name": "source"}, {"name": "agent"}, {"name": "implementer"}, {"name": "amount", "component": "number"}]
+      },
+      {
+        "name": "fundsExpended",
+        "component": "table",
+        "props": {"itemLabel": "source of funds"},
+        "columns": [{"name": "source"}, {"name": "agent"}, {"name": "implementer"}, {"name": "amount", "component": "number"}]
+      },
+      {
+        "name": "fundsExpected",
+        "component": "table",
+        "props": {"itemLabel": "source of funds"},
+        "columns": [{"name": "source"}, {"name": "agent"}, {"name": "implementer"}, {"name": "amount", "component": "number"}]
+      },
+      {
+        "name": "spendingByProgramArea",
+        "component": "table",
+        "props": {"itemLabel": "programme area"},
+        "columns": [
+          {
+            "name": "programArea",
+            "component": "select",
+            "options": [
+              {"value": "HIV Prevention", "label": "HIV Prevention"},
+              {"value": "Care & Treatment", "label": "Care & Treatment"},
+              {"value": "Social Support & Protection", "label": "Social Support & Protection"},
+              {"value": "Systems Strengthening", "label": "Systems Strengthening"},
+              {"value": "Others", "label": "Others"}
+            ]
+          },
+          {"name": "otherArea", "component": "text", "placeholder": "Only for Others"},
+          {"name": "amount", "component": "number"}
+        ]
+      },
+      {"name": "remitToOtherOrganisation", "component": "radio", "options": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}]},
+      {
+        "name": "fundsToOtherOrganisations",
+        "component": "table",
+        "props": {"itemLabel": "recipient"},
+        "visibleWhen": {"field": "remitToOtherOrganisation", "eq": "Yes"},
+        "columns": [{"name": "recipient"}, {"name": "purpose"}, {"name": "amount", "component": "number"}]
+      }
+    ]
+  },
+  "rules": [
+    {
+      "id": "remitted-funds-listed",
+      "type": "validation",
+      "target": "fundsToOtherOrganisations",
+      "when": {"field": "remitToOtherOrganisation", "eq": "Yes"},
+      "rule": {"required": true},
+      "message": "List the organisations the funds were remitted to."
+    }
+  ],
+  "workflow": {
+    "states": ["draft", "submitted", "returned", "accepted"],
+    "initial": "draft",
+    "editableStates": ["draft", "returned"],
+    "transitions": [
+      {"from": ["draft", "returned"], "to": "submitted", "action": "submit", "label": "Submit report"},
+      {
+        "from": "submitted",
+        "to": "returned",
+        "action": "return",
+        "label": "Return for corrections",
+        "requireComment": true,
+        "authorization": {"roles": ["accreditation-reviewer"]}
+      },
+      {"from": "submitted", "to": "accepted", "action": "accept", "label": "Accept report", "authorization": {"roles": ["accreditation-reviewer"]}}
+    ]
+  }
+}

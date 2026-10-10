@@ -5,7 +5,7 @@ from fastapi.security import OAuth2AuthorizationCodeBearer
 from casdoor import AsyncCasdoorSDK
 from pydantic import BaseModel, ConfigDict
 
-from smartai.utils.config import init_config
+from smartai.core.settings import get_base_settings
 
 class Config(BaseModel):
     server: str = "localhost"
@@ -26,20 +26,19 @@ class Config(BaseModel):
     )
     
     async def get_auth_config(self):
-        configuration = await init_config()
-        auth_config = configuration.get('auth')
-        api_config = configuration.get('api')
+        configuration = get_base_settings()
+        auth_config = configuration.auth
 
-        self.api_server = api_config.get('server')
+        self.api_server = configuration.api.server or self.api_server
 
-        self.server = auth_config.get('server')
-        self.client_id = auth_config.get('client_id')
-        self.client_secret = auth_config.get('client_secret')
-        self.app_name = auth_config.get('application_name')
-        self.org_name = auth_config.get('org_name')
+        self.server = auth_config.server
+        self.client_id = auth_config.client_id
+        self.client_secret = auth_config.client_secret
+        self.app_name = auth_config.application_name
+        self.org_name = auth_config.org_name
 
-        self.certificate = await self.get_certificate(auth_config.get('certificate'))
-        self.redirect_uri = auth_config.get('redirect_uri')
+        self.certificate = await self.get_certificate(auth_config.certificate)
+        self.redirect_uri = auth_config.redirect_uri
         
         self.sdk = AsyncCasdoorSDK(
             endpoint=self.server,

@@ -7,7 +7,7 @@ from email import encoders
 from typing import List, Optional, Union
 from pathlib import Path
 
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 class EmailSender:
     """
@@ -49,8 +49,7 @@ class EmailSender:
     def _load_config(self) -> dict:
         """Load SMTP configuration from YAML file."""
         try:
-            config = sync_init_config()
-            return config['smtp_settings'][self.profile]
+            return get_base_settings().smtp_settings[self.profile].model_dump()
         except KeyError:
             raise Exception(f"SMTP profile '{self.profile}' not found in config file")
     

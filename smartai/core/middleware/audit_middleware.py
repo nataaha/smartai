@@ -10,7 +10,10 @@ class AuditMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration = (time.perf_counter() - start) * 1000
 
-        mongo: MongoDBManager = request.app.db_client
+        # Not connected (startup failed, or an app run without its lifespan): nothing to audit to.
+        mongo: MongoDBManager | None = getattr(request.app, "db_client", None)
+        if mongo is None:
+            return response
         user = getattr(request.state, "user", None)
         await mongo.audit_add({
             "path": request.url.path,

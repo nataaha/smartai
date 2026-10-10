@@ -1,0 +1,72 @@
+{
+  "id": "medication",
+  "formEngine": "1.0",
+  "standalone": false,
+  "metadata": {"name": "Medication", "description": "A prescription for the patient.", "category": "clinical", "tags": ["sample"]},
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "labResult": {"type": "string", "format": "uuid", "title": "For lab result"},
+        "drug": {"type": "string", "title": "Drug", "minLength": 2},
+        "strength": {"type": "string", "title": "Strength"},
+        "route": {"type": "string", "title": "Route", "enum": ["oral", "iv", "im", "topical", "inhaled"]},
+        "unitsPerDose": {"type": "number", "title": "Units per dose", "exclusiveMinimum": 0},
+        "timesPerDay": {"type": "integer", "title": "Times per day", "minimum": 1, "maximum": 24},
+        "durationDays": {"type": "integer", "title": "Duration (days)", "minimum": 1, "maximum": 365},
+        "totalUnits": {"type": "number", "title": "Total units to dispense"},
+        "startDate": {"type": "string", "format": "date", "title": "Start date"},
+        "instructions": {"type": "string", "title": "Instructions", "maxLength": 1000}
+      },
+      "required": ["drug", "route", "unitsPerDose", "timesPerDay", "durationDays", "startDate"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "grid", "columns": 12, "gap": 4},
+    "submitLabel": "Prescribe",
+    "fields": [
+      {
+        "name": "labResult",
+        "component": "reference",
+        "description": "Leave empty for a general prescription for the patient.",
+        "props": {"form": "lab-result", "labelFields": ["resultDate", "interpretation"]}
+      },
+      {"name": "drug", "component": "text", "placeholder": "e.g. Artemether/lumefantrine", "colSpan": {"xs": 12, "md": 8}},
+      {"name": "strength", "component": "text", "placeholder": "20/120 mg", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "route",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "oral", "label": "Oral"},
+          {"value": "iv", "label": "Intravenous"},
+          {"value": "im", "label": "Intramuscular"},
+          {"value": "topical", "label": "Topical"},
+          {"value": "inhaled", "label": "Inhaled"}
+        ]
+      },
+      {"name": "startDate", "component": "date", "colSpan": {"xs": 12, "md": 6}},
+      {"name": "unitsPerDose", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "timesPerDay", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "durationDays", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "totalUnits",
+        "component": "number",
+        "behavior": {
+          "mode": "calculated",
+          "expression": {"multiply": [{"field": "unitsPerDose"}, {"field": "timesPerDay"}, {"field": "durationDays"}]}
+        }
+      },
+      {"name": "instructions", "component": "textarea"}
+    ]
+  },
+  "workflow": {
+    "states": ["draft", "prescribed", "dispensed"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [
+      {"from": "draft", "to": "prescribed", "action": "submit", "label": "Prescribe"},
+      {"from": "prescribed", "to": "dispensed", "action": "dispense", "label": "Dispensed", "authorization": {"roles": ["pharmacist"]}}
+    ]
+  }
+}

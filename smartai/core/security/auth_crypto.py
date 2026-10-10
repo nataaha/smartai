@@ -1,10 +1,9 @@
 import hmac, hashlib, base64
 
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 def hmac_state(payload: bytes) -> str:
-    configuration = sync_init_config()
-    auth_state_secret = configuration.get('auth_hmac_secret', 'hmacseaseret')
+    auth_state_secret = get_base_settings().auth_hmac_secret
     sig = hmac.new(
         auth_state_secret.encode(),
         payload,

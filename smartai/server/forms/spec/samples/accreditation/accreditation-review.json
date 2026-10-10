@@ -1,0 +1,159 @@
+{
+  "id": "accreditation-review",
+  "formEngine": "1.0",
+  "standalone": false,
+  "metadata": {
+    "name": "Accreditation technical review",
+    "description": "The reviewer's checklist for an accreditation application.",
+    "category": "accreditation",
+    "tags": ["accreditation", "review", "sample"]
+  },
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "objectivesResult": {"type": "string", "title": "Has at least one objective", "enum": ["PASS", "FAIL"]},
+        "objectivesComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "boardOfDirectorsResult": {"type": "string", "title": "Has at least three board members", "enum": ["PASS", "FAIL"]},
+        "boardOfDirectorsComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "keyStaffResult": {"type": "string", "title": "Has at least three key staff with a diploma or higher", "enum": ["PASS", "FAIL"]},
+        "keyStaffComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "annualWorkPlanResult": {"type": "string", "title": "Has a summary annual work plan", "enum": ["PASS", "FAIL"]},
+        "annualWorkPlanComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "mePlanOrReportResult": {"type": "string", "title": "Has the latest M&E plan or report", "enum": ["PASS", "FAIL"]},
+        "mePlanOrReportComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "auditOpinionResult": {"type": "string", "title": "Has an auditor's opinion page not older than two years", "enum": ["PASS", "FAIL"]},
+        "auditOpinionComment": {"type": "string", "title": "Comment", "maxLength": 2000},
+        "overallScore": {"type": "string", "title": "Overall score", "enum": ["PASS", "FAIL"]},
+        "recommendation": {"type": "string", "title": "Recommendation", "enum": ["ACCEPTED", "RETURNED", "REJECTED"]},
+        "comments": {"type": "string", "title": "Comments to the applicant", "maxLength": 4000}
+      },
+      "required": [
+        "objectivesResult",
+        "boardOfDirectorsResult",
+        "keyStaffResult",
+        "annualWorkPlanResult",
+        "mePlanOrReportResult",
+        "auditOpinionResult",
+        "recommendation"
+      ]
+    }
+  },
+  "ui": {
+    "layout": {"type": "grid", "columns": 12, "gap": 4},
+    "submitLabel": "Complete review",
+    "fields": [
+      {
+        "name": "objectivesResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "objectivesComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "boardOfDirectorsResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "boardOfDirectorsComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "keyStaffResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "keyStaffComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "annualWorkPlanResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "annualWorkPlanComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "mePlanOrReportResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "mePlanOrReportComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "auditOpinionResult",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 5},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}]
+      },
+      {"name": "auditOpinionComment", "component": "text", "colSpan": {"xs": 12, "md": 7}},
+      {
+        "name": "overallScore",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [{"value": "PASS", "label": "Pass"}, {"value": "FAIL", "label": "Fail"}],
+        "description": "Pass when every criterion passes.",
+        "behavior": {
+          "mode": "calculated",
+          "expression": {
+            "if": {
+              "condition": {
+                "all": [
+                  {"field": "objectivesResult", "eq": "PASS"},
+                  {"field": "boardOfDirectorsResult", "eq": "PASS"},
+                  {"field": "keyStaffResult", "eq": "PASS"},
+                  {"field": "annualWorkPlanResult", "eq": "PASS"},
+                  {"field": "mePlanOrReportResult", "eq": "PASS"},
+                  {"field": "auditOpinionResult", "eq": "PASS"}
+                ]
+              },
+              "then": "PASS",
+              "else": {
+                "if": {
+                  "condition": {
+                    "any": [
+                      {"field": "objectivesResult", "empty": true},
+                      {"field": "boardOfDirectorsResult", "empty": true},
+                      {"field": "keyStaffResult", "empty": true},
+                      {"field": "annualWorkPlanResult", "empty": true},
+                      {"field": "mePlanOrReportResult", "empty": true},
+                      {"field": "auditOpinionResult", "empty": true}
+                    ]
+                  },
+                  "then": null,
+                  "else": "FAIL"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "recommendation",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "ACCEPTED", "label": "Accept"},
+          {"value": "RETURNED", "label": "Return for corrections"},
+          {"value": "REJECTED", "label": "Reject"}
+        ]
+      },
+      {"name": "comments", "component": "textarea"}
+    ]
+  },
+  "rules": [
+    {
+      "id": "comment-on-return",
+      "type": "validation",
+      "target": "comments",
+      "when": {"field": "recommendation", "in": ["RETURNED", "REJECTED"]},
+      "rule": {"required": true},
+      "message": "Tell the applicant why."
+    }
+  ],
+  "permissions": {"create": {"roles": ["accreditation-reviewer"]}},
+  "workflow": {
+    "states": ["draft", "completed"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [{"from": "draft", "to": "completed", "action": "submit", "label": "Complete review"}]
+  }
+}

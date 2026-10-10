@@ -30,6 +30,7 @@ _EXTENSIONS: Final[dict[str, str]] = {
     "image/png": "png",
     "image/webp": "webp",
     "image/tiff": "tiff",
+    "application/pdf": "pdf",
 }
 
 

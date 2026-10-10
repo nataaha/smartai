@@ -1,0 +1,46 @@
+# Local Temporal server + UI for the DHIS2 ingestion workflows.
+#   docker compose -f docker/docker-compose-temporal.yaml up -d
+# gRPC frontend: localhost:7233 (config `temporal.address`), UI: http://localhost:8233
+services:
+  temporal-postgresql:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: temporal
+    volumes:
+      - temporal-postgresql:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  temporal:
+    image: temporalio/server:1.31
+    restart: always
+    depends_on:
+      temporal-postgresql:
+        condition: service_healthy
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=temporal
+      - POSTGRES_SEEDS=temporal-postgresql
+    ports:
+      - '7233:7233'
+
+  temporal-ui:
+    image: temporalio/ui:latest
+    restart: always
+    depends_on:
+      - temporal
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=http://localhost:8233
+    ports:
+      - '8233:8080'
+
+volumes:
+  temporal-postgresql:

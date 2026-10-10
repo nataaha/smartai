@@ -14,7 +14,7 @@ from smartai.server.gateways.schemas import UssdModel
 from smartai.server.metadata.schemas import MetadataModel
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uploads.schemas import UploadModel
-from smartai.utils.config import init_config, sync_init_config
+from smartai.core.settings import get_base_settings
 from smartai.server.schemas.schemas import SchemasModel
 
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
@@ -27,14 +27,12 @@ MILVUS_STORE = os.environ.get('MILVUS_STORE','vectorStore')
 MILVUS_API_KEY = os.environ.get('MILVUS_API_KEY',None)
 
 async def init_vector_db():
-    config = await init_config()
-    
-    vector_conf = config.get('vector')
+    vector_conf = get_base_settings().vector
     if vector_conf is None:
         return None
-    dimension =  vector_conf.get('dimension') or 4096
-    drop_collection = vector_conf.get('drop_collection') or False
-    vector_store = vector_conf.get('store') or MILVUS_STORE
+    dimension = vector_conf.dimension
+    drop_collection = vector_conf.drop_collection
+    vector_store = vector_conf.store or MILVUS_STORE
     
     """vector_db_client = VectorStoreDB(
         uri = vector_conf.get('uri') or MILVUS_HOST,
@@ -49,13 +47,13 @@ async def init_vector_db():
 
     # Initialize the Milvus handler
     milvus_handler = MilvusVectorHandler(
-        uri=vector_conf.get('uri') or MILVUS_HOST,
-        token=vector_conf.get('token') or MILVUS_API_KEY,
-        collection_name=vector_conf.get('database') or "default",
-        host= vector_conf.get('host') or MILVUS_HOST, 
-        port= vector_conf.get('port') or MILVUS_PORT,
-        user= vector_conf.get('user') or MILVUS_USER,
-        password= vector_conf.get('password') or MILVUS_PASSWORD
+        uri=vector_conf.uri or MILVUS_HOST,
+        token=vector_conf.token or MILVUS_API_KEY,
+        collection_name=vector_conf.database or "default",
+        host=vector_conf.host or MILVUS_HOST,
+        port=vector_conf.port or MILVUS_PORT,
+        user=vector_conf.user or MILVUS_USER,
+        password=vector_conf.password or MILVUS_PASSWORD
     )
     return {
         #'client': vector_db_client,
@@ -67,19 +65,15 @@ async def init_vector_db():
     }
 async def get_config_mongodb():
     # Database Settings
-    config = await init_config()
-    db_settings = config.get('database')
-    db_name = db_settings.get('db') or "alkuiserver"
-    db_port = db_settings.get('port') or 27017
-    db_url = db_settings.get('url') or 'localhost'
-    db_conn_type = db_settings.get('connectionType') or 'mongodb'
-    db_options = db_settings.get('options') or {}
-    db_username = db_settings.get('user') or 'admin'
-    db_password = db_settings.get('password') or ''
-    db_auth_source = db_settings.get('authSource') or 'admin'
+    db_settings = get_base_settings().database
+    db_name = db_settings.db_name
+    db_options = db_settings.options or {}
+    db_username = db_settings.user or 'admin'
+    db_password = db_settings.password or ''
+    db_auth_source = db_settings.auth_source or 'admin'
     db_client = AsyncMongoClient(
-        host = db_url,
-        port = int(db_port),
+        host = db_settings.url,
+        port = db_settings.port,
         username = db_username,
         password = db_password,
         authSource = db_auth_source,
@@ -107,20 +101,10 @@ async def create_vector_db(vector_client=None):
     return vector_client.get('client').create_vector_db(vector_client.get('store')) 
 
 def sync_init_opensearch():
-    config = sync_init_config()
-    opensearch_conf = config.get('opensearch')
+    opensearch_conf = get_base_settings().opensearch
     if opensearch_conf is None:
         return None
-    host = opensearch_conf.get('host') or 'localhost'
-    port = opensearch_conf.get('port') or 9200
-    username = opensearch_conf.get('username') or 'admin'
-    password = opensearch_conf.get('password') or ''
-    return {
-        'host': host,
-        'port': port,
-        'username': username,
-        "password": password
-    }
+    return opensearch_conf.model_dump()
 
 
 def get_init_cache() -> Optional[Tuple[str, Dict[str, Any]]]:
@@ -135,26 +119,12 @@ def get_init_cache() -> Optional[Tuple[str, Dict[str, Any]]]:
     - type: str, the type of cache server (e.g. 'redis' or 'memcached')
     - vhost: Optional[str], the virtual host to use for the cache server (if applicable)
     """
-    config = sync_init_config()
-    cache_conf = config.get('cache')
-    if cache_conf is None:
-        raise Exception("Cache configuration not found")
-    host: str = cache_conf.get('host', 'localhost')
-    port: int = cache_conf.get('port', 6379)
-    username: Optional[str] = cache_conf.get('username') or cache_conf.get('user')
-    password: Optional[str] = cache_conf.get('password')
+    cache_conf = get_base_settings().cache
     cache_url: str = get_cache_url(
-        host=host, port=port, user=username, password=password,
-        type=cache_conf.get('type'), vhost=cache_conf.get('vhost')
+        host=cache_conf.host, port=cache_conf.port, user=cache_conf.username,
+        password=cache_conf.password, type=cache_conf.type, vhost=cache_conf.vhost
     )
-    return (cache_url, {
-        'host': host,
-        'port': port,
-        'username': username,
-        'password': password,
-        'type': cache_conf.get('type'),
-        'vhost': cache_conf.get('vhost')
-    })
+    return (cache_url, cache_conf.model_dump())
 
 def get_cache_url(
     host: str = 'localhost', 

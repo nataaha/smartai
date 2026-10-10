@@ -151,6 +151,14 @@ class FakeCasdoor:
             else:
                 user = self.users.get(params["id"].split("/", 1)[1])
             return httpx.Response(200, json={"status": "ok", "data": user})
+        if path in ("/api/get-roles", "/api/get-groups"):
+            assert request.url.params["owner"] == "field-org"
+            rows = {
+                "/api/get-roles": [{"owner": "field-org", "name": "supervisor", "displayName": "Supervisor"},
+                                   {"owner": "field-org", "name": "retired", "isEnabled": False}],
+                "/api/get-groups": [{"owner": "field-org", "name": "district-managers", "displayName": ""}],
+            }[path]
+            return httpx.Response(200, json={"status": "ok", "data": rows})
         if path == "/api/add-user":
             user = json.loads(request.content)
             user.setdefault("id", f"id-{user['name']}")  # Casdoor assigns one
@@ -666,3 +674,32 @@ def test_cert_models_keep_the_private_key_out_of_reprs():
     cert = CasdoorCert.model_validate({"owner": "admin", "name": "c", "privateKey": _private_pem(CASDOOR_KEY)})
     assert cert.has_private_key
     assert "PRIVATE" not in repr(cert) and "PRIVATE" not in str(cert.model_dump())
+
+
+# ── organisation directory (form permissions) ─────────────────────────────────
+
+
+def test_tokens_carry_the_casdoor_organisation_and_groups(h):
+    h.casdoor.add(casdoor_user("gus", groups=["field-org/district-managers"]))
+    claims = claims_of(h.token(username="gus"))
+    assert (claims["organization"], claims["groups"]) == ("field-org", ["field-org/district-managers"])
+
+
+def test_designers_read_their_organisations_roles_and_groups(h):
+    h.casdoor.add(casdoor_user("dee", permissions=[{"name": "forms:design"}]))
+    designer = {"Authorization": f"Bearer {h.token(username='dee')}"}
+    r = h.client.get("/auth/directory", headers=designer)
+    assert r.status_code == 200, r.text
+    assert r.json() == {
+        "organization": "field-org",
+        "roles": [{"name": "supervisor", "displayName": "Supervisor"}],
+        "groups": [{"name": "district-managers", "displayName": None}],
+        "appRoles": ["enumerator", "supervisor", "admin"],
+        "available": True,
+    }
+    enumerator = {"Authorization": f"Bearer {h.token()}"}
+    assert h.client.get("/auth/directory", headers=enumerator).status_code == 403
+
+    h.casdoor.down = True
+    r = h.client.get("/auth/directory", headers=designer)
+    assert (r.status_code, r.json()["available"], r.json()["roles"]) == (200, False, [])

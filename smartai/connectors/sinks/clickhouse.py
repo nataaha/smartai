@@ -690,7 +690,7 @@ def _is_missing_table(exc: Exception) -> bool:
 
 
 def main() -> None:
-    """Run the capture sink standalone: `python -m smartai.connectors.sinks.clickhouse`."""
+    """Run the capture sink standalone: `uv run python -m smartai.connectors.sinks.clickhouse`."""
     logging.basicConfig(level=logging.INFO)
     create_capture_clickhouse_app().run()
 

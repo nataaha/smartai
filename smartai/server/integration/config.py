@@ -2,7 +2,6 @@ import os
 from typing import Optional
 from pydantic import BaseModel
 
-from smartai.utils.config import init_config
 
 class IntegrationConfig(BaseModel):
     server: str = "localhost"

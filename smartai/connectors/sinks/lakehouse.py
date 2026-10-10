@@ -259,7 +259,7 @@ class LakehouseStreamService:
 
 
 def main() -> None:
-    """Run the sink as a standalone deployment: `python -m smartai.connectors.sinks.lakehouse`."""
+    """Run the sink as a standalone deployment: `uv run python -m smartai.connectors.sinks.lakehouse`."""
     logging.basicConfig(level=logging.INFO)
     create_lakehouse_app().run()
 

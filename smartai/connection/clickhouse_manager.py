@@ -9,7 +9,7 @@ from clickhouse_connect.driver.exceptions import ClickHouseError
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, PrivateAttr
 
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -40,25 +40,29 @@ class ClickhouseManager(BaseModel):
         self._dw_config = self._load_config()
 
     def _load_config(self) -> Optional[dict]:
-        """Load Data Warehouse configuration from YAML file."""
+        """Apply the `dw:` section; keys it leaves out keep the env/constructor values."""
         try:
-            config = sync_init_config()
+            dw = get_base_settings().dw
         except Exception as e:
             logger.warning("Failed to load config: %s", e)
             return None
 
-        dw = (config or {}).get("dw")
-        if not dw:
+        if dw is None:
             logger.info("Data warehouse profile not found in config file")
             return None
 
-        self.port = dw.get("port") or self.port
-        self.user = dw.get("user") or self.user
-        if dw.get("password") is not None:
-            self.password = dw["password"]
-        self.database = dw.get("database") or self.database
-        self.host = dw.get("host") or self.host
-        return dw
+        given = dw.model_fields_set
+        if "port" in given:
+            self.port = dw.port
+        if "username" in given and dw.username:
+            self.user = dw.username
+        if "password" in given:
+            self.password = dw.password
+        if "database" in given and dw.database:
+            self.database = dw.database
+        if "host" in given and dw.host:
+            self.host = dw.host
+        return dw.model_dump(include=given)
 
     async def initialize(self):
         """Async initialization. Idempotent."""

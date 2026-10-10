@@ -20,6 +20,7 @@ from smartai.server.alkuistore.schemas import AlkuistoreModel
 from smartai.server.uploads.schemas import UploadModel
 from smartai.utils.encoders import mongo_json_encoder, mongo_json_encoder_decorator
 from smartai.utils.query import AppQueryRequest
+from smartai.utils.optional import MissingExtraError, require
 
 templates = Jinja2Templates(directory="smartai/templates")
 
@@ -209,8 +210,11 @@ async def generate_pdf(
     Raises:
         HTTPException: If the PDF generation fails.
     """
-    from weasyprint import HTML
-    import qrcode
+    try:
+        HTML = require("weasyprint", "pdf").HTML
+        qrcode = require("qrcode", "pdf")
+    except MissingExtraError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     import base64
     from io import BytesIO
 

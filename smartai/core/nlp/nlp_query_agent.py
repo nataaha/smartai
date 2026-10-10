@@ -12,7 +12,7 @@ import os
 from langchain_core.rate_limiters import InMemoryRateLimiter
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.core.utils.helpers import tuples_to_dicts
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 load_dotenv()
 
@@ -33,7 +33,7 @@ self.llm = VLLM(model="mistralai/Mistral-7B-Instruct-v0.1")
 """
 class QueryIntent(BaseModel):
     intent: str
-    table: Optional[str]= "dhis2_data_values"
+    table: Optional[str]= "dhis2_data_enriched"
     columns: List[str]
     filters: Dict[str, str] = {}
     limit: int = 1000
@@ -66,7 +66,8 @@ class LocalLLMDatabaseAgent(BaseModel):
     user_prompt_sql: Optional[str] = None
     prompt_template: Optional[ChatPromptTemplate] = None
     sql_strategies: Optional[Dict[str, Any]] = None
-    db_name: Optional[str] = 'dhis2'
+    #: The connections database (`connections.database`, default `clickhouse.database`).
+    db_name: Optional[str] = None
     clickhouse: Optional[ClickhouseManager] = None 
     model_config = ConfigDict(
         extra = 'allow',
@@ -80,31 +81,35 @@ class LocalLLMDatabaseAgent(BaseModel):
         self.logger = logging.getLogger(self.__class__.__name__)
         self.nlp_config = self._load_config()
         self.get_llm_agent()
-        self.clickhouse = ClickhouseManager(database=self.db_name) 
+        if self.db_name is None:
+            settings = get_base_settings()
+            self.db_name = settings.connections.database or settings.clickhouse.database
+        self.clickhouse = ClickhouseManager(database=self.db_name)
         self.context_sql="""You are an expert SQL developer specializing in DHIS2 data and ClickHouse databases. Your task is to generate accurate and efficient SQL queries to retrieve health data from the provided database schema. 
 
-            The database contains two main tables:
-            1. `dhis2_data_values` - Stores actual health data values with the following columns:
-            - data_element_id: Identifier for the type of data (links to dhis2_metadata).The column type is String
-            - org_unit_id: Organization unit identifier (links to dhis2_metadata).The column type is String
-            - period: Time period for the data (e.g., "202301" for January 2023).The column type is String
-            - category_option_combo: Categorization option. The column type is String
-            - attribute_option_combo: Attribute option. The column type is String
-            - value: The actual data value. The column type is Dynamic
-            - last_updated: Timestamp of last update
+            Query the views over the shared connection tables (never the tables behind them):
+            1. `dhis2_data_enriched` - one row per current DHIS2 data value, names attached:
+            - connection_id, source_id: which DHIS2 connection it came from. String
+            - data_type: "aggregate", "event" or "enrollment". String
+            - data_element_id, data_element_name: what was measured. String
+            - organisation_unit_id, organisation_unit_name, organisation_unit_level (UInt8),
+              organisation_unit_path, organisation_unit_parent_id: where. String
+            - category_option_combo_id, category_option_combo_name,
+              attribute_option_combo_id, attribute_option_combo_name: disaggregation. String
+            - period: DHIS2 period (e.g. "202301" for January 2023, "2023Q1"). String
+            - value: the value as text. String
+            - value_numeric: the value as a number, NULL when not numeric. Nullable(Float64)
+            - program_id, program_name, program_stage_id, program_stage_name, event_id: tracker events. String
+            - occurred_at, last_updated: timestamps
 
-            2. `dhis2_metadata` - Stores metadata about entities with:
-            - id: Unique identifier (matches IDs in data_values)
-            - entity_type: Type of entity ("data_element", "org_unit", etc.)
-            - data: JSON containing detailed metadata. The column type is JSON
-            - extracted_keys: Array of extracted keys from the JSON
-            - last_updated: Timestamp of last update
+            2. `dhis2_data_elements` (data_element_id, name, short_name, code, value_type, aggregation_type)
+               and `dhis2_org_units` (organisation_unit_id, name, short_name, code, parent_id, level, path)
+               for looking names up.
 
             When generating queries:
-            - Always join to dhis2_metadata to get human-readable names
-            - Handle the ReplacingMergeTree engine properly by using FINAL or appropriate filtering
+            - Read from dhis2_data_enriched; it already holds names and only current, non-deleted rows
+            - Use value_numeric for sums and averages
             - Consider performance with large datasets
-            - Provide clear explanations of the query logic
             - Support filtering by time periods, organization units, and data elements
 
         """
@@ -117,7 +122,7 @@ class LocalLLMDatabaseAgent(BaseModel):
             2. Include the organization unit name and data element name from metadata
             3. Filter for periods in the {periods}
             4. Only include organization units where the metadata indicates they are in the {location}
-            5. If the value column type is not Dynamic, Convert string values to numeric if aggregate function e.g sum, avg, etc are used and filter out those that cant be converted. 
+            5. Use value_numeric (NULL when the value is not a number) when aggregate functions e.g sum, avg, etc are used, and filter out the NULLs.
             6. If aggregate function are not used, order the values by organization unit and data element. 
             7. If aggregate functions are used, use the aggregate function sum as default after casting the string values to numeric (Int32 or Int64) or boolean values to 1 or 0 for true or false respectively.
             7. Handle potential duplicates from the ReplacingMergeTree engine
@@ -135,48 +140,27 @@ class LocalLLMDatabaseAgent(BaseModel):
             {input}
 
             Examples of the desired Output Queries may look like any of these:
-             - SELECT dm.data.name as data_element, dv.period, do.data.name as organisation_unit,value from dhis2_data_values dv join dhis2_metadata dm on dv.data_element_id = dm.id join dhis2_metadata do on dv.org_unit_id = do.id where dm.data.name in (select data.name from dhis2_metadata where entity_type = 'dataElements' and multiSearchAnyCaseInsensitive(data.name::String, [{fields}])) and do.data.name in (select data.name from dhis2_metadata where entity_type = 'organisationUnits' and multiSearchAnyCaseInsensitive(data.name::String,[{location}]));
-             - SELECT 
-                    dm.data.name AS data_element,
-                    dv.period,
-                    do.data.name AS organisation_unit,
-                    anyLast(
-                        CASE
-                            WHEN dv.value IN ('true', 'false') THEN dv.value
-                            WHEN toInt32OrNull(dv.value) IS NOT NULL THEN toString(toInt32OrNull(dv.value))
-                            ELSE dv.value
-                        END
-                    ) AS value
-                FROM 
-                    dhis2_data_values AS dv
-                INNER JOIN 
-                    dhis2_metadata AS dm ON dv.data_element_id = dm.id
-                INNER JOIN 
-                    dhis2_metadata AS do ON dv.org_unit_id = do.id
-                WHERE 
-                    (dm.entity_type = 'dataElements') 
-                    AND multiSearchAnyCaseInsensitive(dm.data.name::String, [{fields}]) 
-                    AND (do.entity_type = 'organisationUnits') 
-                    AND multiSearchAnyCaseInsensitive(do.data.name::String, [{location}]) 
-                    AND (toInt32OrNull(dv.value) > 0 OR (dv.value IN ('true', 'false')))
-                GROUP BY 
-                    dm.data.name,
-                    dv.period,
-                    do.data.name
-                ORDER BY 
-                    organisation_unit,
-                    data_element
+             - SELECT data_element_name, period, organisation_unit_name, value FROM dhis2_data_enriched WHERE multiSearchAnyCaseInsensitive(data_element_name, [{fields}]) AND multiSearchAnyCaseInsensitive(organisation_unit_name, [{location}]) ORDER BY organisation_unit_name, data_element_name;
+             - SELECT
+                    data_element_name AS data_element,
+                    period,
+                    organisation_unit_name AS organisation_unit,
+                    sum(value_numeric) AS value
+                FROM dhis2_data_enriched
+                WHERE
+                    multiSearchAnyCaseInsensitive(data_element_name, [{fields}])
+                    AND multiSearchAnyCaseInsensitive(organisation_unit_name, [{location}])
+                    AND value_numeric IS NOT NULL
+                GROUP BY data_element, period, organisation_unit
+                ORDER BY organisation_unit, data_element
 
-                SETTINGS allow_suspicious_types_in_group_by = 1, allow_suspicious_types_in_order_by = 1
-            
             Important Terms and Keywords
                 - Monthly or any phrase with "months" means 12 months of a year in ISO format e.g 202401, 202402,....,202412
                 - Quarterly or any phrase with "quarters" means 4 quarters of a year in ISO format e.g 2024Q1, 2024Q2,....,2024Q4
             
             Important Considerations:
                 - You MUST use either DISTINCT or anyLast function with GROUP BY to remove duplicate rows. Use the most performant and efficient
-                - DO NOT cast value in the CASE statement if the column type is Dynamic or Variant
-                - Use multiSearchAny operator if input variable fields is a list or separated by comma e.g multiSearchAnyCaseInsensitive(data.name::String, ['search1', 'search2', 'field3']).
+                - Use multiSearchAny operator if input variable fields is a list or separated by comma e.g multiSearchAnyCaseInsensitive(data_element_name, ['search1', 'search2', 'field3']).
                 - You MUST quote {fields} or {location} if used in multiSearchAnyCaseInsensitive function.
                 - You MUST double check your query before executing it. If you get an error while
                 executing a query, rewrite the query and try again.
@@ -211,19 +195,15 @@ class LocalLLMDatabaseAgent(BaseModel):
         }
     def _load_config(self) -> dict:
         """Load AI API configuration from YAML file."""
-        try:
-            config = sync_init_config()
-            if config.get('ai') is None:
-                print(f"AI profile not found in config file")
-            else:
-                if config['ai'].get('api_key'):
-                    self.api_key = config['ai']['api_key'] or OPENAI_API_KEY
-                if config['ai'].get('url'):
-                    self.api_url = f"{config['ai']['url']}" or OPENAI_API_URL
-            return config['ai']
-        except KeyError:
+        ai = get_base_settings().ai
+        if ai is None:
             print(f"AI profile not found in config file")
             return None
+        if ai.api_key:
+            self.api_key = ai.api_key
+        if ai.url:
+            self.api_url = ai.url
+        return ai.model_dump()
         
     @asynccontextmanager
     async def ch_connection(self):

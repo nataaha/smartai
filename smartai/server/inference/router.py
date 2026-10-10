@@ -3,9 +3,8 @@ from fastapi.responses import StreamingResponse, HTMLResponse
 from fastapi import Depends, APIRouter, Request
 
 from smartai.auth.utils import get_current_user
-from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
 from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
-from smartai.core.dependencies import get_dhis2_clickhouse_sync_manager, get_dhis2_client_manager
+from smartai.core.dependencies import get_dhis2_client_manager
 from smartai.api.detect import detect_feed
 from smartai.database.config import create_vector_db
 from smartai.video.KafkaProducer import streamVideoConsumer

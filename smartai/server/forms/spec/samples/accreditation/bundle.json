@@ -1,0 +1,6 @@
+{
+  "name": "Accreditation",
+  "description": "Accreditation of organisations implementing HIV & AIDS interventions — the application with its technical review and three-level approval, and the annual reports accredited organisations file.",
+  "main": "accreditation",
+  "forms": ["accreditation-review", "accreditation-annual-report", "accreditation"]
+}

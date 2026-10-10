@@ -1,0 +1,195 @@
+{
+  "id": "patient-registration",
+  "formEngine": "1.0",
+  "metadata": {
+    "name": "Patient Registration",
+    "description": "Register a new patient",
+    "category": "clinical",
+    "tags": ["patient", "registration"]
+  },
+  "data": {
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "firstName": {"type": "string", "minLength": 2, "title": "First name"},
+        "lastName": {"type": "string", "minLength": 2, "title": "Last name"},
+        "fullName": {"type": "string", "title": "Full name"},
+        "dateOfBirth": {"type": "string", "format": "date", "title": "Date of birth"},
+        "age": {"type": "integer", "minimum": 0, "maximum": 130, "title": "Age"},
+        "sex": {"type": "string", "enum": ["female", "male"], "title": "Sex"},
+        "country": {"type": "string", "title": "Country"},
+        "district": {"type": "string", "title": "District"},
+        "hasGuardian": {"type": "boolean", "title": "Has a guardian"},
+        "guardianName": {"type": "string", "title": "Guardian name"},
+        "contacts": {
+          "type": "array",
+          "title": "Contacts",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "title": "Name"},
+              "phone": {"type": "string", "pattern": "^[+0-9 ]{7,15}$", "title": "Phone"},
+              "relationship": {"type": "string", "enum": ["parent", "spouse", "sibling", "other"], "title": "Relationship"}
+            },
+            "required": ["name", "phone"]
+          }
+        },
+        "photo": {"type": "object", "title": "Patient photo"},
+        "documents": {"type": "array", "items": {"type": "object"}, "maxItems": 5, "title": "Supporting documents"},
+        "fee": {"type": "number", "minimum": 0, "title": "Consultation fee"},
+        "discount": {"type": "number", "minimum": 0, "title": "Discount"},
+        "amountDue": {"type": "number", "title": "Amount due"}
+      },
+      "required": ["firstName", "lastName", "dateOfBirth", "age", "country", "photo"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "stepper", "columns": 12, "gap": 4},
+    "steps": [
+      {
+        "id": "identity",
+        "title": "Identity",
+        "fields": [
+          {"name": "firstName", "component": "text", "colSpan": {"xs": 12, "md": 6}},
+          {"name": "lastName", "component": "text", "colSpan": {"xs": 12, "md": 6}},
+          {
+            "name": "fullName",
+            "component": "text",
+            "behavior": {
+              "mode": "calculated",
+              "expression": {
+                "if": {
+                  "condition": {"all": [{"field": "firstName", "empty": false}, {"field": "lastName", "empty": false}]},
+                  "then": {"concat": [{"field": "firstName"}, " ", {"field": "lastName"}]},
+                  "else": null
+                }
+              }
+            }
+          },
+          {"name": "dateOfBirth", "component": "date", "colSpan": {"xs": 12, "md": 4}},
+          {"name": "age", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+          {
+            "name": "sex",
+            "component": "select",
+            "colSpan": {"xs": 12, "md": 4},
+            "options": [{"value": "female", "label": "Female"}, {"value": "male", "label": "Male"}]
+          }
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "Address & contacts",
+        "fields": [
+          {"name": "country", "component": "select", "colSpan": {"xs": 12, "md": 6}, "dataSource": {"type": "ref", "ref": "countries"}},
+          {
+            "name": "district",
+            "component": "text",
+            "colSpan": {"xs": 12, "md": 6},
+            "visibleWhen": {"field": "country", "operator": "equals", "value": "UG"}
+          },
+          {"name": "hasGuardian", "component": "checkbox", "visibleWhen": {"field": "age", "lt": 18}},
+          {
+            "name": "guardianName",
+            "component": "text",
+            "visibleWhen": {"all": [{"field": "age", "lt": 18}, {"field": "hasGuardian", "eq": true}]}
+          },
+          {
+            "name": "contacts",
+            "component": "table",
+            "ui": {"editable": true, "addable": true, "deletable": true},
+            "columns": [
+              {"name": "name", "component": "text"},
+              {"name": "phone", "component": "text", "placeholder": "+256 700 000000"},
+              {"name": "relationship", "component": "select"}
+            ]
+          }
+        ]
+      },
+      {
+        "id": "photos",
+        "title": "Photos",
+        "fields": [
+          {"name": "photo", "component": "image", "colSpan": {"xs": 12, "md": 4}, "props": {"accept": "image/*", "maxSizeMb": 10}},
+          {
+            "name": "documents",
+            "component": "image",
+            "colSpan": {"xs": 12, "md": 8},
+            "description": "ID card, referral letter — up to 5 images.",
+            "props": {"multiple": true, "maxFiles": 5, "maxSizeMb": 10}
+          }
+        ]
+      },
+      {
+        "id": "billing",
+        "title": "Billing",
+        "fields": [
+          {"name": "fee", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+          {"name": "discount", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+          {"name": "amountDue", "component": "number", "colSpan": {"xs": 12, "md": 4}}
+        ]
+      },
+      {"id": "review", "title": "Review", "component": "review"}
+    ]
+  },
+  "rules": [
+    {
+      "id": "guardian-required",
+      "type": "validation",
+      "target": "guardianName",
+      "when": {"all": [{"field": "age", "lt": 18}, {"field": "hasGuardian", "eq": true}]},
+      "rule": {"required": true},
+      "message": "Enter the guardian's name."
+    },
+    {
+      "id": "discount-within-fee",
+      "type": "validation",
+      "target": "discount",
+      "when": {"field": "discount", "empty": false},
+      "rule": {"operator": "lte", "left": {"field": "discount"}, "right": {"field": "fee"}},
+      "message": "The discount cannot be more than the fee."
+    },
+    {
+      "id": "amount-due",
+      "type": "calculation",
+      "target": "amountDue",
+      "expression": {"subtract": [{"field": "fee"}, {"max": [{"field": "discount"}, 0]}]}
+    }
+  ],
+  "workflow": {
+    "states": ["draft", "submitted", "review", "approved", "rejected"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [
+      {"from": "draft", "to": "submitted", "action": "submit", "label": "Submit"},
+      {"from": "submitted", "to": "review", "action": "assign-review", "label": "Start review", "authorization": {"role": "supervisor"}},
+      {
+        "from": "review",
+        "to": "approved",
+        "action": "approve",
+        "label": "Approve",
+        "authorization": {"any": [{"role": "supervisor"}, {"group": "district-managers"}]}
+      },
+      {
+        "from": "review",
+        "to": "rejected",
+        "action": "reject",
+        "label": "Reject",
+        "requireComment": true,
+        "authorization": {"any": [{"role": "supervisor"}, {"group": "district-managers"}]}
+      },
+      {"from": "rejected", "to": "draft", "action": "reopen", "label": "Reopen", "authorization": {"owner": true}}
+    ]
+  },
+  "dataSources": {
+    "countries": {
+      "type": "static",
+      "options": [
+        {"value": "UG", "label": "Uganda"},
+        {"value": "KE", "label": "Kenya"},
+        {"value": "TZ", "label": "Tanzania"}
+      ]
+    }
+  }
+}

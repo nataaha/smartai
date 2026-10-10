@@ -32,7 +32,7 @@ from smartai.server.metadata.schemas import MetadataModel
 from smartai.server.uischemas.schemas import UiSchemasModel
 from smartai.server.uploads.schemas import UploadModel
 from smartai.server.schemas.schemas import SchemasModel
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 T = TypeVar("T")
 D = TypeVar("D")
@@ -94,16 +94,22 @@ class MongoDBManager(BaseModel):
     # ------------------------------------------------------------------
 
     def _load_config(self) -> Dict[str, Any]:
-        cfg = sync_init_config()["database"]
-        self.enable_encryption = cfg.get('encryption',False)
-        self.db_name = cfg.get("db_name") or "alkuiserver"
+        cfg = get_base_settings().database
+        self.enable_encryption = cfg.encryption
+        self.db_name = cfg.db_name
+        # Authenticate only when a user is configured; otherwise connect
+        # without credentials (and without an authSource).
+        auth: Dict[str, Any] = {}
+        if cfg.user:
+            auth["username"] = cfg.user
+            auth["password"] = cfg.password
+            if cfg.auth_source:
+                auth["authSource"] = cfg.auth_source
         return {
-            "host": cfg.get("url", "localhost"),
-            "port": int(cfg.get("port", 27017)),
-            "username": cfg.get("user", "admin"),
-            "password": cfg.get("password", ""),
-            "authSource": cfg.get("authSource", "admin"),
-            **cfg.get("options", {
+            "host": cfg.url,
+            "port": cfg.port,
+            **auth,
+            **(cfg.options if cfg.options is not None else {
                 "w":"majority",
                 #"readPreference": "nearest",
                 "serverSelectionTimeoutMS": 5000,
@@ -205,13 +211,13 @@ class MongoDBManager(BaseModel):
     # ------------------------------------------------------------------
 
     def get_gridfs_client(self) -> AsyncGridFSBucket:
-        if not self.database:
+        if self.database is None:
             raise RuntimeError("MongoDB not initialized")
         return AsyncGridFSBucket(self.database)
 
     async def get_health(self) -> bool:
         try:
-            if not self.database:
+            if self.database is None:
                 return False
             res = await self.database.command("ping")
             return res.get("ok") == 1
@@ -246,7 +252,7 @@ class MongoDBManager(BaseModel):
                     print("Change detected:", change)
 
         """
-        if not self.database:
+        if self.database is None:
             raise RuntimeError("MongoDB not initialized")
 
         collection = self.database[collection_name]
@@ -264,7 +270,7 @@ class MongoDBManager(BaseModel):
         self.audit_queue.append(record)
 
     async def audit_flush(self):
-        if not self.audit_queue or not self.database:
+        if not self.audit_queue or self.database is None:
             return
         batch = list(self.audit_queue)
         self.audit_queue.clear()

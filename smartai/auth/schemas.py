@@ -26,6 +26,9 @@ class Claims(BaseModel):
     permissions: list[str] = Field(default_factory=list)
     #: Project / area shown in the UI.
     org: Optional[str] = None
+    #: Casdoor organisation and `org/group` names (form permissions).
+    organization: Optional[str] = None
+    groups: list[str] = Field(default_factory=list)
 
 
 class TokenResponse(BaseModel):
@@ -110,3 +113,22 @@ class RegisterResponse(BaseModel):
 
 class SessionRevokeResponse(BaseModel):
     revoked: int
+
+
+class DirectoryEntry(BaseModel):
+    name: str
+    display_name: Optional[str] = Field(default=None, serialization_alias="displayName")
+
+
+class Directory(BaseModel):
+    """The roles and groups of the caller's Casdoor organisation, for permission pickers."""
+
+    model_config = ConfigDict(serialize_by_alias=True)
+
+    organization: Optional[str] = None
+    roles: list[DirectoryEntry] = Field(default_factory=list)
+    groups: list[DirectoryEntry] = Field(default_factory=list)
+    #: The roles this API's own tokens carry (mapped from Casdoor roles).
+    app_roles: list[str] = Field(default_factory=list, serialization_alias="appRoles")
+    #: False when Casdoor could not be asked: type role and group names by hand.
+    available: bool = True

@@ -4,7 +4,7 @@ from typesense import Client
 from typesense.types.document import DocumentSchema, SearchParameters, SearchResponse
 from pydantic import BaseModel, ConfigDict
 from fastapi import HTTPException
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 
 TDoc = TypeVar("TDoc", bound=DocumentSchema)
 
@@ -40,25 +40,16 @@ class TypesenseManager(BaseModel):
 
     def _load_config(self) -> dict:
         """Load Search configuration from YAML file."""
-        try:
-            config = sync_init_config()
-            if config.get('search') is None:
-                print(f"Search profile not found in config file")
-            else:
-                if config['search'].get('port'):
-                    self.port = config['search']['port']
-                if config['search'].get('api_key'):
-                    self.api_key = config['search']['api_key']
-                if config['search'].get('protocol'):
-                    self.protocol = config['search']['protocol']
-                if config['search'].get('connection_timeout_seconds'):
-                    self.connection_timeout_seconds = config['search']['connection_timeout_seconds']
-                if config['search'].get('host'):
-                    self.host = config['search']['host']
-            return config['search']
-        except KeyError:
+        search = get_base_settings().search
+        if search is None:
             print(f"Search profile not found in config file")
             return None
+        self.host = search.host
+        self.port = search.port
+        self.protocol = search.protocol
+        self.api_key = search.api_key or self.api_key
+        self.connection_timeout_seconds = search.connection_timeout_seconds
+        return search.model_dump()
 
     @asynccontextmanager
     async def connect(self) -> AsyncGenerator[Client,None]:

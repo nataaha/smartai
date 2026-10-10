@@ -11,7 +11,7 @@ try:
 except ImportError as exc:
     raise ImportError(
         'Package "duckdb" is missing: '
-        "run pip install quixstreams[duckdb] to fix it"
+        "install the `sinks` extra: uv sync --extra sinks"
     ) from exc
 
 from quixstreams.sinks.base import (

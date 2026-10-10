@@ -1,6 +1,6 @@
 [project]
 name = "smartai"
-version = "1.0.134"
+version = "1.0.135"
 readme = "README.md"
 requires-python = ">=3.13"
 description = "ALKIP Smart AI system"
@@ -13,74 +13,88 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 
+# Core: what the API (`smartai.app`), the Temporal worker and the stream pipelines
+# import. Heavy, feature-specific libraries are optional extras (below), imported
+# only when their feature is used — see smartai/utils/optional.py.
 dependencies = [
     "aiofiles>=25.1.0",
-    "asyncpg>=0.31.0",
-    "aioboto3>=15.0.0",
+    "asyncpg>=0.31.0",                      # PostgreSQL driver (forms), via SQLAlchemy URL
     "beanie>=2.0.1",
+    "boto3>=1.40.0",
     "casdoor>=1.41.0",
-    "celery[redis]==5.6.3",
-    "clickhouse-connect[alembic,async]>=1.3.0",
+    "clickhouse-connect[async]>=1.3.0",
     "confluent-kafka>=2.11.1",
     "cryptography>=46.0.6",
-    "docarray>=0.41.0",
-    "duckdb>=1.5.4",
-    "eventlet>=0.41.0",
     "fastapi>=0.136.0",
-    "fastapi-keycloak-middleware>=1.6.0",
     "fastapi-mcp==0.4.0",
-    "fastapi-utils>=0.8.0",
-    "geoip2==5.1.0",
+    "mcp==1.20.0",                          # held with fastapi-mcp 0.4.0
     "granian>=2.7.7",
-    "gunicorn>=20.1.0",
     "httpx[http2,zstd]>=0.28.1",
-    "itsdangerous>=2.2.0",
-    "jsonlines>=4.0.0",
-    "keras>=3.5.0",
+    "itsdangerous>=2.2.0",                  # SessionMiddleware
+    "jinja2>=3.1.6",                        # Jinja2Templates
+    "jsonschema>=4.26.0",
+    "pem>=23.1.0",
+    "pendulum>=3.0.0",
+    "pillow>=10.3.0",
+    "pyarrow==23.0.1",
+    "pydantic>=2.7.2",
+    "pydantic-settings>=2.11.0",
+    "pyiceberg[pyarrow,s3fs]==0.11.0",
+    "pyjwt>=2.10.1",
+    "pymongo>=4.15.5",
+    "python-dateutil>=2.9.0",
+    "python-dotenv>=1.2.0",
+    "python-jose>=3.5.0",
+    "python-multipart>=0.0.32",             # form/file uploads
+    "pyyaml>=6.0",
+    "quixstreams[aws]>=3.23.6",
+    "requests>=2.27.1",
+    "sqlalchemy>=2.0.51",
+    "sqlmodel>=0.0.39",
+    "temporalio>=1.33.0",
+    "tenacity>=9.1.4",
+    "typesense>=2.0.0",
+    "valkey>=6.1.1",                        # cache, state store, sessions (Redis protocol)
+    "yarl>=1.23.0",
+]
+
+[project.optional-dependencies]
+# What the running API needs for all of its routes: NLP gateways, Milvus search, PDFs.
+server = ["smartai[nlp,vector,pdf]"]
+# LLM-backed querying (/gateways): LangChain + Ollama/OpenAI/Anthropic/DeepSeek/Gemini.
+nlp = [
     "langchain-anthropic>=1.4.7",
     "langchain-deepseek>=1.1.0",
     "langchain-google-genai>=4.2.5",
     "langchain-ollama>=1.0.0",
     "langchain-openai>=1.3.3",
-    "maxminddb==2.8.2",
-    "mcp==1.20.0",
-    "numpy>=1.14.0",
     "ollama>=0.6.2",
+    "openai>=2.44.0",
+]
+# NLPQueryManager(model_type="local"): a local transformers model.
+nlp-local = ["smartai[nlp]", "transformers==5.5.4", "torch==2.10.0"]
+# Milvus vector search (/analytics).
+vector = ["docarray>=0.41.0", "pymilvus>=3.0.0"]
+# PDF certificates (/upload/pdf).
+pdf = ["qrcode>=8.2", "weasyprint>=69.0"]
+# Standalone vision / ML services under smartai/api, smartai/service.py, convert_yolo.py.
+ml = [
     "onnx>=1.12.0",
     "onnxruntime>=1.27.0",
     "onnxslim>=0.1.94",
-    "openai>=2.44.0",
     "opencv-python-headless>=4.5.5.64",
-    "opensearch-py[async]==2.8.0",
-    "pandas>=2.2.0",
-    "pem>=23.1.0",
-    "pendulum>=3.0.0",
-    "pillow>=10.3.0",
-    "polars>=1.0.0",
-    "pyarrow==23.0.1",
-    "pydantic>=2.7.2",
-    "pyiceberg[pyarrow,s3fs]==0.11.0",
-    "pyjwt>=2.10.1",
     "pymilvus[model]>=3.0.0",
-    "pymongo>=4.15.5",
-    "pytest>=9.1.1",
-    "python-jose>=3.5.0",
-    "python-multipart>=0.0.32",
-    "qrcode>=8.2",
-    "quixstreams[aws]>=3.23.6",
-    "requests>=2.27.1",
-    "sqlmodel>=0.0.39",
-    "tenacity>=9.1.4",
-    "tensorflow>=2.19.0",
     "torch==2.10.0",
     "transformers==5.5.4",
     "tritonclient[http]>=2.69.0",
-    "typesense>=2.0.0",
     "ultralytics>=8.3.228",
-    "uvicorn[standard]>=0.49.0",
-    "valkey>=6.1.1",
-    "weasyprint>=69.0",
 ]
+# Legacy sinks and migration scripts (DuckDB, OpenSearch, StarRocks, smartai/utils/migrate_*).
+sinks = ["duckdb>=1.5.4", "jsonlines>=4.0.0", "opensearch-py[async]==2.8.0", "polars>=1.0.0"]
+# smartai/core/security/geoip.py
+geoip = ["geoip2==5.1.0"]
+# Keycloak middleware (not attached by default; see app.py).
+keycloak = ["fastapi-keycloak-middleware>=1.6.0"]
 
 [project.urls]
 Homepage = "https://github.com/nataaha/smartai"
@@ -97,5 +111,10 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+    "aiosqlite>=0.22.1",
     "boto3-stubs[s3]>=1.43.36",
+    "pytest>=9.1.1",
+]
+docs = [
+    "mkdocs-material>=9.5,<10",
 ]

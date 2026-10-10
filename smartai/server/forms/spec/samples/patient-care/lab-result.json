@@ -1,0 +1,83 @@
+{
+  "id": "lab-result",
+  "formEngine": "1.0",
+  "standalone": false,
+  "metadata": {"name": "Lab result", "description": "The result of one lab request.", "category": "clinical", "tags": ["lab", "sample"]},
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "labRequest": {"type": "string", "format": "uuid", "title": "Lab request"},
+        "resultDate": {"type": "string", "format": "date", "title": "Result date"},
+        "results": {
+          "type": "array",
+          "title": "Results",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "analyte": {"type": "string", "title": "Analyte", "minLength": 1},
+              "value": {"type": "string", "title": "Value", "minLength": 1},
+              "unit": {"type": "string", "title": "Unit"},
+              "referenceRange": {"type": "string", "title": "Reference range"},
+              "flag": {"type": "string", "title": "Flag", "enum": ["normal", "low", "high", "critical"]}
+            },
+            "required": ["analyte", "value"]
+          }
+        },
+        "interpretation": {"type": "string", "title": "Interpretation", "enum": ["normal", "abnormal", "inconclusive"]},
+        "comments": {"type": "string", "title": "Comments", "maxLength": 2000},
+        "performedBy": {"type": "string", "title": "Performed by"}
+      },
+      "required": ["labRequest", "resultDate", "results", "interpretation"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "grid", "columns": 12, "gap": 4},
+    "fields": [
+      {
+        "name": "labRequest",
+        "component": "reference",
+        "description": "The request this result answers.",
+        "colSpan": {"xs": 12, "md": 8},
+        "props": {"form": "lab-request", "labelFields": ["test", "requestedDate"]}
+      },
+      {"name": "resultDate", "component": "date", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "results",
+        "component": "table",
+        "props": {"editMode": "dialog", "itemLabel": "result"},
+        "columns": [
+          {"name": "analyte", "component": "text", "placeholder": "e.g. Haemoglobin"},
+          {"name": "value", "component": "text"},
+          {"name": "unit", "component": "text", "placeholder": "g/dL"},
+          {"name": "referenceRange", "component": "text", "placeholder": "12–16"},
+          {
+            "name": "flag",
+            "component": "select",
+            "options": [{"value": "normal", "label": "Normal"}, {"value": "low", "label": "Low"}, {"value": "high", "label": "High"}, {"value": "critical", "label": "Critical"}]
+          }
+        ]
+      },
+      {
+        "name": "interpretation",
+        "component": "radio",
+        "options": [{"value": "normal", "label": "Normal"}, {"value": "abnormal", "label": "Abnormal"}, {"value": "inconclusive", "label": "Inconclusive"}]
+      },
+      {"name": "comments", "component": "textarea"},
+      {"name": "performedBy", "component": "text", "colSpan": {"xs": 12, "md": 6}}
+    ]
+  },
+  "workflow": {
+    "states": ["draft", "submitted", "verified", "rejected"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [
+      {"from": "draft", "to": "submitted", "action": "submit", "label": "Submit for verification"},
+      {"from": "submitted", "to": "verified", "action": "verify", "label": "Verify", "authorization": {"roles": ["lab-supervisor"]}},
+      {"from": "submitted", "to": "rejected", "action": "reject", "label": "Send back", "requireComment": true, "authorization": {"roles": ["lab-supervisor"]}},
+      {"from": "rejected", "to": "draft", "action": "reopen", "label": "Reopen", "authorization": {"owner": true}}
+    ]
+  }
+}

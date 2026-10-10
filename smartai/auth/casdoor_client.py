@@ -15,7 +15,9 @@ talks to Google or holds user passwords.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, TypeVar
+
+from pydantic import BaseModel
 
 import httpx
 import jwt
@@ -25,7 +27,11 @@ from pydantic import ValidationError
 from smartai.auth.casdoor_models import (
     CasdoorApplication,
     CasdoorCert,
+    CasdoorDirectoryEntry,
     CasdoorEnvelope,
+    CasdoorGroup,
+    CasdoorPermission,
+    CasdoorRole,
     CasdoorToken,
     CasdoorTokenClaims,
     CasdoorTokenError,
@@ -35,6 +41,8 @@ from smartai.auth.casdoor_models import (
 from smartai.core.settings import AuthSettings
 
 logger = logging.getLogger(__name__)
+
+_Model = TypeVar("_Model", bound=BaseModel)
 
 __all__ = ("CasdoorClient", "CasdoorRejected", "CasdoorUnavailable")
 
@@ -204,6 +212,110 @@ class CasdoorClient:
 
     async def update_user(self, user: CasdoorUser) -> None:
         await self._api("POST", "/api/update-user", params={"id": user.key}, json=user.to_api())
+
+    # ── organisation directory ───────────────────────────────────────────────
+
+    async def _directory(self, path: str, owner: str) -> list[CasdoorDirectoryEntry]:
+        envelope = await self._api("GET", path, params={"owner": owner})
+        try:
+            return [CasdoorDirectoryEntry.model_validate(entry) for entry in envelope.data or []]
+        except ValidationError as exc:
+            raise CasdoorUnavailable(f"unexpected Casdoor {path} record: {exc}") from exc
+
+    async def list_roles(self, owner: Optional[str] = None) -> list[CasdoorDirectoryEntry]:
+        """The roles defined in an organisation (default: the app's)."""
+        return await self._directory("/api/get-roles", owner or self.org)
+
+    async def list_groups(self, owner: Optional[str] = None) -> list[CasdoorDirectoryEntry]:
+        """The user groups of an organisation (default: the app's)."""
+        return await self._directory("/api/get-groups", owner or self.org)
+
+    # ── management: users, roles, groups, permissions ────────────────────────
+    #
+    # The `/auth/admin` routes call these with the application's credentials, so
+    # the Casdoor application needs the rights to manage its organisation.
+
+    @staticmethod
+    def _parse(model: type[_Model], data: Any, what: str) -> _Model:
+        try:
+            return model.model_validate(data)
+        except ValidationError as exc:
+            raise CasdoorUnavailable(f"unexpected Casdoor {what} record: {exc}") from exc
+
+    async def _list(self, path: str, model: type[_Model], owner: str) -> list[_Model]:
+        envelope = await self._api("GET", path, params={"owner": owner})
+        return [self._parse(model, entry, path) for entry in envelope.data or []]
+
+    async def _get(self, path: str, model: type[_Model], owner: str, name: str) -> Optional[_Model]:
+        envelope = await self._api("GET", path, params={"id": f"{owner}/{name}"})
+        return self._parse(model, envelope.data, path) if envelope.data else None
+
+    async def _write(self, path: str, body: dict[str, Any], *, key: Optional[str] = None) -> bool:
+        """add-/update-/delete-*: True when Casdoor changed something."""
+        envelope = await self._api("POST", path, params={"id": key} if key else None, json=body)
+        return envelope.data in ("Affected", True)
+
+    async def list_users(self, owner: Optional[str] = None) -> list[CasdoorUser]:
+        return await self._list("/api/get-users", CasdoorUser, owner or self.org)
+
+    async def find_user_by_id(self, owner: str, user_id: str) -> Optional[CasdoorUser]:
+        """A user by Casdoor's UUID (the token `sub`)."""
+        return await self._user({"owner": owner, "userId": user_id})
+
+    async def add_member(self, user: CasdoorUser) -> bool:
+        """`add-user` for a user an administrator creates (fields as given)."""
+        return await self._write("/api/add-user", user.to_api())
+
+    async def delete_user(self, user: CasdoorUser) -> bool:
+        return await self._write("/api/delete-user", user.to_api())
+
+    async def list_role_records(self, owner: Optional[str] = None) -> list[CasdoorRole]:
+        return await self._list("/api/get-roles", CasdoorRole, owner or self.org)
+
+    async def get_role(self, owner: str, name: str) -> Optional[CasdoorRole]:
+        return await self._get("/api/get-role", CasdoorRole, owner, name)
+
+    async def add_role(self, role: CasdoorRole) -> bool:
+        return await self._write("/api/add-role", role.to_api())
+
+    async def update_role(self, role: CasdoorRole, *, name: Optional[str] = None) -> bool:
+        """`name`: the role's current name, when the update renames it."""
+        return await self._write("/api/update-role", role.to_api(), key=f"{role.owner}/{name or role.name}")
+
+    async def delete_role(self, role: CasdoorRole) -> bool:
+        return await self._write("/api/delete-role", role.to_api())
+
+    async def list_group_records(self, owner: Optional[str] = None) -> list[CasdoorGroup]:
+        return await self._list("/api/get-groups", CasdoorGroup, owner or self.org)
+
+    async def get_group(self, owner: str, name: str) -> Optional[CasdoorGroup]:
+        return await self._get("/api/get-group", CasdoorGroup, owner, name)
+
+    async def add_group(self, group: CasdoorGroup) -> bool:
+        return await self._write("/api/add-group", group.to_api())
+
+    async def update_group(self, group: CasdoorGroup, *, name: Optional[str] = None) -> bool:
+        return await self._write("/api/update-group", group.to_api(), key=f"{group.owner}/{name or group.name}")
+
+    async def delete_group(self, group: CasdoorGroup) -> bool:
+        return await self._write("/api/delete-group", group.to_api())
+
+    async def list_permissions(self, owner: Optional[str] = None) -> list[CasdoorPermission]:
+        return await self._list("/api/get-permissions", CasdoorPermission, owner or self.org)
+
+    async def get_permission(self, owner: str, name: str) -> Optional[CasdoorPermission]:
+        return await self._get("/api/get-permission", CasdoorPermission, owner, name)
+
+    async def add_permission(self, permission: CasdoorPermission) -> bool:
+        return await self._write("/api/add-permission", permission.to_api())
+
+    async def update_permission(self, permission: CasdoorPermission, *, name: Optional[str] = None) -> bool:
+        return await self._write(
+            "/api/update-permission", permission.to_api(), key=f"{permission.owner}/{name or permission.name}"
+        )
+
+    async def delete_permission(self, permission: CasdoorPermission) -> bool:
+        return await self._write("/api/delete-permission", permission.to_api())
 
     # ── application cert (token-signing key) ─────────────────────────────────
 

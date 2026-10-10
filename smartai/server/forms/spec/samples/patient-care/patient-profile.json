@@ -1,0 +1,127 @@
+{
+  "id": "patient-profile",
+  "formEngine": "1.0",
+  "metadata": {
+    "name": "Patient profile",
+    "description": "Register a patient, then record their lab requests, lab results, diagnoses and medications.",
+    "category": "clinical",
+    "tags": ["patient", "sample"]
+  },
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "patientNumber": {"type": "string", "title": "Patient number", "pattern": "^[A-Z0-9-]{3,20}$"},
+        "firstName": {"type": "string", "title": "First name", "minLength": 2},
+        "lastName": {"type": "string", "title": "Last name", "minLength": 2},
+        "fullName": {"type": "string", "title": "Full name"},
+        "sex": {"type": "string", "title": "Sex", "enum": ["female", "male"]},
+        "dateOfBirth": {"type": "string", "format": "date", "title": "Date of birth"},
+        "age": {"type": "integer", "title": "Age (years)", "minimum": 0, "maximum": 130},
+        "phone": {"type": "string", "title": "Phone", "pattern": "^[+0-9 ]{7,15}$"},
+        "district": {"type": "string", "title": "District"},
+        "village": {"type": "string", "title": "Village / cell"},
+        "allergies": {
+          "type": "array",
+          "title": "Known allergies",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "allergen": {"type": "string", "title": "Allergen", "enum": ["penicillin", "sulfonamides", "nsaids", "latex", "peanuts", "other"]},
+              "reaction": {"type": "string", "title": "Reaction"},
+              "severity": {"type": "string", "title": "Severity", "enum": ["mild", "moderate", "severe"]},
+              "since": {"type": "string", "format": "date", "title": "Since"}
+            },
+            "required": ["allergen", "severity"]
+          }
+        }
+      },
+      "required": ["firstName", "lastName", "sex", "age"]
+    }
+  },
+  "ui": {
+    "layout": {"type": "stepper", "columns": 12, "gap": 4},
+    "submitLabel": "Register patient",
+    "steps": [
+      {
+        "id": "profile",
+        "title": "Profile",
+        "description": "Who the patient is. Save the profile before adding lab requests and the other records.",
+        "fields": ["patientNumber", "firstName", "lastName", "fullName", "sex", "dateOfBirth", "age", "phone", "district", "village", "allergies"]
+      },
+      {"id": "lab-requests", "title": "Lab requests", "component": "subform", "subform": "labRequests", "fields": []},
+      {"id": "lab-results", "title": "Lab results", "component": "subform", "subform": "labResults", "fields": []},
+      {"id": "diagnoses", "title": "Diagnoses", "component": "subform", "subform": "diagnoses", "fields": []},
+      {"id": "medications", "title": "Medications", "component": "subform", "subform": "medications", "fields": []},
+      {"id": "review", "title": "Review", "component": "review", "fields": []}
+    ],
+    "fields": [
+      {"name": "patientNumber", "component": "text", "placeholder": "e.g. KLA-000123", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "firstName", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "lastName", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "fullName",
+        "component": "text",
+        "behavior": {
+          "mode": "calculated",
+          "expression": {
+            "if": {
+              "condition": {"all": [{"field": "firstName", "empty": false}, {"field": "lastName", "empty": false}]},
+              "then": {"concat": [{"field": "firstName"}, " ", {"field": "lastName"}]},
+              "else": null
+            }
+          }
+        }
+      },
+      {"name": "sex", "component": "radio", "colSpan": {"xs": 12, "md": 4}, "options": [{"value": "female", "label": "Female"}, {"value": "male", "label": "Male"}]},
+      {"name": "dateOfBirth", "component": "date", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "age", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "phone", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "district", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "village", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "allergies",
+        "component": "table",
+        "description": "Add each allergy; edit or remove a row with its buttons.",
+        "props": {"editMode": "dialog", "itemLabel": "allergy", "addable": true, "editable": true, "deletable": true},
+        "columns": [
+          {
+            "name": "allergen",
+            "component": "select",
+            "options": [
+              {"value": "penicillin", "label": "Penicillin"},
+              {"value": "sulfonamides", "label": "Sulfonamides"},
+              {"value": "nsaids", "label": "NSAIDs"},
+              {"value": "latex", "label": "Latex"},
+              {"value": "peanuts", "label": "Peanuts"},
+              {"value": "other", "label": "Other"}
+            ]
+          },
+          {"name": "reaction", "component": "text"},
+          {
+            "name": "severity",
+            "component": "select",
+            "options": [{"value": "mild", "label": "Mild"}, {"value": "moderate", "label": "Moderate"}, {"value": "severe", "label": "Severe"}]
+          },
+          {"name": "since", "component": "date"}
+        ]
+      }
+    ]
+  },
+  "subforms": [
+    {"id": "labRequests", "form": "lab-request", "label": "Lab requests", "description": "Tests ordered for this patient.", "columns": ["test", "specimen", "priority", "requestedDate"]},
+    {"id": "labResults", "form": "lab-result", "label": "Lab results", "description": "Each result answers one lab request.", "columns": ["labRequest", "resultDate", "interpretation"]},
+    {"id": "diagnoses", "form": "diagnosis", "label": "Diagnoses", "columns": ["condition", "icd10", "type", "diagnosedOn"]},
+    {"id": "medications", "form": "medication", "label": "Medications", "description": "Prescriptions — for a lab result, or for the patient in general.", "columns": ["drug", "strength", "timesPerDay", "durationDays", "labResult"]}
+  ],
+  "permissions": {
+    "view": {"roles": ["clinician", "lab-technician", "lab-supervisor", "pharmacist"]}
+  },
+  "workflow": {
+    "states": ["draft", "registered"],
+    "initial": "draft",
+    "editableStates": ["draft"],
+    "transitions": [{"from": "draft", "to": "registered", "action": "submit", "label": "Register patient"}]
+  }
+}

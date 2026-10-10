@@ -1,36 +1,39 @@
-from typing import Annotated, Optional
+from typing import TYPE_CHECKING, Annotated, Any, Optional
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from casdoor import AsyncCasdoorSDK
 
-from functools import lru_cache
 
 from smartai.connection.api_client_manager import ApiClient
 from smartai.connection.cache_manager import ValkeyManager
-from smartai.connection.dhis2_clickhouse_manager import DHIS2ClickHouseSyncManager
 from smartai.connection.dhis2_httpx_manager import DHIS2ClientManager
 from smartai.connection.drupal.drupal_manager import DrupalManager
 from smartai.connection.email_manager import EmailSender
 from smartai.connection.clickhouse_manager import ClickhouseManager
 from smartai.connection.httpx_manager import HTTPXManager
 from smartai.connection.mongodb_manager import MongoDBManager
+from smartai.connection.postgres_manager import PostgreSQLManager
 from smartai.connection.typesense_manager import TypesenseManager
 from smartai.connectors.sinks.clickhouse import IcebergClickHouseSync
 from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.connectors.sources.producer import RecordProducer
-from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
-from smartai.core.nlp.nlp_query_manager import NLPQueryManager
-from smartai.core.settings import AppState, Settings
-from smartai.database.vector import MilvusVectorHandler
+from smartai.core.settings import AppState, Settings, get_base_settings
 from smartai.core.state import StateStore, ValkeyStateStore
 from smartai.auth.mobile import AuthError, MobileAuthService
 from smartai.connection.storage_manager import AWSS3Manager
+from smartai.utils.optional import MissingExtraError, require
+
+if TYPE_CHECKING:  # optional extras: imported only when their routes are used
+    from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
+    from smartai.core.nlp.nlp_query_manager import NLPQueryManager
+    from smartai.database.vector import MilvusVectorHandler
+
+
+def _unavailable(exc: MissingExtraError) -> HTTPException:
+    return HTTPException(status_code=503, detail=str(exc))
 
 def get_typesense_manager(**kwargs) -> TypesenseManager:
     return TypesenseManager(**kwargs)
-
-def get_dhis2_clickhouse_sync_manager() -> DHIS2ClickHouseSyncManager:
-    return DHIS2ClickHouseSyncManager()
 
 def get_dhis2_client_manager() -> DHIS2ClientManager:
     return DHIS2ClientManager()
@@ -47,13 +50,32 @@ def get_httpx_manager(**kwargs):
 def get_api_client_manager() -> ApiClient:
     return ApiClient()
 
-def get_milvus_manager():
+def get_milvus_manager() -> "MilvusVectorHandler":
+    """A new Milvus handler; needs the `vector` extra."""
+    for module in ("pymilvus", "docarray"):
+        require(module, "vector")
+    from smartai.database.vector import MilvusVectorHandler
+
     return MilvusVectorHandler()
 
-def get_nlp_query_manager():
+def get_nlp_query_manager() -> "NLPQueryManager":
+    """Needs the `nlp` extra (`nlp-local` for the local transformers model)."""
+    try:
+        for module in ("ollama", "openai"):
+            require(module, "nlp")
+        from smartai.core.nlp.nlp_query_manager import NLPQueryManager
+    except MissingExtraError as exc:
+        raise _unavailable(exc) from exc
     return NLPQueryManager()
 
-def get_nlp_query_agent_manager():
+def get_nlp_query_agent_manager() -> "LocalLLMDatabaseAgent":
+    """Needs the `nlp` extra."""
+    try:
+        for module in ("langchain_core", "langchain_ollama"):
+            require(module, "nlp")
+        from smartai.core.nlp.nlp_query_agent import LocalLLMDatabaseAgent
+    except MissingExtraError as exc:
+        raise _unavailable(exc) from exc
     return LocalLLMDatabaseAgent()
 
 def get_drupal_manager():
@@ -77,6 +99,9 @@ def get_s3_client(request: Request) -> AWSS3Manager:
 async def get_mongo_client(request: Request) -> MongoDBManager:
     return request.app.db_client
 
+def get_pg_client(request: Request) -> PostgreSQLManager:
+    return request.app.pg_client
+
 async def get_httpx_client(request: Request) -> HTTPXManager:
     return request.app.httpx_client
 
@@ -89,8 +114,16 @@ async def get_auth_config(request: Request) -> AsyncCasdoorSDK:
 async def get_api_client(request: Request) -> ApiClient:
     return request.app.api_client
 
-async def get_milvus_client(request: Request) -> MilvusVectorHandler:
-    return request.app.milvus_client
+async def get_milvus_client(request: Request) -> Any:
+    """The shared Milvus handler, created on first use (503 without the `vector` extra)."""
+    client = getattr(request.app, "milvus_client", None)
+    if client is None:
+        try:
+            client = get_milvus_manager()
+        except MissingExtraError as exc:
+            raise _unavailable(exc) from exc
+        request.app.milvus_client = client
+    return client
 
 async def get_ts_client(request: Request) -> TypesenseManager:
     return request.app.ts_client
@@ -99,9 +132,9 @@ def get_settings(request: Request) -> AppState:
     """Startup-created lakehouse singletons (Iceberg catalog, S3 client)."""
     return request.app.settings
 
-@lru_cache
 def get_app_settings() -> Settings:
-    return Settings.from_yaml()
+    """The process-wide settings — the same instance the pipelines and workers use."""
+    return get_base_settings()
 
 def get_producer(request: Request) -> RecordProducer:
     return request.app.producer

@@ -1,0 +1,6 @@
+{
+  "name": "Patient care record",
+  "description": "A patient profile with linked lab requests, lab results, diagnoses and medications — each its own form with its own workflow.",
+  "main": "patient-profile",
+  "forms": ["lab-request", "lab-result", "diagnosis", "medication", "patient-profile"]
+}

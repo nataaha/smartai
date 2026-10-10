@@ -3,7 +3,8 @@ import os
 from contextlib import asynccontextmanager
 from typing import Optional
 from smartai.connection.clickhouse_manager import ClickhouseManager
-from transformers import pipeline 
+from smartai.core.settings import get_base_settings
+from smartai.utils.optional import require
 from openai import OpenAI
 import ollama  
 from dotenv import load_dotenv
@@ -33,15 +34,20 @@ class NLPQueryManager:
     result = processor.process_prompt(user_prompt, table_name)
     print(json.dumps(result, indent=2))
     """
-    def __init__(self, model_type: str='ollama',db_name: str='dhis2'):
+    def __init__(self, model_type: str='ollama', db_name: Optional[str] = None):
         """
         Initialize with preferred NLP model type
         Options: 'openai', 'local', 'ollama'
         """
-        self.clickhouse = ClickhouseManager(database=db_name) 
+        if db_name is None:
+            settings = get_base_settings()
+            db_name = settings.connections.database or settings.clickhouse.database
+        self.clickhouse = ClickhouseManager(database=db_name)
         self.model_type = model_type
         # Initialize NLP components based on selected model type
         if model_type == 'local':
+            # A local model needs the `nlp-local` extra (transformers + torch).
+            pipeline = require('transformers', 'nlp-local').pipeline
             self.nlp_pipeline = pipeline("text2sql", model="defog/sqlcoder-7b-2",do_sample=False, num_beams=5)
         elif model_type == 'openai':
             self.openai_client = OpenAI(api_key='your_api_key')
@@ -60,7 +66,7 @@ class NLPQueryManager:
             finally:
                 pass
 
-    async def get_schema_info(self, table_name: Optional[str] = 'dhis2_data_values'):
+    async def get_schema_info(self, table_name: Optional[str] = 'dhis2_data_enriched'):
         """Retrieve schema information for a specific table"""
         async with self.ch_connection() as client:
             schema = await client.query(f"DESCRIBE TABLE {table_name}")
@@ -69,7 +75,7 @@ class NLPQueryManager:
                 'types': schema.result_columns[1]
             }
 
-    async def generate_sql(self, prompt:Optional[str]="", table_name:Optional[str]="dhis2_data_values"):
+    async def generate_sql(self, prompt:Optional[str]="", table_name:Optional[str]="dhis2_data_enriched"):
         """Generate SQL from natural language prompt"""
         schema = await self.get_schema_info(table_name)
         schema_context = f"""
@@ -143,7 +149,7 @@ class NLPQueryManager:
             return response['response']
         return results['summary']
 
-    async def process_prompt(self, prompt: Optional[str]="", table_name:Optional[str]="dhis2_data_values"):
+    async def process_prompt(self, prompt: Optional[str]="", table_name:Optional[str]="dhis2_data_enriched"):
         """End-to-end processing of NLP prompt"""
         # Step 1: Generate SQL
         sql = await self.generate_sql(prompt, table_name)

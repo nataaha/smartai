@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import html
 import logging
@@ -23,9 +24,12 @@ from smartai.core.security.tenants import validate_tenant_redirect
 from smartai.core.security.tokens import issue_tokens
 from smartai.utils.query import AppQueryRequest, AuthApiRequest
 from smartai.auth.mobile import AuthError, MobileAuthService, Verification
-from smartai.auth.roles import expand_permissions
+from smartai.auth.roles import APP_ROLES, expand_permissions
+from smartai.auth.casdoor_client import CasdoorRejected, CasdoorUnavailable
 from smartai.auth.schemas import (
     CodeExchangeRequest,
+    Directory,
+    DirectoryEntry,
     PasswordLoginRequest,
     RegisterRequest,
     RegisterResponse,
@@ -286,6 +290,33 @@ async def get_account(params: Annotated[AppQueryRequest, Query()], user: User = 
         Dict[str, Any]: A dictionary containing the status and user data.
     """
     return user
+
+
+@router.get("/directory", response_model=Directory, summary="Roles and groups of the caller's organisation")
+async def get_directory(mobile: MobileAuthDepends, user: User = Depends(get_current_user)) -> Directory:
+    """What form designers pick from when they say who may fill in, review or
+    approve a form. Roles, groups and memberships are managed in Casdoor."""
+    # Imported here: the auth package must not depend on the forms package at import time.
+    from smartai.server.forms.utils import can_design, user_context
+
+    caller = user_context(user)
+    if not can_design(caller):
+        raise HTTPException(status_code=403, detail="Only form designers and administrators can read the directory.")
+    organization = caller.organization or mobile.casdoor.org
+
+    def entries(rows) -> list[DirectoryEntry]:
+        return [DirectoryEntry(name=row.name, display_name=row.display_name or None) for row in rows if row.is_enabled]
+
+    try:
+        roles, groups = await asyncio.gather(
+            mobile.casdoor.list_roles(organization), mobile.casdoor.list_groups(organization)
+        )
+    except (CasdoorUnavailable, CasdoorRejected) as exc:
+        logger.warning("Casdoor directory of %s unavailable: %s", organization, exc)
+        return Directory(organization=organization, app_roles=list(APP_ROLES), available=False)
+    return Directory(
+        organization=organization, roles=entries(roles), groups=entries(groups), app_roles=list(APP_ROLES)
+    )
 
 
 # ── Mobile auth ───────────────────────────────────────────────────────────────

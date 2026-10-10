@@ -1,4 +1,4 @@
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 from valkey.asyncio import Valkey
 from contextlib import asynccontextmanager
 from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple, Union
@@ -35,27 +35,17 @@ class ValkeyManager(BaseModel):
         - type: str, the type of cache server (e.g. 'redis' or 'memcached')
         - vhost: Optional[str], the virtual host to use for the cache server (if applicable)
         """
-        config = sync_init_config()
-        cache_conf = config.get('cache')
-        if cache_conf is None:
-            print(f"Cache configuration not found")
-        self.host = cache_conf.get('host', 'localhost')
-        self.port = cache_conf.get('port', 6379)
-        self.username = cache_conf.get('username') or cache_conf.get('user')
-        self.password = cache_conf.get('password')
-        self.cache_type = cache_conf.get('type')
+        cache_conf = get_base_settings().cache
+        self.host = cache_conf.host
+        self.port = cache_conf.port
+        self.username = cache_conf.username
+        self.password = cache_conf.password
+        self.cache_type = cache_conf.type
         self.url = self.get_cache_url(
             host=self.host, port=self.port, user=self.username, password=self.password,
-            type=self.cache_type, vhost=cache_conf.get('vhost')
+            type=self.cache_type, vhost=cache_conf.vhost
         )
-        return (self.url, {
-            'host': self.host,
-            'port': self.port,
-            'username': self.username,
-            'password': self.password,
-            'type': self.cache_type,
-            'vhost': cache_conf.get('vhost')
-        })
+        return (self.url, cache_conf.model_dump())
 
     def get_cache_url(
         self,

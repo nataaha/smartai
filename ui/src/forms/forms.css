@@ -1,0 +1,37 @@
+/*
+ * The form grid. Spans come from the definition (`colSpan: {xs: 12, md: 6}`) as CSS
+ * variables, so any column count works; a breakpoint without a span inherits the
+ * one below it.
+ */
+.fr-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--fr-cols, 12), minmax(0, 1fr));
+  gap: calc(var(--fr-gap, 4) * 0.25rem);
+}
+
+.fr-col {
+  --fr-span-xs: var(--fr-xs, var(--fr-cols, 12));
+  --fr-span-sm: var(--fr-sm, var(--fr-span-xs));
+  --fr-span-md: var(--fr-md, var(--fr-span-sm));
+  --fr-span-lg: var(--fr-lg, var(--fr-span-md));
+  grid-column: span var(--fr-span-xs) / span var(--fr-span-xs);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .fr-col {
+    grid-column: span var(--fr-span-sm) / span var(--fr-span-sm);
+  }
+}
+
+@media (min-width: 768px) {
+  .fr-col {
+    grid-column: span var(--fr-span-md) / span var(--fr-span-md);
+  }
+}
+
+@media (min-width: 1024px) {
+  .fr-col {
+    grid-column: span var(--fr-span-lg) / span var(--fr-span-lg);
+  }
+}

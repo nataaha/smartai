@@ -8,7 +8,7 @@ from docarray import BaseDoc
 from docarray.typing import AnyEmbedding
 from pydantic import Field, ConfigDict, PrivateAttr
 from smartai.database.index.milvus_document_index import MilvusDocumentIndex
-from smartai.utils.config import sync_init_config
+from smartai.core.settings import get_base_settings
 from quixstreams.sinks.base import BatchingSink
 from fastapi import HTTPException
 
@@ -60,34 +60,29 @@ class MilvusVectorHandler(BatchingSink):
 
     def _load_config(self) -> dict:
         """Load Search configuration from YAML file."""
-        try:
-            config = sync_init_config()
-            
-            if config.get('vector') is None:
-                raise Exception("Vector profile not found in config file")
-            
-            vector_conf = config.get('vector')
-            if vector_conf.get('enabled'):
-                if vector_conf.get('uri') or MILVUS_HOST:
-                    self.uri = vector_conf.get('uri') or MILVUS_HOST
-                if vector_conf.get('token') or MILVUS_API_KEY:
-                    self.token = vector_conf.get('token') or MILVUS_API_KEY
-                if vector_conf.get('database'):
-                    self.collection_name = vector_conf.get('database') or "default"
-                if vector_conf.get('host') or MILVUS_HOST:
-                    self.host = vector_conf.get('host') or MILVUS_HOST
-                if vector_conf.get('port') or MILVUS_PORT:
-                    self.port = int(vector_conf.get('port') or MILVUS_PORT or 19530)
-                if vector_conf.get('user') or MILVUS_USER:
-                    self.user = vector_conf.get('user') or MILVUS_USER
-                if vector_conf.get('password') or MILVUS_PASSWORD:
-                    self.password = vector_conf.get('password') or MILVUS_PASSWORD
-                self.dimension =  vector_conf.get('dimension') or 4096
-                self.drop_collection_name = vector_conf.get('drop_collection') or False
-                self.vector_store = vector_conf.get('store') or MILVUS_STORE
-            return vector_conf
-        except KeyError:
-            raise Exception("Search profile not found in config file")
+        vector_conf = get_base_settings().vector
+        if vector_conf is None:
+            raise Exception("Vector profile not found in config file")
+
+        if vector_conf.enabled:
+            if vector_conf.uri or MILVUS_HOST:
+                self.uri = vector_conf.uri or MILVUS_HOST
+            if vector_conf.token or MILVUS_API_KEY:
+                self.token = vector_conf.token or MILVUS_API_KEY
+            if vector_conf.database:
+                self.collection_name = vector_conf.database
+            if vector_conf.host or MILVUS_HOST:
+                self.host = vector_conf.host or MILVUS_HOST
+            if vector_conf.port or MILVUS_PORT:
+                self.port = int(vector_conf.port or MILVUS_PORT or 19530)
+            if vector_conf.user or MILVUS_USER:
+                self.user = vector_conf.user or MILVUS_USER
+            if vector_conf.password or MILVUS_PASSWORD:
+                self.password = vector_conf.password or MILVUS_PASSWORD
+            self.dimension = vector_conf.dimension
+            self.drop_collection_name = vector_conf.drop_collection
+            self.vector_store = vector_conf.store or MILVUS_STORE
+        return vector_conf.model_dump()
 
     @contextmanager
     def _connect_to_milvus(self) -> Generator[MilvusClient, None, None]:

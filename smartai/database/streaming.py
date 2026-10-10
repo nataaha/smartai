@@ -1,25 +1,18 @@
 import contextlib
 
-import json
-import uuid
-import time
-from typing import Any, AsyncGenerator, List, Optional, Union 
+from typing import Any, Optional, Union
 import logging
 
 from quixstreams.kafka import ConnectionConfig
 from quixstreams import Application
 
 
-from smartai.core.settings import get_base_settings
-from smartai.database.duckdb_sink import DuckDBSink
-from smartai.database.opensearch_sink import OpenSearchSink
 
 
 
 logging.basicConfig(level=logging.WARN)
 logger = logging.getLogger(__name__)
 
-brokers = "localhost:9092"
 
 # Define the consumer application and settings
 class StreamingTaskApp(Application):    
@@ -90,109 +83,6 @@ class StreamingTaskApp(Application):
                 self._run_dataframe()
             else:
                 self._run_sources()
-
-async def SinkKafka(data: AsyncGenerator[List[Any],None]=[], resource: str = 'dataValues', bulk: bool =False):  
-    settings = get_base_settings().from_yaml()
-    broker_address = settings.get('broker').get('servers')
-    app = StreamingTaskApp(kafka_brokers=broker_address, broker_address=broker_address, consumer_group="stream_demo")
-    topic = app.topic(f"dhis2-stream-{resource}")
-    with app.get_producer() as producer:
-        if(bulk):
-            async for bulk_data in data:
-                doc_uuid = str(uuid.uuid4())
-                value = {
-                    "timestamp": time.time_ns(),
-                    "doc_uuid": doc_uuid,
-                    "doc_resource": resource,
-                    "doc_event": bulk_data
-                }
-                producer.produce(
-                    topic= topic.name, 
-                    headers=[("uuid", doc_uuid)],
-                    key=doc_uuid,
-                    value=json.dumps(value)
-                )
-        else:
-            async for d in data:
-                for index, event in d: 
-                    doc_id = index
-                    doc_key = f"A{'0'*(10-len(str(doc_id)))}-{doc_id}"
-                    doc_uuid = str(uuid.uuid4())
-                    value = {
-                        "timestamp": time.time_ns(),
-                        "doc_id": doc_id,
-                        "doc_uuid": doc_uuid,
-                        "doc_event": event,
-                        **event
-                    }
-                    producer.produce(
-                        topic= topic.name, 
-                        headers=[("uuid", doc_uuid)],
-                        key=doc_key,
-                        value=json.dumps(value),
-                    )
-
-def sink_kafka_duckdb(resource: str = 'dataValues'):
-    from pathlib import Path
-    db_path = Path("~/dhis2_data_v1.db").expanduser()
-    duckdb_sink = DuckDBSink(
-        db_path=db_path,
-        table_name="dhis2_metadata_dataelement",
-        batch_size=50,
-        schema={
-            "timestamp": "TIMESTAMP",
-            "doc_id": "TEXT",
-            "doc_event": "TEXT",
-            "doc_uuid": "TEXT"
-        }
-    )
-    app = StreamingTaskApp(
-        kafka_brokers=brokers,
-        broker_address=brokers, 
-        consumer_group="stream_demo",
-        auto_offset_reset="earliest"
-    )
-    input_topic = app.set_topic(f"dhis2-stream-{resource}")
-    sdf = app.dataframe(topic=input_topic)
-    try:
-        sdf.sink(duckdb_sink)
-    except Exception as e:
-        print(f"Sink failed: {e}")
-    try:
-        app.df_run()
-    except Exception as e:
-        print(f"Sink Run failed: {e}")
-
-def sink_opensearch(resource: str = 'dataValues',verify_certs: bool =True):
-    opensearch_sink = OpenSearchSink(
-        index_name=f"dhis2_{resource}",
-        batch_size=50,
-        verify_certs=verify_certs
-    )
-    app = StreamingTaskApp(
-        kafka_brokers=brokers, 
-        broker_address=brokers, 
-        consumer_group="stream_opensearch_demo",
-        auto_offset_reset="earliest"
-    )
-    input_topic = app.set_topic(f"dhis2-stream-{resource}")
-    sdf = app.dataframe(topic=input_topic)
-    """
-    try:
-        sdf = sdf.update(lambda row: opensearch_sink.post_bulk(data=[row], key="doc_id"))
-    except Exception as e:
-        logger.error(f"Exception occurred while writing to opensearch: {e}")"
-    """
-    #finally:
-    #    opensearch_sink.close()
-    try:
-        sdf.sink(opensearch_sink)
-    except Exception as e:
-        logger.error(f"Exception occurred while running the app: {e}")
-    try:
-        app.df_run()
-    except Exception as e:
-        logger.error(f"Exception occurred while running the app: {e}")
 
 def ingest_vectors(row:Any):   
     print(f"row::::",row) 

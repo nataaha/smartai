@@ -1,0 +1,133 @@
+# Tests, then publishes to GitHub Pages:
+#   https://<owner>.github.io/<repo>/       the documentation (MkDocs, docs/)
+#   https://<owner>.github.io/<repo>/app/   the web app (ui/), talking to the API at
+#                                           the SMARTAI_API_URL repository variable
+# Pull requests run the tests and build the site without publishing it.
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions". See docs/ci-cd.md.
+name: Docs & Pages
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-api:
+    name: API tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # Everything that runs without a config file or live services (SQLite and fakes
+      # stand in). Left out: test_app.py and test_pop.py load the whole app, which needs
+      # /opt/smartai/config.ini; test_auth_live.py needs a real Casdoor; test_api.py
+      # does not parse yet.
+      - name: Run tests
+        run: >-
+          uv run pytest -q
+          --ignore=tests/test_app.py --ignore=tests/test_pop.py
+          --ignore=tests/test_auth_live.py --ignore=tests/test_api.py
+
+  test-ui:
+    name: Web app tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+
+      # The pnpm version comes from ui/package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ui/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+
+  build:
+    name: Build site
+    needs: [test-api, test-ui]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      # Only the `docs` dependency group (MkDocs Material), as locked in uv.lock.
+      - name: Build the documentation
+        run: uv run --frozen --only-group docs mkdocs build --strict --site-dir _site
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: ui/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Build the web app
+        working-directory: ui
+        env:
+          # The public API the hosted app talks to (Settings -> Secrets and variables ->
+          # Actions -> Variables). Unset: the landing page works, signing in does not.
+          VITE_API_URL: ${{ vars.SMARTAI_API_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::warning::SMARTAI_API_URL is not set: the hosted app cannot reach an API."
+          fi
+
+      - name: Assemble the site
+        run: |
+          cp -r ui/dist _site/app
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

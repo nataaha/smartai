@@ -1,0 +1,840 @@
+{
+  "id": "accreditation",
+  "formEngine": "1.0",
+  "metadata": {
+    "name": "Accreditation",
+    "description": "Accreditation of organisations implementing HIV & AIDS interventions: the application, its technical review and approval, then the organisation's annual reports.",
+    "category": "accreditation",
+    "tags": ["accreditation", "hiv", "sample"]
+  },
+  "data": {
+    "schema": {
+      "type": "object",
+      "properties": {
+        "legalName": {"type": "string", "title": "Legal name of the organisation", "minLength": 2},
+        "organizationCategory": {"type": "string", "title": "Category of organisation"},
+        "organizationTin": {"type": "string", "title": "TIN"},
+        "registrationDocumentType": {"type": "string", "title": "Registration document"},
+        "registrationNumber": {"type": "string", "title": "Registration number"},
+        "registrationDate": {"type": "string", "title": "Date of registration", "format": "date"},
+        "registrationCertificate": {"type": "object", "title": "Registration certificate"},
+        "hasOperationalPermit": {"type": "string", "title": "Does the organisation have a valid operational permit?", "enum": ["Yes", "No"]},
+        "operationalPermitExpiryDate": {"type": "string", "title": "Operational permit expiry date", "format": "date"},
+        "operationalDuration": {"type": "string", "title": "How long has the organisation operated?"},
+        "mission": {"type": "string", "title": "Mission", "maxLength": 2000},
+        "objectives": {
+          "type": "array",
+          "title": "Objectives",
+          "items": {"type": "object", "properties": {"objective": {"type": "string", "title": "Objective", "maxLength": 2000}}, "required": ["objective"]}
+        },
+        "region": {"type": "string", "title": "Region"},
+        "district": {"type": "string", "title": "District / city"},
+        "subcounty": {"type": "string", "title": "Subcounty / division"},
+        "physicalAddress": {"type": "string", "title": "Physical address"},
+        "femaleEmployees": {"type": "integer", "title": "Female employees", "minimum": 0},
+        "maleEmployees": {"type": "integer", "title": "Male employees", "minimum": 0},
+        "totalEmployees": {"type": "integer", "title": "Total employees", "minimum": 0},
+        "ceoName": {"type": "string", "title": "Name of the chief executive"},
+        "ceoTelephone": {"type": "string", "title": "Telephone"},
+        "ceoEmail": {"type": "string", "title": "Email"},
+        "ceoRecommendationLetter": {"type": "object", "title": "Recommendation letter from the chief executive"},
+        "directors": {
+          "type": "array",
+          "title": "Board of directors",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fullName": {"type": "string", "title": "Full name"},
+              "telephone": {"type": "string", "title": "Telephone"},
+              "email": {"type": "string", "title": "Email"}
+            },
+            "required": ["fullName"]
+          }
+        },
+        "keyPersonnel": {
+          "type": "array",
+          "title": "Key personnel",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fullName": {"type": "string", "title": "Full name"},
+              "highestQualification": {"type": "string", "title": "Highest qualification"},
+              "yearsOfExperience": {"type": "string", "title": "Years of experience"}
+            },
+            "required": ["fullName", "highestQualification"]
+          }
+        },
+        "ceoCv": {"type": "object", "title": "CV of the chief executive"},
+        "financeOfficerCv": {"type": "object", "title": "CV of the head of finance"},
+        "programmeHeadCv": {"type": "object", "title": "CV of the head of programmes"},
+        "preventionServices": {
+          "type": "array",
+          "title": "HIV/AIDS prevention services, target groups and area of coverage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service": {"type": "string", "title": "Prevention service"},
+              "targetGroups": {"type": "array", "title": "Target groups", "items": {"type": "string"}, "uniqueItems": true},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["service"]
+          }
+        },
+        "careAndTreatmentServices": {
+          "type": "array",
+          "title": "Care and treatment services, category and area of coverage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service": {"type": "string", "title": "Care and treatment service"},
+              "targetGroups": {"type": "array", "title": "Target groups", "items": {"type": "string"}, "uniqueItems": true},
+              "categories": {"type": "array", "title": "Care and treatment categories", "items": {"type": "string"}, "uniqueItems": true},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["service"]
+          }
+        },
+        "socialSupportServices": {
+          "type": "array",
+          "title": "Social support and protection services, category and area of coverage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service": {"type": "string", "title": "Social support and protection service"},
+              "targetGroups": {"type": "array", "title": "Target groups", "items": {"type": "string"}, "uniqueItems": true},
+              "categories": {"type": "array", "title": "Social support and protection categories", "items": {"type": "string"}, "uniqueItems": true},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["service"]
+          }
+        },
+        "systemsStrengtheningServices": {
+          "type": "array",
+          "title": "Systems strengthening services, category and area of coverage",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service": {"type": "string", "title": "Systems strengthening service"},
+              "targetGroups": {"type": "array", "title": "Target groups", "items": {"type": "string"}, "uniqueItems": true},
+              "categories": {"type": "array", "title": "Systems strengthening categories", "items": {"type": "string"}, "uniqueItems": true},
+              "areas": {"type": "string", "title": "Region, district & subcounty"}
+            },
+            "required": ["service"]
+          }
+        },
+        "sbccIssues": {
+          "type": "array",
+          "title": "Social behaviour change communication issues addressed",
+          "items": {
+            "type": "string",
+            "enum": [
+              "hts",
+              "youthFriendlyServices",
+              "preventionOfEarlyMarriagesAndTeenagePregnancy",
+              "alcoholAndSubstanceAbuse",
+              "casualSex",
+              "stigmaAndDiscrimination",
+              "demandCreationForHivAidsServices",
+              "delayOfSexualDebutAmongAdolescentsAndYoungPeopleBelow15Yrs",
+              "sexualAndGenderBasedViolence",
+              "socialCulturalAndGenderNormsBeliefsAndPractices",
+              "riskReductionMessages",
+              "maleEngagement",
+              "adherenceToTreatment",
+              "sexWork",
+              "condomPromotion",
+              "crossGenerationalSex",
+              "multipleConcurrentSexualPartnerships",
+              "positiveHealthDignityAndPrevention",
+              "safeMaleCircumcision",
+              "transactionalSex",
+              "violencePreventionAndManagement",
+              "mutualFaithfulnessToOnePartner",
+              "prep",
+              "familyPlanning",
+              "adolescentSexualReproductiveHealthAndRights",
+              "earlyChildhoodDevelopment",
+              "groupANC",
+              "innovationsInMediaEntrepreneurship",
+              "peerProgramming",
+              "lifeSkills"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "sbccOtherIssues": {"type": "string", "title": "Other issues – please specify"},
+        "annualWorkPlan": {"type": "object", "title": "Summary of the annual work plan"},
+        "areasOfOperation": {"type": "string", "title": "Districts where the organisation operates"},
+        "lastDistrictStakeholderMeeting": {"type": "string", "title": "When did the organisation last attend a district stakeholder meeting?"},
+        "districtLinkages": {"type": "array", "title": "How does the organisation link with the district?", "items": {"type": "string"}, "uniqueItems": true},
+        "stakeholderLinkages": {
+          "type": "array",
+          "title": "Which other stakeholders does the organisation work with?",
+          "items": {"type": "string"},
+          "uniqueItems": true
+        },
+        "hasMePlan": {"type": "string", "title": "Does the organisation have a monitoring and evaluation plan?", "enum": ["Yes", "No"]},
+        "mePlan": {"type": "object", "title": "Latest M&E plan or report"},
+        "quarterlyReportsOnHivAids": {"type": "string", "title": "Quarterly HIV & AIDS reports submitted to the district in the last year"},
+        "submitsReportsToLineMinistry": {"type": "string", "title": "Does the organisation submit reports to its line ministry?", "enum": ["Yes", "No"]},
+        "hasAuditedAccounts": {"type": "string", "title": "Does the organisation have audited books of accounts?", "enum": ["Yes", "No"]},
+        "auditOpinionPage": {"type": "object", "title": "Auditor's opinion page (not older than two years)"},
+        "externalFunding": {"type": "number", "title": "External funding (UGX)", "minimum": 0},
+        "domesticFunding": {"type": "number", "title": "Domestic funding (UGX)", "minimum": 0},
+        "totalFunding": {"type": "number", "title": "Total funding (UGX)", "minimum": 0}
+      },
+      "required": [
+        "legalName",
+        "organizationCategory",
+        "registrationNumber",
+        "mission",
+        "district",
+        "ceoName",
+        "ceoTelephone",
+        "directors",
+        "keyPersonnel",
+        "hasOperationalPermit",
+        "hasMePlan",
+        "hasAuditedAccounts"
+      ]
+    }
+  },
+  "ui": {
+    "layout": {"type": "stepper", "columns": 12, "gap": 4},
+    "submitLabel": "Submit application",
+    "steps": [
+      {
+        "id": "getting-started",
+        "title": "Getting started",
+        "fields": [],
+        "description": "Apply for accreditation of your organisation's HIV & AIDS work. Have these ready before you start: the registration certificate, a recommendation letter from your chief executive, the CVs of your chief executive, head of finance and head of programmes, the summary of your annual work plan, your latest M&E plan or report, and the auditor's opinion page of your latest audited accounts (not older than two years). The application needs at least one objective, three board members and three key staff with a diploma or higher. Save as you go; you can come back to a saved application from My submissions."
+      },
+      {
+        "id": "profile",
+        "title": "Profile",
+        "description": "Who the organisation is, where it is and who leads it.",
+        "fields": [
+          "legalName",
+          "organizationCategory",
+          "registrationDocumentType",
+          "registrationNumber",
+          "registrationDate",
+          "organizationTin",
+          "operationalDuration",
+          "registrationCertificate",
+          "hasOperationalPermit",
+          "operationalPermitExpiryDate",
+          "mission",
+          "objectives",
+          "region",
+          "district",
+          "subcounty",
+          "physicalAddress",
+          "femaleEmployees",
+          "maleEmployees",
+          "totalEmployees",
+          "ceoName",
+          "ceoTelephone",
+          "ceoEmail",
+          "ceoRecommendationLetter",
+          "directors",
+          "keyPersonnel",
+          "ceoCv",
+          "financeOfficerCv",
+          "programmeHeadCv"
+        ]
+      },
+      {
+        "id": "programmatic-interventions",
+        "title": "Programmatic interventions",
+        "description": "The services the organisation offers, to whom, and where.",
+        "fields": [
+          "preventionServices",
+          "careAndTreatmentServices",
+          "socialSupportServices",
+          "systemsStrengtheningServices",
+          "sbccIssues",
+          "sbccOtherIssues",
+          "annualWorkPlan"
+        ]
+      },
+      {
+        "id": "coordination",
+        "title": "Coordination",
+        "fields": ["areasOfOperation", "lastDistrictStakeholderMeeting", "districtLinkages", "stakeholderLinkages"]
+      },
+      {
+        "id": "monitoring-evaluation",
+        "title": "Monitoring and evaluation",
+        "fields": ["hasMePlan", "mePlan", "quarterlyReportsOnHivAids", "submitsReportsToLineMinistry"]
+      },
+      {
+        "id": "financial-management",
+        "title": "Financial management",
+        "fields": ["hasAuditedAccounts", "auditOpinionPage", "externalFunding", "domesticFunding", "totalFunding"]
+      },
+      {
+        "id": "technical-reviews",
+        "title": "Technical review",
+        "component": "subform",
+        "subform": "reviews",
+        "fields": [],
+        "description": "Filled in by the accreditation reviewers once the application is submitted."
+      },
+      {
+        "id": "annual-reports",
+        "title": "Annual reports",
+        "component": "subform",
+        "subform": "annualReports",
+        "fields": [],
+        "description": "Once accredited, the organisation reports here every financial year."
+      },
+      {"id": "preview", "title": "Preview application", "component": "review", "fields": []}
+    ],
+    "fields": [
+      {"name": "legalName", "component": "text", "colSpan": {"xs": 12, "md": 8}},
+      {
+        "name": "organizationCategory",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 4},
+        "options": [
+          {"value": "Indigenous (Ugandan) NGO", "label": "Indigenous (Ugandan) NGO"},
+          {"value": "International NGO", "label": "International NGO"},
+          {"value": "Community Based Organisation (CBO)", "label": "Community Based Organisation (CBO)"},
+          {"value": "Faith Based Organisation (FBO)", "label": "Faith Based Organisation (FBO)"},
+          {"value": "Network / umbrella organisation", "label": "Network / umbrella organisation"},
+          {"value": "Private sector", "label": "Private sector"},
+          {"value": "Academic / research institution", "label": "Academic / research institution"}
+        ]
+      },
+      {
+        "name": "registrationDocumentType",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 4},
+        "options": [
+          {"value": "Company Incorporation", "label": "Company Incorporation"},
+          {"value": "NGO Registration Certificate", "label": "NGO Registration Certificate"},
+          {"value": "CBO Registration Certificate", "label": "CBO Registration Certificate"},
+          {"value": "Trust Deed", "label": "Trust Deed"}
+        ]
+      },
+      {"name": "registrationNumber", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "registrationDate", "component": "date", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "organizationTin", "component": "text", "colSpan": {"xs": 12, "md": 4}, "placeholder": "10 digits"},
+      {
+        "name": "operationalDuration",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 4},
+        "options": [
+          {"value": "< 1 Year", "label": "< 1 Year"},
+          {"value": "1 - 5 Years", "label": "1 - 5 Years"},
+          {"value": "5 - 10 Years", "label": "5 - 10 Years"},
+          {"value": "> 10 Years", "label": "> 10 Years"}
+        ]
+      },
+      {"name": "registrationCertificate", "component": "file", "colSpan": {"xs": 12, "md": 4}, "props": {"maxSizeMb": 5}},
+      {
+        "name": "hasOperationalPermit",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}]
+      },
+      {
+        "name": "operationalPermitExpiryDate",
+        "component": "date",
+        "colSpan": {"xs": 12, "md": 6},
+        "visibleWhen": {"field": "hasOperationalPermit", "eq": "Yes"}
+      },
+      {"name": "mission", "component": "textarea", "props": {"rows": 3}},
+      {
+        "name": "objectives",
+        "component": "table",
+        "description": "At least one objective.",
+        "props": {"itemLabel": "objective"},
+        "columns": [{"name": "objective", "component": "textarea"}]
+      },
+      {"name": "region", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "district", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "subcounty", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "physicalAddress", "component": "text", "placeholder": "Village, street, plot"},
+      {"name": "femaleEmployees", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "maleEmployees", "component": "number", "colSpan": {"xs": 12, "md": 4}},
+      {
+        "name": "totalEmployees",
+        "component": "number",
+        "colSpan": {"xs": 12, "md": 4},
+        "behavior": {"mode": "calculated", "expression": {"add": [{"field": "femaleEmployees"}, {"field": "maleEmployees"}]}}
+      },
+      {"name": "ceoName", "component": "text", "colSpan": {"xs": 12, "md": 4}},
+      {"name": "ceoTelephone", "component": "text", "colSpan": {"xs": 12, "md": 4}, "placeholder": "+256…"},
+      {"name": "ceoEmail", "component": "text", "colSpan": {"xs": 12, "md": 4}, "props": {"type": "email"}},
+      {"name": "ceoRecommendationLetter", "component": "file", "props": {"maxSizeMb": 5}},
+      {
+        "name": "directors",
+        "component": "table",
+        "description": "At least three members of the board.",
+        "props": {"itemLabel": "director"},
+        "columns": [{"name": "fullName"}, {"name": "telephone"}, {"name": "email", "props": {"type": "email"}}]
+      },
+      {
+        "name": "keyPersonnel",
+        "component": "table",
+        "description": "At least three key staff with a diploma or higher.",
+        "props": {"itemLabel": "staff member"},
+        "columns": [
+          {"name": "fullName"},
+          {
+            "name": "highestQualification",
+            "component": "select",
+            "options": [
+              {"value": "Certificate", "label": "Certificate"},
+              {"value": "Diploma", "label": "Diploma"},
+              {"value": "Bachelor's Degree", "label": "Bachelor's Degree"},
+              {"value": "Master's Degree", "label": "Master's Degree"},
+              {"value": "PhD", "label": "PhD"}
+            ]
+          },
+          {
+            "name": "yearsOfExperience",
+            "component": "select",
+            "options": [
+              {"value": "< 1 Year", "label": "< 1 Year"},
+              {"value": "1 - 5 Years", "label": "1 - 5 Years"},
+              {"value": "5 - 10 Years", "label": "5 - 10 Years"},
+              {"value": "> 10 Years", "label": "> 10 Years"}
+            ]
+          }
+        ]
+      },
+      {"name": "ceoCv", "component": "file", "colSpan": {"xs": 12, "md": 4}, "props": {"maxSizeMb": 5}},
+      {"name": "financeOfficerCv", "component": "file", "colSpan": {"xs": 12, "md": 4}, "props": {"maxSizeMb": 5}},
+      {"name": "programmeHeadCv", "component": "file", "colSpan": {"xs": 12, "md": 4}, "props": {"maxSizeMb": 5}},
+      {
+        "name": "preventionServices",
+        "component": "table",
+        "props": {"editMode": "dialog", "itemLabel": "service"},
+        "columns": [
+          {
+            "name": "service",
+            "component": "select",
+            "options": [
+              {"value": "Social Behaviour change communication (SBCC)", "label": "Social Behaviour change communication (SBCC)"},
+              {"value": "Condom promotion and distribution", "label": "Condom promotion and distribution"},
+              {"value": "Demand creation for HIV& AIDS services", "label": "Demand creation for HIV & AIDS services"},
+              {"value": "HIV Testing Services (HTS) – static", "label": "HIV Testing Services (HTS) – static"},
+              {"value": "HIV Testing Services (HTS) – mobile/outreach", "label": "HIV Testing Services (HTS) – mobile/outreach"},
+              {"value": "Linkage to care and prevention services", "label": "Linkage to care and prevention services"},
+              {"value": "Elimination  of Mother to Child Transmission (EMTCT)", "label": "Elimination of Mother to Child Transmission (EMTCT)"},
+              {"value": "Pre-exposure Prophylaxis", "label": "Pre-exposure Prophylaxis"},
+              {"value": "Post Exposure Prophylaxis (PEP)", "label": "Post Exposure Prophylaxis (PEP)"},
+              {"value": "STI prevention, screening and treatment", "label": "STI prevention, screening and treatment"},
+              {"value": "Screening and treatment of co morbidities", "label": "Screening and treatment of co morbidities"},
+              {"value": "Harm reduction", "label": "Harm reduction"},
+              {"value": "Medical Infection Control", "label": "Medical Infection Control"},
+              {"value": "Sexual Reproductive Health and Rights", "label": "Sexual Reproductive Health and Rights"},
+              {"value": "Anti-stigma and discrimination", "label": "Anti-stigma and discrimination"},
+              {"value": "GBV", "label": "GBV"},
+              {"value": "Skilling for economic empowerment", "label": "Skilling for economic empowerment"}
+            ]
+          },
+          {
+            "name": "targetGroups",
+            "component": "multiselect",
+            "options": [
+              {"value": "People Living with HIV (PLHIV)", "label": "People Living with HIV (PLHIV)"},
+              {
+                "value": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)",
+                "label": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)"
+              },
+              {"value": "AGYW", "label": "AGYW"},
+              {"value": "BodaBoda drivers", "label": "BodaBoda drivers"},
+              {"value": "OVC", "label": "OVC"},
+              {"value": "Truck drivers", "label": "Truck drivers"},
+              {"value": "Fishing communities", "label": "Fishing communities"},
+              {"value": "YAPS (aged 10-24yrs) – in school", "label": "YAPS (aged 10-24yrs) – in school"},
+              {"value": "YAPS (aged 10-24yrs) – out of school", "label": "YAPS (aged 10-24yrs) – out of school"},
+              {"value": "Sex workers", "label": "Sex workers"},
+              {"value": "People with Disabilities", "label": "People with Disabilities"},
+              {"value": "Workers in infrastructure", "label": "Workers in infrastructure"},
+              {"value": "The 50+ years", "label": "The 50+ years"},
+              {"value": "Multiple sexual partnerships", "label": "Multiple sexual partnerships"},
+              {"value": "Migrant workers/IDPs", "label": "Migrant workers/IDPs"},
+              {"value": "Uniformed service Men", "label": "Uniformed service Men"},
+              {
+                "value": "Persons in long-term sexual relationships (married couples, etc.)",
+                "label": "Persons in long-term sexual relationships (married couples, etc.)"
+              },
+              {"value": "Other Key population", "label": "Other Key population"}
+            ]
+          },
+          {"name": "areas", "component": "text", "placeholder": "e.g. Bunyoro, Hoima City, Central Ward"}
+        ]
+      },
+      {
+        "name": "careAndTreatmentServices",
+        "component": "table",
+        "props": {"editMode": "dialog", "itemLabel": "service"},
+        "columns": [
+          {
+            "name": "service",
+            "component": "select",
+            "options": [
+              {"value": "Antiretroviral Therapy (ART)", "label": "Antiretroviral Therapy (ART)"},
+              {"value": "Psychosocial support", "label": "Psychosocial support"},
+              {"value": "Home Based Care (HBC)", "label": "Home Based Care (HBC)"},
+              {"value": "TB screening and treatment", "label": "TB screening and treatment"},
+              {"value": "Nutrition assessment and support", "label": "Nutrition assessment and support"},
+              {"value": "Screening for non communicable diseases", "label": "Screening for non communicable diseases"},
+              {"value": "Positive prevention", "label": "Positive prevention"}
+            ]
+          },
+          {
+            "name": "targetGroups",
+            "component": "multiselect",
+            "options": [
+              {"value": "People Living with HIV (PLHIV)", "label": "People Living with HIV (PLHIV)"},
+              {
+                "value": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)",
+                "label": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)"
+              },
+              {"value": "AGYW", "label": "AGYW"},
+              {"value": "BodaBoda drivers", "label": "BodaBoda drivers"},
+              {"value": "OVC", "label": "OVC"},
+              {"value": "Truck drivers", "label": "Truck drivers"},
+              {"value": "Fishing communities", "label": "Fishing communities"},
+              {"value": "YAPS (aged 10-24yrs) – in school", "label": "YAPS (aged 10-24yrs) – in school"},
+              {"value": "YAPS (aged 10-24yrs) – out of school", "label": "YAPS (aged 10-24yrs) – out of school"},
+              {"value": "Sex workers", "label": "Sex workers"},
+              {"value": "People with Disabilities", "label": "People with Disabilities"},
+              {"value": "Workers in infrastructure", "label": "Workers in infrastructure"},
+              {"value": "The 50+ years", "label": "The 50+ years"},
+              {"value": "Multiple sexual partnerships", "label": "Multiple sexual partnerships"},
+              {"value": "Migrant workers/IDPs", "label": "Migrant workers/IDPs"},
+              {"value": "Uniformed service Men", "label": "Uniformed service Men"},
+              {
+                "value": "Persons in long-term sexual relationships (married couples, etc.)",
+                "label": "Persons in long-term sexual relationships (married couples, etc.)"
+              },
+              {"value": "Other Key population", "label": "Other Key population"}
+            ]
+          },
+          {
+            "name": "categories",
+            "component": "multiselect",
+            "options": [
+              {"value": "All target groups", "label": "All target groups"},
+              {"value": "0-14 years", "label": "0-14 years"},
+              {"value": "50+ years", "label": "50+ years"},
+              {"value": "AGYW and their partners", "label": "AGYW and their partners"},
+              {"value": "People With Disabilities (PWD)", "label": "People With Disabilities (PWD)"}
+            ]
+          },
+          {"name": "areas", "component": "text", "placeholder": "e.g. Bunyoro, Hoima City, Central Ward"}
+        ]
+      },
+      {
+        "name": "socialSupportServices",
+        "component": "table",
+        "props": {"editMode": "dialog", "itemLabel": "service"},
+        "columns": [
+          {
+            "name": "service",
+            "component": "select",
+            "options": [
+              {"value": "Economic empowerment", "label": "Economic empowerment"},
+              {"value": "Education/ education subsides", "label": "Education / education subsidies"},
+              {"value": "Health, water and sanitation", "label": "Health, water and sanitation"},
+              {"value": "Linkage to services", "label": "Linkage to services"},
+              {"value": "Peer support", "label": "Peer support"},
+              {"value": "Psychosocial, care and support, and shelter", "label": "Psychosocial, care and support, and shelter"},
+              {"value": "Advocacy and Human Rights", "label": "Advocacy and Human Rights"}
+            ]
+          },
+          {
+            "name": "targetGroups",
+            "component": "multiselect",
+            "options": [
+              {"value": "People Living with HIV (PLHIV)", "label": "People Living with HIV (PLHIV)"},
+              {
+                "value": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)",
+                "label": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)"
+              },
+              {"value": "AGYW", "label": "AGYW"},
+              {"value": "BodaBoda drivers", "label": "BodaBoda drivers"},
+              {"value": "OVC", "label": "OVC"},
+              {"value": "Truck drivers", "label": "Truck drivers"},
+              {"value": "Fishing communities", "label": "Fishing communities"},
+              {"value": "YAPS (aged 10-24yrs) – in school", "label": "YAPS (aged 10-24yrs) – in school"},
+              {"value": "YAPS (aged 10-24yrs) – out of school", "label": "YAPS (aged 10-24yrs) – out of school"},
+              {"value": "Sex workers", "label": "Sex workers"},
+              {"value": "People with Disabilities", "label": "People with Disabilities"},
+              {"value": "Workers in infrastructure", "label": "Workers in infrastructure"},
+              {"value": "The 50+ years", "label": "The 50+ years"},
+              {"value": "Multiple sexual partnerships", "label": "Multiple sexual partnerships"},
+              {"value": "Migrant workers/IDPs", "label": "Migrant workers/IDPs"},
+              {"value": "Uniformed service Men", "label": "Uniformed service Men"},
+              {
+                "value": "Persons in long-term sexual relationships (married couples, etc.)",
+                "label": "Persons in long-term sexual relationships (married couples, etc.)"
+              },
+              {"value": "Other Key population", "label": "Other Key population"}
+            ]
+          },
+          {
+            "name": "categories",
+            "component": "multiselect",
+            "options": [
+              {"value": "People Living with HIV (PLHIV)", "label": "People Living with HIV (PLHIV)"},
+              {"value": "Orphans and Vulnerable Children (OVC)", "label": "Orphans and Vulnerable Children (OVC)"},
+              {"value": "Adolescent Girls and Young Women (AGYW)", "label": "Adolescent Girls and Young Women (AGYW)"},
+              {"value": "People with Disabilities (PWD)", "label": "People with Disabilities (PWD)"}
+            ]
+          },
+          {"name": "areas", "component": "text", "placeholder": "e.g. Bunyoro, Hoima City, Central Ward"}
+        ]
+      },
+      {
+        "name": "systemsStrengtheningServices",
+        "component": "table",
+        "props": {"editMode": "dialog", "itemLabel": "service"},
+        "columns": [
+          {
+            "name": "service",
+            "component": "select",
+            "options": [
+              {"value": "Governance and Leadership at all levels", "label": "Governance and Leadership at all levels"},
+              {
+                "value": "Resource mobilization for programs & institutional operations",
+                "label": "Resource mobilization for programs & institutional operations"
+              },
+              {"value": "Management of data and information on HIV and AIDS", "label": "Management of data and information on HIV and AIDS"},
+              {"value": "Mainstreaming HIV and AIDS in all the organization’s work", "label": "Mainstreaming HIV and AIDS in all the organization’s work"},
+              {
+                "value": "Mainstreaming other concerns into the HIV and AIDS work of the organization",
+                "label": "Mainstreaming other concerns into the HIV and AIDS work of the organization"
+              }
+            ]
+          },
+          {
+            "name": "targetGroups",
+            "component": "multiselect",
+            "options": [
+              {"value": "People Living with HIV (PLHIV)", "label": "People Living with HIV (PLHIV)"},
+              {
+                "value": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)",
+                "label": "Families (pregnant women, their spouses, their babies, other children in the family, etc.)"
+              },
+              {"value": "AGYW", "label": "AGYW"},
+              {"value": "BodaBoda drivers", "label": "BodaBoda drivers"},
+              {"value": "OVC", "label": "OVC"},
+              {"value": "Truck drivers", "label": "Truck drivers"},
+              {"value": "Fishing communities", "label": "Fishing communities"},
+              {"value": "YAPS (aged 10-24yrs) – in school", "label": "YAPS (aged 10-24yrs) – in school"},
+              {"value": "YAPS (aged 10-24yrs) – out of school", "label": "YAPS (aged 10-24yrs) – out of school"},
+              {"value": "Sex workers", "label": "Sex workers"},
+              {"value": "People with Disabilities", "label": "People with Disabilities"},
+              {"value": "Workers in infrastructure", "label": "Workers in infrastructure"},
+              {"value": "The 50+ years", "label": "The 50+ years"},
+              {"value": "Multiple sexual partnerships", "label": "Multiple sexual partnerships"},
+              {"value": "Migrant workers/IDPs", "label": "Migrant workers/IDPs"},
+              {"value": "Uniformed service Men", "label": "Uniformed service Men"},
+              {
+                "value": "Persons in long-term sexual relationships (married couples, etc.)",
+                "label": "Persons in long-term sexual relationships (married couples, etc.)"
+              },
+              {"value": "Other Key population", "label": "Other Key population"}
+            ]
+          },
+          {
+            "name": "categories",
+            "component": "multiselect",
+            "options": [
+              {"value": "Systems Strengthening for this ORGANIZATION", "label": "Systems Strengthening for this ORGANIZATION"},
+              {"value": "Systems Strengthening for other ORGANIZATIONS", "label": "Systems Strengthening for other ORGANIZATIONS"}
+            ]
+          },
+          {"name": "areas", "component": "text", "placeholder": "e.g. Bunyoro, Hoima City, Central Ward"}
+        ]
+      },
+      {
+        "name": "sbccIssues",
+        "component": "multiselect",
+        "props": {"columns": 3},
+        "options": [
+          {"value": "hts", "label": "HTS"},
+          {"value": "youthFriendlyServices", "label": "Youth friendly services"},
+          {"value": "preventionOfEarlyMarriagesAndTeenagePregnancy", "label": "Prevention of early marriages and teenage pregnancy"},
+          {"value": "alcoholAndSubstanceAbuse", "label": "Alcohol and substance abuse"},
+          {"value": "casualSex", "label": "Casual sex"},
+          {"value": "stigmaAndDiscrimination", "label": "Stigma and discrimination"},
+          {"value": "demandCreationForHivAidsServices", "label": "Demand creation for HIV & AIDS Services"},
+          {
+            "value": "delayOfSexualDebutAmongAdolescentsAndYoungPeopleBelow15Yrs",
+            "label": "Delay of sexual debut among Adolescents and Young People below 15 yrs"
+          },
+          {"value": "sexualAndGenderBasedViolence", "label": "Sexual and Gender Based Violence"},
+          {"value": "socialCulturalAndGenderNormsBeliefsAndPractices", "label": "Social –cultural and gender norms, beliefs and practices"},
+          {"value": "riskReductionMessages", "label": "Risk reduction messages"},
+          {"value": "maleEngagement", "label": "Male engagement"},
+          {"value": "adherenceToTreatment", "label": "Adherence to treatment"},
+          {"value": "sexWork", "label": "Sex work"},
+          {"value": "condomPromotion", "label": "Condom promotion"},
+          {"value": "crossGenerationalSex", "label": "Cross generational sex"},
+          {"value": "multipleConcurrentSexualPartnerships", "label": "Multiple Concurrent Sexual Partnerships (MCP)"},
+          {"value": "positiveHealthDignityAndPrevention", "label": "Positive Health Dignity and Prevention"},
+          {"value": "safeMaleCircumcision", "label": "Safe Male Circumcision"},
+          {"value": "transactionalSex", "label": "Transactional sex"},
+          {"value": "violencePreventionAndManagement", "label": "Violence Prevention and management"},
+          {"value": "mutualFaithfulnessToOnePartner", "label": "Mutual faithfulness to one partner"},
+          {"value": "prep", "label": "PreP"},
+          {"value": "familyPlanning", "label": "Family Planning"},
+          {"value": "adolescentSexualReproductiveHealthAndRights", "label": "Adolescent Sexual Reproductive Health and Rights"},
+          {"value": "earlyChildhoodDevelopment", "label": "Early childhood development"},
+          {"value": "groupANC", "label": "Group ANC"},
+          {"value": "innovationsInMediaEntrepreneurship", "label": "Innovations in media, entrepreneurship etc."},
+          {"value": "peerProgramming", "label": "Peer programming"},
+          {"value": "lifeSkills", "label": "Life skills"}
+        ]
+      },
+      {"name": "sbccOtherIssues", "component": "text"},
+      {
+        "name": "annualWorkPlan",
+        "component": "file",
+        "description": "Scan and upload the summary of the annual work plan (PDF, at most 5 MB).",
+        "props": {"maxSizeMb": 5}
+      },
+      {"name": "areasOfOperation", "component": "text", "placeholder": "e.g. Hoima City, Hoima District"},
+      {
+        "name": "lastDistrictStakeholderMeeting",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "Last 3 months", "label": "Last 3 months"},
+          {"value": "Last 6 months", "label": "Last 6 months"},
+          {"value": "Last 12 months", "label": "Last 12 months"},
+          {"value": "More than 12 months ago", "label": "More than 12 months ago"}
+        ]
+      },
+      {
+        "name": "districtLinkages",
+        "component": "multiselect",
+        "options": [
+          {"value": "Attending District Aids Committe (DACs) meeting", "label": "Attending District AIDS Committee (DAC) meetings"},
+          {"value": "Technical review meeting at district", "label": "Technical review meeting at district"},
+          {"value": "Implementing partners meeting", "label": "Implementing partners meeting"},
+          {"value": "Submitting M & E reports", "label": "Submitting M & E reports"},
+          {"value": "Supervision", "label": "Supervision"}
+        ]
+      },
+      {
+        "name": "stakeholderLinkages",
+        "component": "multiselect",
+        "options": [
+          {"value": "Local Government", "label": "Local Government"},
+          {"value": "Central Government", "label": "Central Government"},
+          {"value": "Civil society organisations", "label": "Civil society organisations"},
+          {"value": "Private Sector", "label": "Private Sector"},
+          {"value": "Religious Institutions", "label": "Religious Institutions"},
+          {"value": "Cultural Institutions", "label": "Cultural Institutions"},
+          {"value": "Media", "label": "Media"}
+        ]
+      },
+      {"name": "hasMePlan", "component": "radio", "colSpan": {"xs": 12, "md": 6}, "options": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}]},
+      {"name": "mePlan", "component": "file", "colSpan": {"xs": 12, "md": 6}, "props": {"maxSizeMb": 5}, "visibleWhen": {"field": "hasMePlan", "eq": "Yes"}},
+      {
+        "name": "quarterlyReportsOnHivAids",
+        "component": "select",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [
+          {"value": "4 reports", "label": "4 reports"},
+          {"value": "3 reports", "label": "3 reports"},
+          {"value": "2 reports", "label": "2 reports"},
+          {"value": "1 report", "label": "1 report"},
+          {"value": "None", "label": "None"}
+        ]
+      },
+      {
+        "name": "submitsReportsToLineMinistry",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}]
+      },
+      {
+        "name": "hasAuditedAccounts",
+        "component": "radio",
+        "colSpan": {"xs": 12, "md": 6},
+        "options": [{"value": "Yes", "label": "Yes"}, {"value": "No", "label": "No"}]
+      },
+      {
+        "name": "auditOpinionPage",
+        "component": "file",
+        "colSpan": {"xs": 12, "md": 6},
+        "props": {"maxSizeMb": 5},
+        "visibleWhen": {"field": "hasAuditedAccounts", "eq": "Yes"}
+      },
+      {"name": "externalFunding", "component": "number", "colSpan": {"xs": 12, "md": 4}, "description": "Annual funding from outside Uganda."},
+      {"name": "domesticFunding", "component": "number", "colSpan": {"xs": 12, "md": 4}, "description": "Annual funding from within Uganda."},
+      {
+        "name": "totalFunding",
+        "component": "number",
+        "colSpan": {"xs": 12, "md": 4},
+        "behavior": {"mode": "calculated", "expression": {"add": [{"field": "externalFunding"}, {"field": "domesticFunding"}]}}
+      }
+    ]
+  },
+  "rules": [
+    {"id": "objectives-required", "type": "validation", "target": "objectives", "rule": {"required": true}, "message": "Add at least one objective."},
+    {
+      "id": "permit-expiry-required",
+      "type": "validation",
+      "target": "operationalPermitExpiryDate",
+      "when": {"field": "hasOperationalPermit", "eq": "Yes"},
+      "rule": {"required": true},
+      "message": "Give the date the operational permit expires."
+    }
+  ],
+  "subforms": [
+    {
+      "id": "reviews",
+      "form": "accreditation-review",
+      "label": "Technical reviews",
+      "description": "The reviewers' checklist for this application.",
+      "columns": ["overallScore", "recommendation", "comments"]
+    },
+    {
+      "id": "annualReports",
+      "form": "accreditation-annual-report",
+      "label": "Annual reports",
+      "description": "One report per financial year.",
+      "columns": ["period", "report"]
+    }
+  ],
+  "permissions": {"view": {"roles": ["accreditation-reviewer", "accreditation-endorser", "accreditation-approver"]}},
+  "workflow": {
+    "states": ["draft", "submitted", "returned", "reviewed", "endorsed", "approved", "rejected"],
+    "initial": "draft",
+    "editableStates": ["draft", "returned"],
+    "transitions": [
+      {"from": ["draft", "returned"], "to": "submitted", "action": "submit", "label": "Submit application"},
+      {"from": "submitted", "to": "reviewed", "action": "accept", "label": "Accept (technical review)", "authorization": {"roles": ["accreditation-reviewer"]}},
+      {
+        "from": ["submitted", "reviewed", "endorsed"],
+        "to": "returned",
+        "action": "return",
+        "label": "Return for corrections",
+        "requireComment": true,
+        "authorization": {"roles": ["accreditation-reviewer", "accreditation-endorser", "accreditation-approver"]}
+      },
+      {
+        "from": ["submitted", "reviewed", "endorsed"],
+        "to": "rejected",
+        "action": "reject",
+        "label": "Reject",
+        "requireComment": true,
+        "authorization": {"roles": ["accreditation-reviewer", "accreditation-endorser", "accreditation-approver"]}
+      },
+      {"from": "reviewed", "to": "endorsed", "action": "endorse", "label": "Endorse", "authorization": {"roles": ["accreditation-endorser"]}},
+      {"from": "endorsed", "to": "approved", "action": "approve", "label": "Approve accreditation", "authorization": {"roles": ["accreditation-approver"]}}
+    ]
+  }
+}
