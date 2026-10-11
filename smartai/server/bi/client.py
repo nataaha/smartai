@@ -2,7 +2,10 @@
 
 Signs in with `/api/v1/security/login`, keeps the access token and a CSRF token
 (guest tokens and embedding are POSTs Superset protects with both) and signs in
-again once when a token is refused. One client per configuration, connected on
+again once when a token is refused. The CSRF token is bound to Superset's session
+cookie, which is sent explicitly: a cookie jar drops it whenever its policy says
+so (a `Secure` cookie over the plain-HTTP `internal_url`, a domain set for the
+browser's host), and Superset then answers "The CSRF session token is missing". One client per configuration, connected on
 first use, so the API boots while Superset is down.
 """
 
@@ -27,12 +30,12 @@ class SupersetClient:
         self._http: Optional[httpx.AsyncClient] = None
         self._token: Optional[str] = None
         self._csrf: Optional[str] = None
+        self._cookies: dict[str, str] = {}
         self._lock = asyncio.Lock()
 
     @property
     def http(self) -> httpx.AsyncClient:
         if self._http is None:
-            # Keeps Superset's session cookie, which the CSRF token is bound to.
             self._http = httpx.AsyncClient(
                 base_url=self.settings.api_url,
                 timeout=self.settings.timeout,
@@ -52,7 +55,12 @@ class SupersetClient:
         except httpx.HTTPError as exc:
             raise SupersetUnavailableError(f"Superset did not answer: {exc}") from exc
 
+    def _keep_cookies(self, response: httpx.Response) -> None:
+        self._cookies.update({name: value for name, value in response.cookies.items()})
+
     async def _login(self) -> None:
+        self._cookies = {}
+        self.http.cookies.clear()
         response = await self._send(
             "POST",
             "/api/v1/security/login",
@@ -68,13 +76,17 @@ class SupersetClient:
         if response.status_code != 200:
             raise SupersetRequestError("Superset refused the service account (superset.username / password).")
         self._token = response.json()["access_token"]
+        self._keep_cookies(response)
         csrf = await self._send("GET", "/api/v1/security/csrf_token/", headers=self._auth())
+        self._keep_cookies(csrf)
         self._csrf = csrf.json().get("result") if csrf.status_code == 200 else None
 
     def _auth(self) -> dict[str, str]:
         headers = {"Authorization": f"Bearer {self._token}"}
         if self._csrf:
             headers["X-CSRFToken"] = self._csrf
+        if self._cookies:
+            headers["Cookie"] = "; ".join(f"{name}={value}" for name, value in self._cookies.items())
         return headers
 
     async def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
@@ -84,6 +96,7 @@ class SupersetClient:
                     await self._login()
                 headers = self._auth()
             response = await self._send(method, path, headers=headers, **kwargs)
+            self._keep_cookies(response)
             if response.status_code in (401, 422) and attempt == 0:
                 # Expired access token (401) or CSRF token (400/422 on POSTs): sign in again.
                 self._token = None

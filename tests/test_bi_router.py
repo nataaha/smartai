@@ -75,11 +75,19 @@ class FakeSuperset:
         if request.headers.get("Authorization") != f"Bearer tok{self.logins}":
             return httpx.Response(401, json={"msg": "Token has expired"})
         if path == "/api/v1/security/csrf_token/":
-            return httpx.Response(200, json={"result": "csrf"})
+            # Bound to the session cookie; `Secure` like behind TLS, while the API calls
+            # Superset over plain HTTP (a cookie jar would not send it back).
+            return httpx.Response(
+                200,
+                json={"result": "csrf"},
+                headers={"Set-Cookie": f"session=s{self.logins}; Secure; HttpOnly; Path=/; SameSite=Lax"},
+            )
         if path == "/api/v1/dashboard/":
             return httpx.Response(200, json={"result": self.dashboards, "count": len(self.dashboards)})
         if path.endswith("/embedded"):
             assert request.headers["X-CSRFToken"] == "csrf"
+            if f"session=s{self.logins}" not in request.headers.get("Cookie", ""):
+                return httpx.Response(400, json={"errors": [{"message": "400 Bad Request: The CSRF session token is missing."}]})
             dashboard_id = int(path.split("/")[4])
             uuid = self.embedded.setdefault(dashboard_id, f"emb-{dashboard_id}")
             return httpx.Response(200, json={"result": {"uuid": uuid, "dashboard_id": str(dashboard_id)}})

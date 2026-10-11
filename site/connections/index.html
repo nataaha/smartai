@@ -1,0 +1,2025 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bombeke Beyond Data Platform — data integration, infrastructure mapping, forms and planning.">
+      
+      
+      
+        <link rel="canonical" href="https://nataaha.github.io/smartai/connections/">
+      
+      
+        <link rel="prev" href="../form-builder/">
+      
+      
+        <link rel="next" href="../superset/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Connections (HTTP, DHIS2) - SmartAI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#connections" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="SmartAI" class="md-header__button md-logo" aria-label="SmartAI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 15a3 3 0 0 1 3 3 3 3 0 0 1-3 3 2.99 2.99 0 0 1-2.83-2H14v-2h1.17c.41-1.17 1.52-2 2.83-2m0 2a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1m0-9a1.43 1.43 0 0 0 1.43-1.43 1.43 1.43 0 1 0-2.86 0A1.43 1.43 0 0 0 18 8m0-5.43a4 4 0 0 1 4 4C22 9.56 18 14 18 14s-4-4.44-4-7.43a4 4 0 0 1 4-4M8.83 17H10v2H8.83A2.99 2.99 0 0 1 6 21a3 3 0 0 1-3-3c0-1.31.83-2.42 2-2.83V14h2v1.17c.85.3 1.53.98 1.83 1.83M6 17a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1M6 3a3 3 0 0 1 3 3c0 1.31-.83 2.42-2 2.83V10H5V8.83A2.99 2.99 0 0 1 3 6a3 3 0 0 1 3-3m0 2a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1m5 14v-2h2v2zm-4-6H5v-2h2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SmartAI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Connections (HTTP, DHIS2)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nataaha/smartai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nataaha/smartai
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="SmartAI" class="md-nav__button md-logo" aria-label="SmartAI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 15a3 3 0 0 1 3 3 3 3 0 0 1-3 3 2.99 2.99 0 0 1-2.83-2H14v-2h1.17c.41-1.17 1.52-2 2.83-2m0 2a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1m0-9a1.43 1.43 0 0 0 1.43-1.43 1.43 1.43 0 1 0-2.86 0A1.43 1.43 0 0 0 18 8m0-5.43a4 4 0 0 1 4 4C22 9.56 18 14 18 14s-4-4.44-4-7.43a4 4 0 0 1 4-4M8.83 17H10v2H8.83A2.99 2.99 0 0 1 6 21a3 3 0 0 1-3-3c0-1.31.83-2.42 2-2.83V14h2v1.17c.85.3 1.53.98 1.83 1.83M6 17a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1M6 3a3 3 0 0 1 3 3c0 1.31-.83 2.42-2 2.83V10H5V8.83A2.99 2.99 0 0 1 3 6a3 3 0 0 1 3-3m0 2a1 1 0 0 0-1 1 1 1 0 0 0 1 1 1 1 0 0 0 1-1 1 1 0 0 0-1-1m5 14v-2h2v2zm-4-6H5v-2h2z"/></svg>
+
+    </a>
+    SmartAI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nataaha/smartai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nataaha/smartai
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using the app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../form-builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designing forms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connections (HTTP, DHIS2)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connections (HTTP, DHIS2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#http-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#who-can-do-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who can do what
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-an-http-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating an HTTP connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-clickhouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In ClickHouse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In ClickHouse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Views
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#moving-from-the-per-type-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from the per-type tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#form-fields-backed-by-a-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Form fields backed by a connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fhir-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FHIR connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hl7-v2-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HL7 v2 connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dhis2-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHIS2 connections
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DHIS2 connections">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#imported-from-the-config-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Imported from the config file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../superset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboards & Superset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Casdoor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Users & access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ci-cd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CI/CD & GitHub Pages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#http-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#who-can-do-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who can do what
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#creating-an-http-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating an HTTP connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-clickhouse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In ClickHouse
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In ClickHouse">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#views" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Views
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#moving-from-the-per-type-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from the per-type tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#form-fields-backed-by-a-connection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Form fields backed by a connection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fhir-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FHIR connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hl7-v2-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HL7 v2 connections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dhis2-connections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DHIS2 connections
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DHIS2 connections">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#imported-from-the-config-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Imported from the config file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="connections">Connections<a class="headerlink" href="#connections" title="Permanent link">&para;</a></h1>
+<p>A <strong>connection</strong> is a data source the platform knows about. It can be used two ways, and
+its <strong>Used for</strong> setting says which:</p>
+<ul>
+<li><strong>Pulling data</strong> — on a schedule, its records stream into ClickHouse.</li>
+<li><strong>Form lookups</strong> — form fields query it: a search field picks a value from it, a text
+  field checks a value against it (see <a href="#form-fields-backed-by-a-connection">Form fields backed by a connection</a>).</li>
+<li><strong>Both</strong>.</li>
+</ul>
+<p><strong>Integrations</strong> in the web app manages two types side by side, with the same permissions,
+schedules, run history and start/stop/run-now controls:</p>
+<ul>
+<li>an <strong>HTTP connection</strong> reads any HTTP(S) JSON API. It needs no code: you describe the
+  request, where the records are in the response, how the API pages, how to ask only for what
+  changed, and how to search it. Every HTTP connection runs through the same workflow, source
+  and pipeline; nothing is specific to one API.</li>
+<li>a <strong>DHIS2 connection</strong> reads a DHIS2 server: aggregate data values, tracker events and
+  enrollments, and metadata (see <a href="#dhis2-connections">DHIS2 connections</a>).</li>
+<li>a <strong>FHIR connection</strong> reads a FHIR R4 server — patients, encounters, observations and any
+  other resource type, plus organisations, locations and practitioners as lookup lists — and
+  lets coded form fields pick from its ValueSets (see <a href="#fhir-connections">FHIR connections</a>).</li>
+<li>an <strong>HL7 v2 connection</strong> receives the messages a system pushes to the MLLP listener —
+  ADT, ORU results and more (see <a href="#hl7-v2-connections">HL7 v2 connections</a>).</li>
+</ul>
+<p>Whatever the type, everything lands in three shared ClickHouse tables (see
+<a href="#in-clickhouse">In ClickHouse</a>): <code>connections</code>, <code>connection_metadata</code> and <code>connection_data</code>.</p>
+<h2 id="http-connections">HTTP connections<a class="headerlink" href="#http-connections" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  UI["Web app&lt;br/&gt;Connections"] -- "/connections" --&gt; API[ConnectionService]
+  API --&gt; PG[("PostgreSQL&lt;br/&gt;connections&lt;br/&gt;connection_runs")]
+  API -- "mirror · views" --&gt; CHC[("ClickHouse connections")]
+  API -- "schedule http-&amp;lt;id&amp;gt;" --&gt; T[Temporal]
+  T --&gt; WF[HttpPullWorkflow]
+  WF -- "pages, retries" --&gt; SRC[(HTTP API)]
+  WF --&gt; RAW{{http.raw.records}}
+  RAW --&gt; P["pipeline: normalise · dedup"]
+  P --&gt; CHD[("ClickHouse connection_data")]
+  P --&gt; CHM[("ClickHouse connection_metadata")]
+  P --&gt; TS[(Typesense)]
+  P --&gt; REJ{{http.rejected.records}}</code></pre>
+<h2 id="who-can-do-what">Who can do what<a class="headerlink" href="#who-can-do-what" title="Permanent link">&para;</a></h2>
+<p>Connections belong to the Casdoor organisation of the person who created them; only that
+organisation sees and runs them (administrators of the <code>built-in</code> organisation see every
+organisation's). What each person may do comes from Casdoor permissions:</p>
+<table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Allows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>workflow:view</code></td>
+<td>See connections, their status and run history.</td>
+</tr>
+<tr>
+<td><code>workflow:create</code></td>
+<td>Create connections and test unsaved ones.</td>
+</tr>
+<tr>
+<td><code>workflow:update</code></td>
+<td>Edit connections (and test them).</td>
+</tr>
+<tr>
+<td><code>workflow:delete</code></td>
+<td>Delete connections with their schedule and history.</td>
+</tr>
+<tr>
+<td><code>workflow:run</code></td>
+<td>Start and stop the schedule, run now, rebuild the search index.</td>
+</tr>
+<tr>
+<td><code>workflow:*</code></td>
+<td>All of the above.</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>workflow-admin</code> role and organisation administrators get all of them. People without
+<code>workflow:view</code> do not see <strong>Integrations</strong> in the sidebar. They apply to both connection
+types. Looking values up from a form needs none of them: anyone signed in to the
+connection's organisation can (a connection of the global administrators serves every
+organisation).</p>
+<h2 id="creating-an-http-connection">Creating an HTTP connection<a class="headerlink" href="#creating-an-http-connection" title="Permanent link">&para;</a></h2>
+<p><strong>Integrations → New HTTP connection</strong> opens the editor:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What to fill in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connection</strong></td>
+<td>A name; what it is <strong>used for</strong> (pulling data, form lookups only, or both); whether to <strong>index its metadata</strong> in Typesense for fast search; how often to pull (60 = hourly) and whether to start the schedule now. Runs never overlap: a run still going when the next is due is left to finish. A <em>forms only</em> connection is never pulled.</td>
+</tr>
+<tr>
+<td><strong>Source</strong></td>
+<td><code>GET</code> or <code>POST</code>, the URL, query parameters, headers and a JSON body (POST).</td>
+</tr>
+<tr>
+<td><strong>Authentication</strong></td>
+<td>None, a bearer token, a username and password, or an API key sent in a header or the query string. The secret is encrypted before it is stored and is never shown again; leave the field empty when editing to keep it.</td>
+</tr>
+<tr>
+<td><strong>Records</strong></td>
+<td>The dotted path to the record list (<code>data</code>, <code>results.items</code>; empty means the whole response), the record's id (empty: a hash of the record), and a version field such as <code>updated_at</code> (unchanged re-reads are skipped).</td>
+</tr>
+<tr>
+<td><strong>Pagination</strong></td>
+<td>Single request, page number (<code>?page=2</code>), offset/limit, a cursor taken from the response, or a next-page link (from the body or the <code>Link</code> header). Page and offset styles stop at the first short page. <em>Max pages</em> caps one run; the rest is read next run.</td>
+</tr>
+<tr>
+<td><strong>Incremental pulls</strong></td>
+<td><em>Since the last run started</em>, or <em>since the newest value of a field</em> seen so far. The position (the watermark) is sent in a query parameter, or wherever you put <code>{{watermark}}</code> in a parameter, header or the body, formatted as <code>iso</code>, <code>date</code>, <code>epoch</code>, <code>epoch_ms</code>, <code>raw</code> or a <code>strftime</code> pattern. An overlap re-reads a little behind it.</td>
+</tr>
+<tr>
+<td><strong>ClickHouse</strong></td>
+<td>Whether the records are <strong>data</strong> (facts: <code>connection_data</code>) or <strong>a lookup list</strong> (facilities, products, codes: <code>connection_metadata</code>), the resource name that tags them, and which record fields to promote to columns — label, code and parent for a lookup list; item, location, period, value and date for data. <em>Also define a typed view</em> maps fields onto columns of a view of your own; after a test, <em>Use the sample's fields</em> proposes the columns.</td>
+</tr>
+<tr>
+<td><strong>Form lookups</strong></td>
+<td><em>Answer live lookups</em>: the search request form fields send as the user types — the URL (default: the source URL), the parameter carrying the search text (or <code>{{q}}</code> anywhere in a parameter), an optional parameter fetching one id (<code>{{id}}</code>), a limit parameter, the path to the results and which fields hold an option's value and label. The connection's authentication applies. Required for a <em>forms only</em> connection.</td>
+</tr>
+<tr>
+<td><strong>Retries</strong></td>
+<td>Attempts per request (429, 5xx and network errors are retried with exponential backoff, honouring <code>Retry-After</code>) and per run (Temporal re-runs a failed pull).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Test</strong> fetches the first page with what is on screen — nothing is saved or written — and
+shows the HTTP status, how many records it found, a sample, and the typed rows your view
+would produce.</p>
+<h2 id="running">Running<a class="headerlink" href="#running" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The schedule starts when the connection is saved (unless you untick it) and runs on the
+  Temporal worker.</li>
+<li><strong>Stop</strong> pauses the schedule and cancels a pull in progress; <strong>Start</strong> resumes it.</li>
+<li><strong>Run now</strong> starts a pull straight away, also for a stopped connection.</li>
+<li>The connection page shows what the connection is used for and offers, the last error and
+  the run history: when each run started, how it was triggered, how many records and pages
+  it read, and where it left the watermark.</li>
+<li>The watermark only moves after a run that published everything. A failed or cancelled run
+  leaves it, so the next run reads the same window again. Changing the incremental settings
+  resets it.</li>
+</ul>
+<p>This holds for both connection types; a DHIS2 connection has a schedule, a <strong>Run now</strong> and a
+watermark per stream. A <em>forms only</em> connection has no schedule and cannot be run.</p>
+<h2 id="in-clickhouse">In ClickHouse<a class="headerlink" href="#in-clickhouse" title="Permanent link">&para;</a></h2>
+<p>Every connection — HTTP, DHIS2, FHIR or HL7 v2 — writes to the same three tables (in <code>connections.database</code>, default
+<code>clickhouse.database</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>One row per</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>connections</code></td>
+<td>connection — a mirror of the Postgres registry</td>
+<td><code>id</code></td>
+</tr>
+<tr>
+<td><code>connection_metadata</code></td>
+<td>reference object: a DHIS2 data element, org unit, program …; an HTTP connection's lookup-list record</td>
+<td><code>(connection_id, resource, id)</code></td>
+</tr>
+<tr>
+<td><code>connection_data</code></td>
+<td>fact: a DHIS2 data value, event data value or enrollment; an HTTP connection's record</td>
+<td><code>(connection_id, data_type, record_key)</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code>connections</code></strong> — <code>id</code>, <code>organization</code>, <code>name</code>, <code>type</code> (<code>http</code>/<code>dhis2</code>), <code>usage</code>
+(<code>pull</code>/<code>forms</code>/<code>both</code>), <code>source</code> (the URL it reads, no query string), <code>source_id</code> (the tag
+in its rows: a DHIS2 connection's source id, an HTTP connection's id), <code>description</code>,
+<code>capabilities</code> (<code>pull</code>, <code>forms</code>, <code>data</code>, <code>metadata</code>, <code>live_query</code>, <code>search_index</code>),
+<code>status</code>, <code>spec</code> (JSON, no secrets), <code>deleted</code>, <code>updated_at</code>. The API writes it on every
+change; the worker brings it in line with Postgres when it starts.</p>
+<p><strong><code>connection_metadata</code></strong> — <code>connection_id</code>, <code>source_id</code>, <code>connection_type</code>, <code>resource</code>,
+<code>id</code>, <code>name</code>, <code>code</code>, <code>parent_id</code>, <code>path</code>, <code>level</code>, <code>value_type</code>, <code>type</code>, <code>payload</code>,
+<code>created_at</code>, <code>last_updated</code>, <code>deleted</code>, <code>run_id</code>, <code>ingested_at</code>.</p>
+<p><strong><code>connection_data</code></strong> — <code>connection_id</code>, <code>source_id</code>, <code>connection_type</code>, <code>data_type</code>,
+<code>record_key</code>, <code>version</code>, <code>item_id</code> (DHIS2: data element), <code>location_id</code> (DHIS2: org unit),
+<code>period</code>, <code>value</code>, <code>occurred_at</code>, <code>created_at</code>, <code>last_updated</code>, <code>deleted</code>, <code>payload</code>,
+<code>run_id</code>, <code>ingested_at</code>.</p>
+<p><code>payload</code> is the record exactly as the source sent it, in a native <code>JSON</code> column (ClickHouse
+25.3 or later): any path can be read without parsing, e.g.
+<code>payload.categoryOptionCombo</code> or <code>payload.address.town</code>. The promoted columns are the ones
+queries filter, join and sort on. Both data tables are
+<code>ReplacingMergeTree(last_updated, deleted)</code>: re-reads collapse to the newest version of a
+row, and a row whose newest version is deleted disappears under <code>FINAL</code>. Join to the mirror
+on <code>connection_id = connections.id</code> for names and organisations.</p>
+<h3 id="views">Views<a class="headerlink" href="#views" title="Permanent link">&para;</a></h3>
+<p>Nothing else is stored; everything else is a view over these tables:</p>
+<ul>
+<li><strong>DHIS2</strong> — <code>dhis2_data_elements</code>, <code>dhis2_category_option_combos</code>, <code>dhis2_org_units</code>,
+  <code>dhis2_data_sets</code>, <code>dhis2_data_set_elements</code>, <code>dhis2_programs</code>, <code>dhis2_program_stages</code>,
+  <code>dhis2_tracked_entity_attributes</code>, and <code>dhis2_data_enriched</code> — the current, non-deleted
+  facts with data element, org unit, category option combo, program and stage names attached
+  and <code>value_numeric</code>. Superset and the natural-language query agent read these.</li>
+<li><strong>FHIR</strong> — <code>fhir_patients</code>, <code>fhir_encounters</code>, <code>fhir_observations</code> (with
+  <code>value_numeric</code> and <code>unit</code>), <code>fhir_conditions</code>, <code>fhir_organizations</code>, <code>fhir_locations</code>,
+  <code>fhir_practitioners</code>, with patient and encounter ids taken from the references.</li>
+<li><strong>HL7 v2</strong> — <code>hl7_messages</code>, <code>hl7_observations</code> (with <code>value_numeric</code>), <code>hl7_patients</code>.</li>
+<li><strong>An HTTP connection's typed view</strong> — named in its <em>ClickHouse</em> section: <code>_connection_id</code>,
+  <code>_record_key</code>, <code>_fetched_at</code> and your columns, read from the payload and cast. Column
+  types: <code>String</code>, <code>LowCardinality(String)</code>, <code>Int32</code>, <code>Int64</code>, <code>UInt64</code>, <code>Float64</code>, <code>Bool</code>,
+  <code>Date</code>, <code>DateTime64(3, 'UTC')</code>, <code>UUID</code>, each also <code>Nullable(...)</code>; a value that does not
+  fit is <code>NULL</code> (or the type's zero when the column is not <code>Nullable</code>). A view name belongs
+  to one connection.</li>
+</ul>
+<h3 id="moving-from-the-per-type-tables">Moving from the per-type tables<a class="headerlink" href="#moving-from-the-per-type-tables" title="Permanent link">&para;</a></h3>
+<p>Earlier versions wrote <code>dhis2_data</code>, <code>dhis2_metadata</code>, <code>http_records</code>, a typed table per
+mapping, and — the older <code>/sync-data</code> ingestion — <code>dhis2.dhis2_data_values</code> /
+<code>dhis2.dhis2_metadata</code>. <code>bootstrap.sh</code> runs</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.migrate<span class="w">   </span><span class="c1"># --dry-run, --keep, --force, --legacy-database dhis2, --legacy-source default</span>
+</code></pre></div>
+<p>before the pipelines start. It copies every row into the shared tables — rebuilt as the
+source record it came from and run through today's normalisers, so it is exactly what a fresh
+pull would write — turns mapped tables into views, recreates the <code>dhis2_*</code> views over the new
+tables, and drops the old tables. Rows are matched to connections through Postgres (DHIS2 by
+source id; the <code>/sync-data</code> tables to the DHIS2 connection with source id <code>default</code>). A
+table with rows no connection claims is kept and reported, unless <code>--force</code>. Running it
+again does nothing once the old tables are gone. The Postgres tables <code>http_connections</code> /
+<code>http_connection_runs</code> are renamed to <code>connections</code> / <code>connection_runs</code> when the API or the
+worker starts.</p>
+<h2 id="form-fields-backed-by-a-connection">Form fields backed by a connection<a class="headerlink" href="#form-fields-backed-by-a-connection" title="Permanent link">&para;</a></h2>
+<p>A connection used for <em>forms</em> or <em>both</em> appears in the form builder. Two kinds of field use
+it (see <a href="../form-builder/#fields-backed-by-a-connection">Form builder</a>):</p>
+<ul>
+<li>a <strong>Search</strong> field — a typeahead that stores the chosen option's value (an org unit id, a
+  facility code). It can be narrowed to the children of another field's value (facilities
+  of the chosen district).</li>
+<li>a <strong>Short text</strong> field with <strong>Check against a connection</strong> — the value is typed freely and
+  must be one the connection knows (a national id, a registration number).</li>
+</ul>
+<p>Each looks values up one of three ways:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Asks</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Live, from the source</strong></td>
+<td>the API itself: DHIS2's metadata API (<code>identifiable:token</code> search), a FHIR server's search (or <code>ValueSet/$expand</code>), or an HTTP connection's lookup request. Answers are cached in Valkey for <code>connections.lookup_cache_seconds</code>.</td>
+<td>DHIS2, FHIR, or an HTTP connection with a lookup request</td>
+</tr>
+<tr>
+<td><strong>Stored copy (ClickHouse)</strong></td>
+<td><code>connection_metadata</code> — what the scheduled pulls brought in. Works while the source is offline.</td>
+<td>the connection pulls metadata</td>
+</tr>
+<tr>
+<td><strong>Search index (Typesense)</strong></td>
+<td>the same rows in Typesense: typo-tolerant, fast on large lists.</td>
+<td><em>Index its metadata</em> on, and a <code>search:</code> section</td>
+</tr>
+</tbody>
+</table>
+<p>The server checks every submitted value again — values the connection does not know are
+rejected with the field's message. If the source cannot be asked, a draft still saves but a
+submission is refused until it can.</p>
+<h2 id="fhir-connections">FHIR connections<a class="headerlink" href="#fhir-connections" title="Permanent link">&para;</a></h2>
+<p>A FHIR connection reads a FHIR R4 server's REST API (R4B and R5 servers answer the same
+searches). Each run searches every configured resource type with
+<code>_lastUpdated=gt&lt;watermark&gt;</code>, pages through the Bundles' <code>next</code> links and publishes the
+resources to Kafka; the always-on FHIR pipeline lands them in the shared tables.</p>
+<pre class="mermaid"><code>flowchart LR
+  UI["Web app&lt;br/&gt;Connections"] -- "/connections" --&gt; API[ConnectionService]
+  API --&gt; PG[("PostgreSQL&lt;br/&gt;connections (type fhir)")]
+  API -- "schedule fhir-&amp;lt;id&amp;gt;" --&gt; T[Temporal]
+  T --&gt; WF[FhirPullWorkflow]
+  WF -- "_lastUpdated=gt…, Bundle paging" --&gt; F[(FHIR server)]
+  WF --&gt; RAW{{fhir.raw.resources}}
+  RAW --&gt; P["pipeline: normalise · dedup"]
+  P --&gt; CHD[("ClickHouse connection_data")]
+  P --&gt; CHM[("ClickHouse connection_metadata")]
+  P --&gt; TS[(Typesense)]
+  P --&gt; REJ{{fhir.rejected.resources}}</code></pre>
+<p><strong>Integrations → New FHIR connection</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What to fill in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connection</strong></td>
+<td>A name, what it is used for, whether to index its lookup lists in Typesense, how often to pull and whether to start the schedule now.</td>
+</tr>
+<tr>
+<td><strong>FHIR server</strong></td>
+<td>The base URL (where <code>/metadata</code> and <code>/Patient</code> live) and how to sign in: none, username and password, a bearer token, or <strong>OAuth2 client credentials</strong> — SMART Backend Services with a client secret: the token URL, client id and scope (default <code>system/*.read</code>); a token is fetched at the start of each run. Secrets are stored encrypted.</td>
+</tr>
+<tr>
+<td><strong>What to read</strong></td>
+<td>One FHIR search per line — <code>Patient</code>, <code>Observation?category=vital-signs</code>, <code>Encounter?status=finished</code>. Administrative resources (Organization, Location, Practitioner, PractitionerRole, HealthcareService, Device, Medication, …) become <strong>lookup lists</strong> in <code>connection_metadata</code>; everything else is <strong>data</strong> in <code>connection_data</code>. Prefix a line with <code>metadata:</code> or <code>data:</code> to choose. <strong>ValueSets</strong> — canonical URLs coded form fields can pick from. The first run reads from <em>First run from</em> (empty: everything); later runs re-read <em>Overlap</em> seconds behind the last.</td>
+</tr>
+<tr>
+<td><strong>Advanced</strong></td>
+<td>Page size (<code>_count</code>), max pages per resource and run, timeout, attempts per request and per run.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Test</strong> reads the server's CapabilityStatement — FHIR version, software, the server's
+clock, and any resource type it does not list — and the first page of the first resource type.</p>
+<p>How a resource becomes a row:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Data resources</th>
+<th>Lookup lists</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data_type</code> / <code>resource</code></td>
+<td>the resource type</td>
+<td>the resource type</td>
+</tr>
+<tr>
+<td><code>record_key</code> / <code>id</code></td>
+<td>the resource id</td>
+<td>the resource id</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td>the coded concept: <code>code</code>, <code>vaccineCode</code>, the medication, the encounter <code>class</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>location_id</code> / <code>parent_id</code></td>
+<td>location, service provider, performer or managing organisation</td>
+<td><code>partOf</code> / <code>organization</code></td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td><code>value[x]</code> (a quantity's number, a concept's code), else the clinical or plain status (a patient: gender)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>occurred_at</code></td>
+<td>the clinical time: <code>effective[x]</code>, <code>period.start</code>, <code>onset[x]</code>, <code>authoredOn</code>, … (a patient: birth date)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>name</code>, <code>code</code></td>
+<td>—</td>
+<td>the name (or title, HumanName), the first identifier</td>
+</tr>
+<tr>
+<td><code>last_updated</code></td>
+<td><code>meta.lastUpdated</code>, in UTC</td>
+<td>the same</td>
+</tr>
+</tbody>
+</table>
+<p>The watermark is the server's clock (<code>Date</code> header) when the run's first search was
+answered, so changes made during a run are read next time. Changing the server or the resource
+list reads everything again. Deletions are not detected (FHIR searches do not return deleted
+resources). For form fields, a FHIR connection looks up its lookup-list resources and
+<code>Patient</code> by name (<code>name:contains</code>) or id, narrowed by <code>partof</code> for organisations and
+locations, and expands its ValueSets (a field's <em>Look up</em> shows <code>ValueSet:&lt;url&gt;</code>); the
+ClickHouse and Typesense modes cover the lookup lists only.</p>
+<p>HL7 v2 messages (pipe-delimited, sent over MLLP) are not read: they are pushed by the sender
+rather than pulled, and need a listener of their own.</p>
+<h2 id="hl7-v2-connections">HL7 v2 connections<a class="headerlink" href="#hl7-v2-connections" title="Permanent link">&para;</a></h2>
+<p>HL7 v2 is pushed, not pulled: a lab system, an ADT feed or an EMR opens a TCP connection to
+the <strong>MLLP listener</strong> and sends messages over it. An HL7 v2 connection is that sender as the
+listener recognises it. It has no schedule, no run history and no secret.</p>
+<pre class="mermaid"><code>flowchart LR
+  S[(Sending system)] -- "MLLP :2575" --&gt; L[MLLP listener]
+  L -- "AA / AE / AR" --&gt; S
+  L --&gt; RAW{{hl7.raw.messages}}
+  L -. "every 30 s: senders, last message" .- PG[("PostgreSQL&lt;br/&gt;connections (type hl7v2)")]
+  RAW --&gt; P["pipeline: parse"]
+  P --&gt; CHD[("ClickHouse connection_data")]
+  P --&gt; CHM[("ClickHouse connection_metadata")]
+  P --&gt; TS[(Typesense)]
+  P --&gt; REJ{{hl7.rejected.messages}}</code></pre>
+<p><strong>Integrations → New HL7 v2 connection</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What to fill in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connection</strong></td>
+<td>A name, whether to index its patients in Typesense, and whether to accept messages now. An HL7 v2 connection receives data, so it cannot be <em>forms only</em>.</td>
+</tr>
+<tr>
+<td><strong>Sender</strong></td>
+<td>The <strong>sending application</strong> (MSH-3) and/or <strong>sending facility</strong> (MSH-4) its messages carry — at least one; the allowed <strong>addresses</strong> (<code>10.1.2.3</code>, <code>10.1.0.0/16</code>; empty: any); the accepted <strong>message types</strong> (<code>ADT</code>, <code>ORU^R01</code>; empty: every type); whether to keep each message as received. Two connections cannot claim the same sender.</td>
+</tr>
+<tr>
+<td><strong>Test with a message</strong></td>
+<td>Paste a message the sender would send: the test says whether the listener would accept it and shows the rows it would give. Nothing is stored.</td>
+</tr>
+</tbody>
+</table>
+<p>For each framed message the listener:</p>
+<ol>
+<li>parses it — an unparsable message gets <code>AR</code>;</li>
+<li>finds its connection by MSH-3 / MSH-4 (a connection naming both wins over one naming
+   either) and the sender's address — an unknown sender, an address not allowed, a stopped
+   connection or a message type not accepted gets <code>AR</code>;</li>
+<li>puts it on Kafka as received and only then answers <code>AA</code>. If Kafka does not take it, the
+   sender gets <code>AE</code> and sends it again.</li>
+</ol>
+<p>ACKs are original-mode: sender and receiver swapped, MSA-2 the message's control id, an ERR
+segment with the reason. <strong>Stop</strong> on the connection page refuses the sender's messages (<code>AR</code>);
+<strong>Start</strong> accepts them again. The page shows when the last message came and the last
+rejection. The listener re-reads the connections every <code>hl7.refresh_seconds</code>, so changes need
+no restart.</p>
+<p>How a message becomes rows:</p>
+<table>
+<thead>
+<tr>
+<th>Rows</th>
+<th>Table</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one per message</td>
+<td><code>connection_data</code>, <code>data_type</code> <code>message</code></td>
+<td><code>record_key</code> the control id (MSH-10), <code>item_id</code> the type (<code>ADT^A01</code>), <code>value</code> the patient id (PID-3), <code>location_id</code> the point of care (PV1-3) or the sending facility, <code>occurred_at</code> EVN-2 (else MSH-7); the parsed segments — and the raw text, if kept — in <code>payload</code></td>
+</tr>
+<tr>
+<td>one per OBX</td>
+<td><code>connection_data</code>, <code>data_type</code> <code>observation</code></td>
+<td><code>item_id</code> OBX-3, <code>value</code> OBX-5 (a coded value's code, a structured numeric's number), <code>occurred_at</code> OBX-14 (else OBR-7); unit, reference range, abnormal flags, status and the order (OBR) in <code>payload</code></td>
+</tr>
+<tr>
+<td>one per patient</td>
+<td><code>connection_metadata</code>, <code>resource</code> <code>Patient</code></td>
+<td><code>id</code> PID-3, <code>name</code> PID-5, <code>type</code> the gender, <code>code</code> the assigning authority — what form fields look up (stored copy or search index)</td>
+</tr>
+</tbody>
+</table>
+<p>The views <code>hl7_messages</code>, <code>hl7_observations</code> (with <code>value_numeric</code>) and <code>hl7_patients</code> read
+them. A message sent again with the same control id replaces the first copy. Timestamps
+without a zone are taken as UTC. Not handled: enhanced acknowledgement mode (MSH-15/16), the
+message's declared character set (MSH-18 — <code>hl7.charset</code> applies, Latin-1 as the fallback),
+and patient deletes or merges (<code>ADT^A23</code>, <code>A40</code>).</p>
+<div class="admonition warning">
+<p class="admonition-title">Securing the listener</p>
+<p>MLLP has no authentication. Set <code>hl7.tls_cert</code> / <code>hl7.tls_key</code> for TLS, or keep the port on
+a private network — and restrict each sender to its addresses.</p>
+</div>
+<h2 id="dhis2-connections">DHIS2 connections<a class="headerlink" href="#dhis2-connections" title="Permanent link">&para;</a></h2>
+<p>A DHIS2 connection is polled, not streamed: Temporal owns the finite part (work out the
+window, fetch it into Kafka, remember how far it got), the always-on DHIS2 pipeline the rest.</p>
+<pre class="mermaid"><code>flowchart LR
+  UI["Web app&lt;br/&gt;Connections"] -- "/connections" --&gt; API[ConnectionService]
+  API --&gt; PG[("PostgreSQL&lt;br/&gt;connections (type dhis2)")]
+  API -- "schedules dhis2-&amp;lt;id&amp;gt;-&amp;lt;stream&amp;gt;" --&gt; T[Temporal]
+  T --&gt; WF[Dhis2PullWorkflow / Dhis2BackfillWorkflow]
+  WF -- "since watermark" --&gt; D[(DHIS2)]
+  WF --&gt; RAW{{dhis2.raw.data / dhis2.raw.metadata}}
+  RAW --&gt; P["pipeline: normalise · validate · dedup"]
+  P --&gt; CH[("ClickHouse connection_data / connection_metadata")]
+  P --&gt; TS[(Typesense)]
+  P --&gt; REJ{{dhis2.rejected.data}}</code></pre>
+<p><strong>Integrations → New DHIS2 connection</strong> opens an editor that comes preconfigured — every stream
+on, the usual metadata resources, 30 days of history on the first sync:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What to fill in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connection</strong></td>
+<td>A name (default <em>DHIS2 connection</em>), what it is used for, whether to index its metadata for search fields, and whether to start the schedules now.</td>
+</tr>
+<tr>
+<td><strong>DHIS2 server</strong></td>
+<td>The server root (without <code>/api</code>), the user to sign in as and its password (stored encrypted, never shown again), and a <strong>source id</strong> that tags every row in ClickHouse — unique among DHIS2 connections; suggested from the host name.</td>
+</tr>
+<tr>
+<td><strong>What to sync</strong></td>
+<td>Data sets, programs and org-unit roots as ids, comma- or line-separated. Empty means whatever the DHIS2 user can see (org units: the user's assigned roots). Metadata resources are synced for joining names onto the facts — and are what form fields can look up.</td>
+</tr>
+<tr>
+<td><strong>Schedule</strong></td>
+<td>Minutes between runs of each stream — <strong>aggregate data</strong> (data values of the data sets), <strong>tracker</strong> (events and enrollments of the programs) and <strong>metadata</strong>; 0 turns a stream off. How far back the very first sync looks.</td>
+</tr>
+<tr>
+<td><strong>Advanced</strong></td>
+<td>Overlap behind the watermark, page size, timeout, parallel requests, attempts per run, and legacy tracker parameters for DHIS2 older than 2.41.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Test</strong> signs in with what is on screen and shows the DHIS2 version, the server time and the
+org units that would be synced.</p>
+<p>The connection page lists the three streams with their schedule, how far each is synced and a
+<strong>Run now</strong> each, plus a <strong>Backfill</strong> form: it reloads a period range of one stream month by
+month (metadata: a full reload) without moving the schedule's position — the way to load
+history older than the first sync's look-back. With indexing on, <strong>Rebuild search index</strong>
+reloads its Typesense documents from ClickHouse.</p>
+<p>Watermarks are kept per stream on the connection, in the DHIS2 server's local clock
+(<code>/system/info</code> <code>serverDate</code>), because that is what <code>lastUpdated</code> filters compare against.
+Changing the server or the user resets them; <strong>Save</strong> with other changes keeps them.</p>
+<h3 id="imported-from-the-config-file">Imported from the config file<a class="headerlink" href="#imported-from-the-config-file" title="Permanent link">&para;</a></h3>
+<p>When the worker starts it imports every <code>dhis2.sources</code> entry of the
+<a href="../configuration/">config file</a> — or the flat <code>dhis2.url</code>/<code>username</code>/<code>password</code> keys, read as
+the source <code>default</code> — as a DHIS2 connection named <strong>DHIS2 connection</strong> (<em>DHIS2 connection
+(&lt;id&gt;)</em> when there are several), owned by the global administrators, with its intervals,
+filters and tuning. The watermarks the earlier config-driven ingestion left in MongoDB
+(<code>dhis2.state_collection</code>) are copied, so syncing resumes where it stopped. A source is only
+imported while no DHIS2 connection has its source id, so edits made in the web app are never
+overwritten — but a deleted one comes back on the next start; set
+<code>dhis2.seed_connections: false</code> to stop importing. The old <code>dhis2-&lt;source&gt;-&lt;stream&gt;</code>
+schedules are removed.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>The <code>connections:</code> section of the <a href="../configuration/">config file</a> (defaults shown):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">connections</span><span class="p">:</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="c1">#database: lakehouse          # default: clickhouse.database</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">connections_table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">connections</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">data_table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">connection_data</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">metadata_table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">connection_metadata</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nt">search_collection</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">connection_metadata</span><span class="w">   </span><span class="c1"># Typesense collection (needs the search: section)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="nt">lookup_cache_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">300</span><span class="w">     </span><span class="c1"># live lookups cached in Valkey; 0: not cached</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="nt">lookup_max_limit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nt">lookup_timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15</span>
+</code></pre></div>
+<p>The <code>http_connectors:</code> section:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">http_connectors</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">topic_raw</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http.raw.records</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">topic_rejected</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http.rejected.records</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">consumer_group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http-clickhouse</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">dedup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">secret_key</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w">                </span><span class="c1"># Fernet key encrypting stored secrets — set it in production</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">min_interval_minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">max_pages</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10000</span><span class="w">              </span><span class="c1"># upper bound for a connection&#39;s max pages</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">default_timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">block_private_networks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w"> </span><span class="c1"># true: refuse URLs resolving to private/loopback addresses</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">test_sample_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+</code></pre></div>
+<p>Generate a key with
+<code>uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code>.
+Without one it is derived from <code>auth_hmac_secret</code>, and changing either then makes stored
+secrets unreadable. Link-local addresses (<code>169.254.0.0/16</code>, e.g. cloud metadata) are always
+refused — for pulls and live lookups alike.</p>
+<p>The processes involved — all started by <code>bootstrap.sh</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.migrate<span class="w">         </span><span class="c1"># once per start: per-type tables -&gt; shared tables</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.orchestration.worker<span class="w">       </span><span class="c1"># runs the pulls; imports DHIS2 sources, reconciles schedules and the ClickHouse mirror on start</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.http.pipeline<span class="w">   </span><span class="c1"># Kafka -&gt; ClickHouse (HTTP connections)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.dhis2.pipeline<span class="w">  </span><span class="c1"># Kafka -&gt; ClickHouse (DHIS2 connections)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.fhir.pipeline<span class="w">   </span><span class="c1"># Kafka -&gt; ClickHouse (FHIR connections)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.hl7.listener<span class="w">    </span><span class="c1"># MLLP listener HL7 v2 senders push to (port 2575)</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>smartai.connectors.hl7.pipeline<span class="w">    </span><span class="c1"># Kafka -&gt; ClickHouse (HL7 v2 connections)</span>
+</code></pre></div>
+<p>The DHIS2 topics stay in the <code>dhis2:</code> section (<code>topic_raw_data</code>, …), the FHIR ones in <code>fhir:</code>
+(<code>topic_raw: fhir.raw.resources</code>, <code>topic_rejected</code>, <code>consumer_group</code>, <code>dedup</code>); the minimum
+interval (<code>http_connectors.min_interval_minutes</code>), <code>max_pages</code>, <code>block_private_networks</code> and the
+secret key apply to every type that pulls. The <code>hl7:</code> section configures the listener:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">hl7</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.0.0.0</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2575</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">public_address</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mllp://hl7.example.org:2575</span><span class="w">   </span><span class="c1"># shown to users in the web app</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">tls_cert</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w">                  </span><span class="c1"># PEM certificate and key; unset: plain TCP</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nt">tls_key</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="nt">refresh_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span><span class="w">           </span><span class="c1"># re-read the senders, write back their last message</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="nt">idle_timeout_seconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">600</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="nt">max_message_bytes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4194304</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="nt">charset</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">utf-8</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="nt">topic_raw</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hl7.raw.messages</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span><span class="nt">topic_rejected</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hl7.rejected.messages</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="nt">consumer_group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hl7-clickhouse</span>
+</code></pre></div>
+<p>If Temporal or ClickHouse is down when a connection is saved, the change is kept and the API
+says the schedule (or ClickHouse) could not be updated; the worker brings every <code>http-*</code>, <code>fhir-*</code> and
+<code>dhis2-*</code> schedule, the <code>connections</code> mirror and the typed views in line with the stored
+connections when it starts (and deletes schedules of deleted connections). A deleted
+connection's rows stay in the shared tables; the mirror marks it deleted.</p>
+<h2 id="api">API<a class="headerlink" href="#api" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/connections</code></td>
+<td>Create; <code>type</code> is <code>http</code> (default), <code>dhis2</code>, <code>fhir</code> or <code>hl7v2</code>, <code>spec</code> the matching spec, <code>secret</code> the token/password, <code>usage</code> <code>pull</code> (default) / <code>forms</code> / <code>both</code>, <code>search_index</code>.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/connections/{id}/run</code></td>
+<td>Run now; a DHIS2 connection takes <code>?stream=data\|tracker\|metadata</code> (default <code>data</code>).</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/connections/{id}/backfill</code></td>
+<td>DHIS2 only: <code>{"stream": "data", "start": "2026-01-01", "end": "2026-03-31"}</code>.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/connections/{id}/test</code></td>
+<td>HL7 v2: <code>{"sample_message": "&lt;the message&gt;"}</code> — would the listener accept it, and the rows it gives.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/connections/{id}/reindex</code></td>
+<td>Rebuild its Typesense documents from ClickHouse (<code>workflow:run</code>).</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/connections/lookups</code></td>
+<td>Connections enabled for forms, with their resources and lookup modes (signed in).</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/connections/{id}/lookup</code></td>
+<td><code>?resource=organisationUnits&amp;q=gulu&amp;mode=live\|cache\|index&amp;limit=20</code>, or <code>&amp;ids=a&amp;ids=b</code> to look values up; <code>&amp;parent=</code> narrows to children. Returns <code>{"options": [{"value", "label", "code", "parent"}]}</code> (signed in).</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/tasks/{workflow_id}</code></td>
+<td>Status of a run or backfill by the workflow id these return.</td>
+</tr>
+</tbody>
+</table>
+<p>The rest — list, read, edit, delete, start, stop, test, run history — is the same for both
+types; see <code>smartai/server/connections/router.py</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../form-builder/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Designing forms">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Designing forms
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../superset/" class="md-footer__link md-footer__link--next" aria-label="Next: Dashboards &amp; Superset">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Dashboards & Superset
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      SmartAI · Bombeke Beyond Data
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/nataaha/smartai" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -9,7 +9,8 @@ follows their Casdoor roles, groups and permissions.
   there are more than six. One dashboard is shown at a time, embedded with
   `@superset-ui/embedded-sdk`.
 - **Edit in Superset** on a dashboard the user may edit, and **BI setup → Open Superset**,
-  open Superset in a new tab, already signed in.
+  open Superset in a new tab, already signed in. Superset's logo (tooltip "SmartAI: back to
+  the app") leads back to the app (`SMARTAI_APP_URL`), and signing out of Superset does too.
 - **BI setup** syncs Superset's dashboards into the app and chooses which are shown, in what
   order.
 

@@ -28,6 +28,18 @@ SMARTAI_INTERNAL_URL = _env("SMARTAI_INTERNAL_URL", "http://host.containers.inte
 SMARTAI_SSO_CLIENT_ID = _env("SMARTAI_SSO_CLIENT_ID", "superset")
 SMARTAI_SSO_CLIENT_SECRET = os.environ["SMARTAI_SSO_CLIENT_SECRET"]
 
+# ── way back to the app: the navbar logo links to it ──────────────────────────
+from superset.config import THEME_DARK as _THEME_DARK, THEME_DEFAULT as _THEME_DEFAULT  # noqa: E402
+
+LOGO_TARGET_PATH = SMARTAI_APP_URL
+LOGO_TOOLTIP = _env("SMARTAI_APP_NAME", "SmartAI") + ": back to the app"
+LOGO_RIGHT_TEXT = _env("SMARTAI_APP_NAME", "SmartAI")
+THEME_DEFAULT = copy.deepcopy(_THEME_DEFAULT)
+THEME_DEFAULT["token"]["brandLogoHref"] = SMARTAI_APP_URL
+if _THEME_DARK is not None:
+    THEME_DARK = copy.deepcopy(_THEME_DARK)
+    THEME_DARK.setdefault("token", {})["brandLogoHref"] = SMARTAI_APP_URL
+
 # ── embedding (guest tokens minted by the SmartAI API) ────────────────────────
 FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "DASHBOARD_RBAC": True}
 GUEST_ROLE_NAME = _env("SUPERSET_GUEST_ROLE", "Gamma")
