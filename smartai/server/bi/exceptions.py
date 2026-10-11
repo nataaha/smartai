@@ -17,6 +17,11 @@ class BiPermissionError(BiError):
     """The caller lacks the `dashboards` permission this needs."""
 
 
+class EmbedOriginError(BiError):
+    """The page asking to embed is on an origin `superset.allowed_domains` leaves out
+    (Superset would refuse the dashboard's iframe with a bare 403)."""
+
+
 class SsoCodeError(BiError):
     """A sign-in code that is unknown, expired, already used, or redeemed with the wrong credentials."""
 

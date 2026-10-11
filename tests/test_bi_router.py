@@ -59,6 +59,8 @@ class FakeSuperset:
         self.dashboards = list(SUPERSET_DASHBOARDS)
         self.guest_requests: list[dict[str, Any]] = []
         self.embedded: dict[int, str] = {}
+        self.allowed: dict[int, list[str]] = {}
+        self.embed_calls = 0
         self.logins = 0
         self.down = False
 
@@ -89,6 +91,8 @@ class FakeSuperset:
             if f"session=s{self.logins}" not in request.headers.get("Cookie", ""):
                 return httpx.Response(400, json={"errors": [{"message": "400 Bad Request: The CSRF session token is missing."}]})
             dashboard_id = int(path.split("/")[4])
+            self.embed_calls += 1
+            self.allowed[dashboard_id] = json.loads(request.content)["allowed_domains"]
             uuid = self.embedded.setdefault(dashboard_id, f"emb-{dashboard_id}")
             return httpx.Response(200, json={"result": {"uuid": uuid, "dashboard_id": str(dashboard_id)}})
         if path == "/api/v1/security/guest_token/":
@@ -252,6 +256,26 @@ def test_embed_mints_a_guest_token_for_that_dashboard_only(api):
     assert sent["resources"] == [{"type": "dashboard", "id": "emb-1"}]
     assert sent["rls"] == [{"clause": "organization = 'moh'"}]
     assert sent["user"]["username"] == "moh/moh-cases"
+
+
+def test_embed_names_an_origin_superset_would_refuse(api):
+    api.sync()
+    ok = api.client.post(
+        "/bi/dashboards/cases/embed", headers={"X-User": "moh-cases", "Origin": "https://APP.example.test:443"}
+    )
+    assert ok.status_code == 200, ok.text
+    refused = api.client.post(
+        "/bi/dashboards/cases/embed", headers={"X-User": "moh-cases", "Origin": "http://localhost:5000"}
+    )
+    assert refused.status_code == 403
+    assert "http://localhost:5000" in refused.json()["detail"]
+
+
+def test_sync_keeps_allowed_domains_in_step(api):
+    api.sync()
+    api.sync()
+    assert api.superset.allowed == {1: ["https://app.example.test"], 2: ["https://app.example.test"]}
+    assert api.superset.embed_calls == 4
 
 
 def test_embed_refuses_without_read(api):

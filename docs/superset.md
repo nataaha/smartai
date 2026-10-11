@@ -220,6 +220,13 @@ superset:
 that have those columns. Every key can also be set from the environment, e.g.
 `SMARTAI_SUPERSET__SSO_CLIENT_SECRET`.
 
+`allowed_domains` lists every origin the web app is opened from (scheme, host and port, e.g.
+both `http://localhost:5173` for `pnpm dev` and `http://localhost:5000` for the build the API
+serves at `/ui/`). Superset checks the embedded dashboard's iframe against it and refuses
+any other page with a bare 403. **Sync** writes it to every dashboard, so sync again after
+changing it, and add the same origins to `SMARTAI_APP_ORIGINS` on Superset, which is what
+may frame Superset at all. The embed call refuses an origin that isn't listed, and names it.
+
 ## API
 
 | Route | Who | |

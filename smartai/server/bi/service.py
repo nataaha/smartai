@@ -22,7 +22,7 @@ import logging
 import secrets
 import uuid
 from typing import Iterable, Optional
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -35,6 +35,7 @@ from smartai.server.bi.exceptions import (
     BiNotConfiguredError,
     BiPermissionError,
     DashboardNotFoundError,
+    EmbedOriginError,
     SsoCodeError,
     SupersetUnavailableError,
 )
@@ -184,8 +185,9 @@ class BiService:
         # A slug can repeat across organisations: the caller's own comes first.
         return next((row for row in rows if row.organization == user.organization), rows[0])
 
-    async def embed(self, user: UserContext, slug: str) -> EmbedOut:
+    async def embed(self, user: UserContext, slug: str, origin: Optional[str] = None) -> EmbedOut:
         settings, client = self._configured()
+        _check_origin(origin, settings.allowed_domains)
         row = await self._get(user, slug=slug)
         if not row.active:
             raise DashboardNotFoundError("No such dashboard.")
@@ -254,8 +256,9 @@ class BiService:
                 row.updated_by = user.id
                 row.updated_at = now
                 result.updated += 1
-            if not row.embedded_uuid:
-                row.embedded_uuid = await client.enable_embedding(item.id, settings.allowed_domains)
+            # Every sync, not only the first: keeps Superset's `allowed_domains` (checked
+            # against the iframe's referrer) in step with the config.
+            row.embedded_uuid = await client.enable_embedding(item.id, settings.allowed_domains)
             self.session.add(row)
         if body.superset_ids is None:
             present = {item.id for item in listed}
@@ -345,6 +348,25 @@ class BiService:
         if raw is None or not first:
             raise SsoCodeError("The sign-in code is unknown, expired or already used.")
         return SsoTicket.model_validate_json(raw)
+
+
+def _origin(url: str) -> tuple[str, str, Optional[int]]:
+    parts = urlsplit(url.strip())
+    scheme = parts.scheme.lower()
+    return scheme, (parts.hostname or "").lower(), parts.port or {"http": 80, "https": 443}.get(scheme)
+
+
+def _check_origin(origin: Optional[str], allowed_domains: list[str]) -> None:
+    """Superset serves an embedded dashboard only to a page whose origin is in the
+    `allowed_domains` it was embedded with (empty: any), and refuses the iframe
+    with a bare 403 otherwise. Says so here, naming the origin, instead."""
+    if not origin or not allowed_domains:
+        return
+    if _origin(origin) not in {_origin(domain) for domain in allowed_domains}:
+        raise EmbedOriginError(
+            f"Dashboards cannot be embedded in a page served from {origin}: add it to "
+            "superset.allowed_domains (and SMARTAI_APP_ORIGINS on Superset), then sync the dashboards again."
+        )
 
 
 def _unique(base: str, taken: Iterable[str]) -> str:

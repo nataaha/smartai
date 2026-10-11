@@ -23,6 +23,7 @@ from smartai.server.bi.exceptions import (
     BiNotConfiguredError,
     BiPermissionError,
     DashboardNotFoundError,
+    EmbedOriginError,
     SsoCodeError,
     SupersetRequestError,
     SupersetUnavailableError,
@@ -50,6 +51,7 @@ def _http_error(exc: BiError) -> HTTPException:
     codes: dict[type[BiError], int] = {
         DashboardNotFoundError: status.HTTP_404_NOT_FOUND,
         BiPermissionError: status.HTTP_403_FORBIDDEN,
+        EmbedOriginError: status.HTTP_403_FORBIDDEN,
         SsoCodeError: status.HTTP_401_UNAUTHORIZED,
         BiNotConfiguredError: status.HTTP_503_SERVICE_UNAVAILABLE,
         SupersetUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -111,10 +113,10 @@ async def delete_dashboard(dashboard_id: str, service: BiServiceDep, user: BiUse
 
 
 @router.post("/dashboards/{slug}/embed", response_model=EmbedOut)
-async def embed_dashboard(slug: str, service: BiServiceDep, user: BiUserDep) -> EmbedOut:
+async def embed_dashboard(slug: str, request: Request, service: BiServiceDep, user: BiUserDep) -> EmbedOut:
     """Called again whenever the embedding SDK needs a fresh guest token."""
     try:
-        return await service.embed(user, slug)
+        return await service.embed(user, slug, origin=request.headers.get("origin"))
     except BiError as exc:
         raise _http_error(exc) from exc
 
