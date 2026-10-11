@@ -16,7 +16,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
-from typing import Any, AsyncIterator, Iterable, Optional, Sequence, Tuple, Union
+from typing import Any, AsyncGenerator, AsyncIterator, Iterable, Optional, Sequence, Tuple, Union
 
 import httpx
 from dateutil.relativedelta import relativedelta
@@ -172,7 +172,7 @@ class DHIS2ClientManager(BaseModel):
     # ── transport ────────────────────────────────────────────────────────────
 
     @asynccontextmanager
-    async def client_session(self) -> AsyncIterator[httpx.AsyncClient]:
+    async def client_session(self) -> AsyncGenerator[httpx.AsyncClient]:
         """Managed async client with connection pooling and cleanup"""
         options: dict[str, Any] = {}
         if self.transport is not None:

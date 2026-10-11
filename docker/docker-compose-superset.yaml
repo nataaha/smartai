@@ -20,7 +20,7 @@
 # http://localhost:8088`, the service account and the same SSO client secret.
 
 x-superset: &superset
-  image: ${SUPERSET_IMAGE:-docker.io/nataaha/smartai-superset:6.1.0}
+  image: ${SUPERSET_IMAGE:-docker.io/talexie/smartai-superset:6.1.0}
   env_file:
     - superset.env
   environment:

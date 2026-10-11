@@ -44,6 +44,7 @@ from smartai.auth.config import Config
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from starlette.middleware.sessions import SessionMiddleware
@@ -282,7 +283,8 @@ app.include_router(BiSsoRouter)
 
 # Web app (`cd ui && pnpm build`), served at /ui/ when the build exists.
 UI_DIST = Path(os.environ.get("SMARTAI_UI_DIR", Path(__file__).resolve().parent.parent / "ui" / "dist"))
-if (UI_DIST / "index.html").is_file():
+UI_SERVED = (UI_DIST / "index.html").is_file()
+if UI_SERVED:
     app.mount("/ui", StaticFiles(directory=UI_DIST, html=True), name="ui")
 else:
     print(f"UI build not found at {UI_DIST}; /ui is not served")
@@ -307,11 +309,12 @@ setup_keycloak_middleware(
 
 # Start Routines
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def index():
-    return { 
-        "data": []
-    }
+    # The web app is the default page when its build is served.
+    if UI_SERVED:
+        return RedirectResponse(url="/ui/")
+    return {"data": []}
 
 @app.get("/dashboard")
 async def dashboard_route(currentUser: User = Depends(get_user_from_session)):

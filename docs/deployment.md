@@ -56,7 +56,7 @@ The web app is static and uses hash routing, so it can live anywhere:
 
 | Option | How | Notes |
 |---|---|---|
-| **Served by the API** | Nothing to do: `https://api.example.org/ui/` | Same origin; no CORS or `VITE_API_URL` needed. |
+| **Served by the API** | Nothing to do: `https://api.example.org/ui/` (the API root `/` redirects there) | Same origin; no CORS or `VITE_API_URL` needed. |
 | **GitHub Pages** | The [Pages workflow](ci-cd.md) publishes it at `https://<owner>.github.io/smartai/app/` | Set the `SMARTAI_API_URL` repository variable. |
 | **Any static host / CDN** | `cd ui && pnpm install --frozen-lockfile && VITE_API_URL=https://api.example.org pnpm build`, upload `ui/dist/` | |
 

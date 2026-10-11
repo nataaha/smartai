@@ -43,7 +43,7 @@ from smartai.server.forms.dependencies import get_form_user
 
 router = APIRouter(prefix="/bi", tags=["bi"], dependencies=[Depends(get_form_user)])
 #: Called by Superset, not by a user: authenticated by the SSO client credentials.
-sso_router = APIRouter(prefix="/bi", tags=["bi"])
+sso_router = APIRouter(prefix="/smartai", tags=["smartai"])
 
 
 def _http_error(exc: BiError) -> HTTPException:
