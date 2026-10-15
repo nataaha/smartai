@@ -135,6 +135,10 @@ class FakeCasdoor:
         body = json.loads(request.content)
         key = f"{body['owner']}/{body['name']}"
         self.writes.append(f"{verb}:{kind}:{body['name']}")
+        if verb in ("add", "update") and any(char in body["name"] for char in '/?:#&%=+;'):
+            # What Casdoor answers for a name it cannot use in an `owner/name` id.
+            msg = "Field 'name' contains forbidden characters: \"/?:#&%=+;\""
+            return httpx.Response(200, json={"status": "error", "msg": msg})
         if verb == "add":
             if key in self.store[kind]:
                 return ok("Unaffected")
@@ -303,6 +307,13 @@ def test_bootstrap_creates_admin_roles_and_default_group(h: Harness):
     result = h.client.post("/auth/admin/bootstrap").json()
     assert {"group:default", "group:report-recipients", "role:org-admin", "role:user-admin", "permission:report-recipients"} <= set(result["created"])
     assert h.casdoor.store["permissions"]["moh/org-admin"]["resources"] == ["moh:smartai:*"]
+    assert {"role:settings-admin", "permission:settings-admin"} <= set(result["created"])
+    settings = h.casdoor.store["permissions"]["moh/settings-admin"]
+    assert settings["resources"] == ["moh:smartai:settings"] and settings["actions"] == ["update"]
+    assert settings["roles"] == ["moh/settings-admin"]
+    h.client.patch("/auth/admin/roles/settings-admin", json={"users": ["ann"]})
+    grants = {g["grant"] for g in h.client.get("/auth/admin/users/ann/access").json()["grants"]}
+    assert "moh:smartai:settings:update" in grants
     h.client.patch("/auth/admin/roles/user-admin", json={"users": ["bob"]})
     caps = h.as_user("bob").client.get("/auth/admin/me").json()
     assert caps["is_admin"] and caps["capabilities"]["permissions"]["delete"]

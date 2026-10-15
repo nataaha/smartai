@@ -17,6 +17,7 @@ export type Route =
   | { page: "connection"; connectionId: string }
   | { page: "connection-editor"; connectionId?: string; connectionType?: ConnectionType }
   | { page: "admin"; section: AdminSection; item?: string }
+  | { page: "site-settings" }
   | { page: "dashboards"; slug?: string }
   | { page: "bi-setup"; open?: boolean; next?: string; error?: string };
 
@@ -57,6 +58,7 @@ function parse(hash: string): Route {
     case "bi":
       return { page: "bi-setup", open: params.get("open") === "1", next: params.get("next") ?? undefined, error: params.get("error") ?? undefined };
     case "admin": {
+      if (first === "settings") return { page: "site-settings" };
       const adminSection = ADMIN_SECTIONS.find((name) => name === first) ?? "overview";
       return { page: "admin", section: adminSection, item: second || undefined };
     }
@@ -99,6 +101,9 @@ export const connectionEditHref = (connectionId?: string, type: ConnectionType =
 /** Administration: a section, and one user / role / group / permission in it (`new` to create one). */
 export const adminHref = (section: AdminSection = "overview", item?: string) =>
   section === "overview" && !item ? "#/admin" : `#/admin/${section}${item ? `/${encodeURIComponent(item)}` : ""}`;
+
+/** Administration → Platform settings: landing page, platform name, public texts. */
+export const siteSettingsHref = "#/admin/settings";
 
 /** Dashboards (Superset): one of them, or the first the caller may see. */
 export const dashboardHref = (slug?: string) => (slug ? `#/dashboards/${encodeURIComponent(slug)}` : "#/dashboards");

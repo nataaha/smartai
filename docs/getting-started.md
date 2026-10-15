@@ -20,7 +20,7 @@ The services the API talks to, and what needs them:
 |---|---|---|
 | **Casdoor** | Signing in, organisations, roles, groups | Yes |
 | **PostgreSQL** | Forms: definitions, submissions, workflow events | Yes, for forms |
-| **MongoDB** | Sign-in state, audit log, schema modules | Yes |
+| **MongoDB** | Legacy schema/uischema/metadata modules, uploads, request audit log | Optional — omit `database:` to run without it |
 | **Valkey / Redis** | Cache, mobile sessions | Yes |
 | **S3 / MinIO** | Photos uploaded in forms and by the mobile app | For image fields |
 | **Kafka** | Form events and DHIS2 pipelines | For streaming to ClickHouse |
@@ -85,7 +85,7 @@ auth:                       # your Casdoor server and application
   org_name: "my-org"
   application_name: "smartai"
   certificate: "/opt/smartai/cert_public.pem"   # the application's cert (public part)
-database:                   # MongoDB
+database:                   # MongoDB (optional)
   url: "localhost"
 postgres:                   # forms
   host: localhost
@@ -124,7 +124,7 @@ Then the web app, in a second terminal:
 
 ```bash
 cd ui
-pnpm dev           # http://localhost:5173 — proxies /forms, /connections and /auth to :5000
+pnpm dev           # http://localhost:5173 — proxies /forms, /connections, /bi, /auth and /site to :5000
 ```
 
 Check the API with `curl localhost:5000/health` and browse the interactive API docs at

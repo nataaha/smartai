@@ -24,7 +24,7 @@ docker run -d --name smartai -p 5000:5000 \
 | `/pip-cache` | Optional volume; `bootstrap.sh` points the uv cache at it. |
 | `SMARTAI_EXTRAS` | Extras to install (default `server`). |
 
-Probes: `GET /health` (MongoDB reachable) and `GET /ready`.
+Probes: `GET /health` and `GET /ready`. Neither fails on MongoDB, which is optional; both report it as `mongodb: up | down | off`.
 
 CI publishes the image to Docker Hub on every push to `master` and `dev` — see
 [CI/CD](ci-cd.md).
@@ -41,7 +41,7 @@ CI publishes the image to Docker Hub on every push to `master` and `dev` — see
 | `docker-compose-gravitino.yaml` | Gravitino Iceberg REST catalog |
 | `kafka-deployment.yaml` | Kafka on Kubernetes |
 
-Provide PostgreSQL, MongoDB, S3 and ClickHouse as managed services or containers, and point
+Provide PostgreSQL, S3 and ClickHouse (and MongoDB if you use its modules) as managed services or containers, and point
 the [config file](configuration.md) at them.
 
 ## Behind a reverse proxy

@@ -1,11 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { AuthApiError, forgotPasswordUrl, loginWithPassword, register, startSso } from "../auth/api";
 import { inputClass, primaryButtonClass } from "../forms/context";
+import { useSite } from "../site";
 import { Brand } from "./landing/Landing";
 import { InfraMap } from "./landing/InfraMap";
 import { overviewHref, loginHref, navigate } from "./router";
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: ReactNode; children: ReactNode }) {
+  const { site } = useSite();
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-2">
       <div className="flex flex-col px-4 py-6 sm:px-10">
@@ -13,14 +15,21 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: Re
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
           <p className="mt-2 text-sm text-slate-600">{subtitle}</p>
+          {site.login_notice && (
+            <p role="note" className="mt-6 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-amber-800">
+              {site.login_notice}
+            </p>
+          )}
           <div className="mt-8">{children}</div>
         </div>
       </div>
       <aside className="relative hidden overflow-hidden bg-slate-950 lg:block">
         <InfraMap cover className="absolute inset-0 h-full w-full opacity-80" />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-10 pt-32">
-          <p className="max-w-md text-xl font-semibold text-balance text-white">Every facility, network and plan — on one live map.</p>
-          <p className="mt-2 max-w-md text-sm text-slate-300">Sign in with your organisation account to open the planning workspace.</p>
+          <p className="max-w-md text-xl font-semibold text-balance text-white">{site.login_headline || "Every facility, network and plan — on one live map."}</p>
+          <p className="mt-2 max-w-md text-sm whitespace-pre-line text-slate-300">
+            {site.login_message || "Sign in with your organisation account to open the planning workspace."}
+          </p>
         </div>
       </aside>
     </div>
@@ -61,6 +70,7 @@ export function LoginPage({ returnTo, notice }: { returnTo?: string; notice?: st
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(notice ?? null);
+  const { site } = useSite();
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -87,7 +97,7 @@ export function LoginPage({ returnTo, notice }: { returnTo?: string; notice?: st
 
   return (
     <AuthLayout
-      title="Sign in to SmartAI"
+      title={`Sign in to ${site.platform_name}`}
       subtitle={
         <>
           New here?{" "}

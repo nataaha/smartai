@@ -136,6 +136,16 @@ uses `GET /auth/login`, `POST /auth/callback`, `POST /auth/login/password`,
 `POST /auth/register`, `POST /auth/refresh`, `POST /auth/logout`,
 `POST /auth/sessions/revoke`, `GET /auth/forgot` and `GET /auth/directory`.
 
+## Site settings — `/site`
+
+| Route | What it does | Who |
+|---|---|---|
+| `GET /site/settings` | Start page (`landing` / `login`), platform name and the public pages' texts. | anyone (no token) |
+| `GET /site/me` | `can_edit`, and who changed the settings last (only to those who may edit). | signed in |
+| `PUT /site/settings` | Replace them; plain text, bounded lengths, unknown fields refused. | administrators of a global organisation |
+
+Stored in the PostgreSQL table `site_settings`.
+
 ## Other routers
 
 `/tasks/{workflow_id}` (status of a connection run or backfill; signed-in users), `/observations` (mobile sync and lakehouse), `/integration`,

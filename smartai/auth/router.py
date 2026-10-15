@@ -69,6 +69,7 @@ async def get_state(tenant: str | None = Query(None)):
     }
 @router.get("/login")
 async def login(
+    request: Request,
     redirect_uri: str = Query(...),
     tenant: str | None = Query(None),
     state: str | None = Query(None),
@@ -93,13 +94,15 @@ async def login(
     state_sig = hmac_state(payload)
     req_state = base64.urlsafe_b64encode(payload).decode() + "." + state_sig
 
-    await OAuthState(
-        nonce=nonce,
-        redirect_uri=app_redirect_uri,
-        tenant_id=tenant,
-        code_verifier_hash=hashlib.sha256(code_verifier.encode()).hexdigest(),
-        expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
-    ).insert()
+    # Kept in MongoDB when it is connected (it is optional); the callback does not read it yet.
+    if getattr(request.app, "db_client", None) is not None:
+        await OAuthState(
+            nonce=nonce,
+            redirect_uri=app_redirect_uri,
+            tenant_id=tenant,
+            code_verifier_hash=hashlib.sha256(code_verifier.encode()).hexdigest(),
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
+        ).insert()
     """
     login_url = await auth.sdk.get_auth_link(
         redirect_uri=auth.redirect_uri

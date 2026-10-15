@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Annotated, Any, Optional
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, status
 from casdoor import AsyncCasdoorSDK
 
 
@@ -97,7 +97,11 @@ def get_s3_client(request: Request) -> AWSS3Manager:
     return request.app.s3_client
 
 async def get_mongo_client(request: Request) -> MongoDBManager:
-    return request.app.db_client
+    """The MongoDB connection made at startup; 503 when MongoDB is not configured or not reachable."""
+    client = getattr(request.app, "db_client", None)
+    if client is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="MongoDB is not available.")
+    return client
 
 def get_pg_client(request: Request) -> PostgreSQLManager:
     return request.app.pg_client

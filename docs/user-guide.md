@@ -16,6 +16,35 @@ Choose **Sign in** on the landing page. Two ways in:
 **Create an account** registers a pending account and emails a verification link.
 **Forgot password?** opens Casdoor's reset page.
 
+## Platform settings
+
+Administrators of the `built-in` organisation, and anyone allowed to update
+`<org>:<app>:settings` (the `settings-admin` role), get **Administration → Platform
+settings** (`#/admin/settings`). The settings apply to every organisation, before anyone
+signs in:
+
+- **Start page** — what the app's address (`#/`) opens: the landing page, or straight to
+  sign-in (`#/login`; people already signed in go to their workspace).
+- **Platform name** — the logo text, the sign-in title and the browser tab.
+- **Landing page** — the tagline, headline, highlighted words and introduction.
+- **Sign-in page** — the headline and message beside the form, and an optional notice
+  above it (shown on the registration page too).
+
+Every text is plain text with a length limit: HTML, links and images are not supported,
+and control or invisible formatting characters are refused. Empty texts show the built-in
+ones. Being a tenant administrator is not enough, so one organisation cannot rebrand the
+sign-in page every other organisation uses by accident: give the `settings-admin` role to the
+people who should. Use it when the `built-in` administrators cannot sign in to the app
+(for example when the application is only enabled for the tenant organisations).
+
+Access is the permission key `<org>:<app>:settings:update`, like every other key in
+[Users & access](user-management.md). Organisation defaults (*Set up defaults*) create, in each
+organisation, a role `settings-admin` and a permission `settings-admin` on the resource
+`<org>:<app>:settings` with the action `update`, held by that role. Any permission on that
+resource with `update` (or `manage`) counts, whether it reaches the user directly, through a
+group or through a role. An organisation administrator's `<org>:<app>:*` does not count, and
+a deny wins.
+
 ## The workspace
 
 ```

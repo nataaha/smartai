@@ -93,8 +93,19 @@ class MongoDBManager(BaseModel):
     # Configuration
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def configured() -> bool:
+        """Whether the config has a `database:` section (MongoDB is optional)."""
+        return get_base_settings().database is not None
+
+    @property
+    def connected(self) -> bool:
+        return self.database is not None
+
     def _load_config(self) -> Dict[str, Any]:
         cfg = get_base_settings().database
+        if cfg is None:
+            raise RuntimeError("MongoDB is not configured (no `database:` section)")
         self.enable_encryption = cfg.encryption
         self.db_name = cfg.db_name
         # Authenticate only when a user is configured; otherwise connect
@@ -153,9 +164,14 @@ class MongoDBManager(BaseModel):
         )
 
         # Health check
-        ping = await self.database.command("ping")
-        if ping.get("ok") != 1:
-            raise RuntimeError("MongoDB ping failed")
+        try:
+            ping = await self.database.command("ping")
+            if ping.get("ok") != 1:
+                raise RuntimeError("MongoDB ping failed")
+        except Exception:
+            # Leave no half-open clients behind: callers treat `connected` as the truth.
+            await self.close()
+            raise
 
         print("✅ MongoDB + Beanie initialized (PyMongo async)")
 
@@ -170,7 +186,12 @@ class MongoDBManager(BaseModel):
 
         if self.read_client:
             await self.read_client.close()
+            self.read_client = None
             self.read_database = None
+
+        if self.write_client:
+            await self.write_client.close()
+            self.write_client = None
 
     # ------------------------------------------------------------------
     # Optional lifespan helper

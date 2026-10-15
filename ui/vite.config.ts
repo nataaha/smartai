@@ -11,7 +11,7 @@ export default defineConfig({
   // Relative asset URLs, so the build works wherever it is mounted (FastAPI serves it at /ui/).
   base: "./",
   server: {
-    proxy: { "/forms": api, "/connections": api, "/bi": api, "/auth": api },
+    proxy: { "/forms": api, "/connections": api, "/bi": api, "/auth": api, "/site": api },
     // The expression conformance cases and the sample form live with the server code.
     fs: { allow: [".."] },
   },

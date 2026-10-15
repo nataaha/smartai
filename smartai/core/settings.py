@@ -649,7 +649,8 @@ class AuthSettings(BaseModel):
 
 
 class MongoSettings(BaseModel):
-    """`database:` section (MongoDB: schemas, uischemas, audit log, DHIS2 watermarks)."""
+    """`database:` section (MongoDB: schemas, uischemas, uploads, audit log, DHIS2 watermarks).
+    Optional: without it the app runs without MongoDB and those routes answer 503."""
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -823,11 +824,12 @@ class Settings(BaseSettings):
     hl7: Hl7Settings = Field(default_factory=Hl7Settings)
     postgres: PostgresSettings = Field(default_factory=PostgresSettings)
     forms: FormsSettings = Field(default_factory=FormsSettings)
-    database: MongoSettings = Field(default_factory=MongoSettings)
     cache: CacheSettings = Field(default_factory=CacheSettings)
     api: APISettings = Field(default_factory=APISettings)
     ai_server: AIServerSettings = Field(default_factory=AIServerSettings)
     # Optional services: None when their section is absent from the config.
+    #: MongoDB (`database:`): schema modules, uploads, audit log. Absent: not connected.
+    database: Optional[MongoSettings] = None
     opensearch: Optional[OpenSearchSettings] = None
     search: Optional[SearchSettings] = None
     vector: Optional[VectorSettings] = None

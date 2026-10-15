@@ -11,7 +11,7 @@ from smartai.connection.mongodb_manager import MongoDBManager
 from smartai.connectors.sinks.clickhouse import IcebergClickHouseSync
 from smartai.connectors.sinks.lakehouse import LakehouseStreamService
 from smartai.core.bootstrap_gravitino import bootstrap_gravitino
-from smartai.core.dependencies import get_api_client_manager, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_mongo_client, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
+from smartai.core.dependencies import get_api_client_manager, get_cache_manager, get_clickhouse_manager, get_httpx_manager, get_mongodb_manager, get_s3_manager, get_typesense_manager, get_app_settings
 from smartai.core.middleware.audit_middleware import AuditMiddleware
 from smartai.core.security.audit import AuditBuffer
 from smartai.core.settings import AppState, S3ObjectSettings
@@ -32,6 +32,7 @@ from smartai.server.tasks.router import router as TasksRouter
 from smartai.server.forms.router import router as FormsRouter
 from smartai.server.connections.router import router as ConnectionsRouter
 from smartai.server.bi.router import router as BiRouter, sso_router as BiSsoRouter
+from smartai.server.site.router import router as SiteRouter
 from smartai.server.connections import models as _connection_tables  # noqa: F401  (created by init_db)
 from smartai.server.forms.events import FormEventPublisher, FormEventRelay
 from smartai.server.forms.models import upgrade_form_tables
@@ -42,7 +43,9 @@ from smartai.auth.admin.router import router as UserAdminRouter
 
 from smartai.auth.config import Config
 
-from fastapi import FastAPI, Depends
+from beanie.exceptions import CollectionWasNotInitialized
+from fastapi import FastAPI, Depends, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -139,9 +142,18 @@ async def lifespan(app: FastAPI)->AsyncGenerator[Dict[str, Any]]:
         sdk_config = Config()
         print(f"Loading Caching Services")
         await sdk_config.get_auth_config()
-        #app.db_client = await init_mongodb(app=app)
-        await mongo_client.connect()
-        app.db_client = mongo_client
+        # MongoDB is optional (`database:` section): schema modules, uploads and the
+        # request audit log use it. Without it (or while it is down at boot) those
+        # routes answer 503 and the audit log is not written.
+        app.db_client = None
+        if MongoDBManager.configured():
+            try:
+                await mongo_client.connect()
+                app.db_client = mongo_client
+            except Exception as exc:
+                print(f"MongoDB not connected (its routes answer 503): {exc}")
+        else:
+            print("MongoDB not configured (no `database:` section); its routes answer 503")
         # Milvus (optional `vector` extra) is connected on first use: get_milvus_client.
         app.milvus_client = None
         app.auth_config = sdk_config
@@ -205,11 +217,12 @@ async def lifespan(app: FastAPI)->AsyncGenerator[Dict[str, Any]]:
 
         # DHIS2 and HTTP pull connections are scheduled by Temporal and
         # run by its own worker (smartai.orchestration.worker); nothing to start here.
-        audit_task = asyncio.create_task(mongo_client.audit_background_task())
+        audit_task = asyncio.create_task(mongo_client.audit_background_task()) if app.db_client is not None else None
         #worker_task = asyncio.create_task(start_workers(mongo=mongo_client))
         
         yield
-        audit_task.cancel()
+        if audit_task is not None:
+            audit_task.cancel()
         if form_events_task is not None:
             form_events_task.cancel()
         try:
@@ -233,7 +246,7 @@ async def lifespan(app: FastAPI)->AsyncGenerator[Dict[str, Any]]:
             await app.observation_state.close()
         except Exception as exc:
             print(f"Observation state shutdown: {exc}")
-        await mongo_client.close()
+        await mongo_client.close()  # a no-op when it never connected
 
 app = FastAPI(
     title="Bombeke Observation Platform",
@@ -279,6 +292,7 @@ app.include_router(FormsRouter)
 app.include_router(ConnectionsRouter)
 app.include_router(BiRouter)
 app.include_router(BiSsoRouter)
+app.include_router(SiteRouter)
 #app.router.redirect_slashes = False
 
 # Web app (`cd ui && pnpm build`), served at /ui/ when the build exists.
@@ -322,13 +336,27 @@ async def dashboard_route(currentUser: User = Depends(get_user_from_session)):
     return {"message": "Welcome!", "user": currentUser}
 
         
+async def _mongo_state(request: Request) -> str:
+    """`up`, `down`, or `off` (not configured) — MongoDB is optional, so it never fails a probe."""
+    mongo: MongoDBManager | None = getattr(request.app, "db_client", None)
+    if mongo is None:
+        return "off" if not MongoDBManager.configured() else "down"
+    return "up" if await mongo.get_health() else "down"
+
+
 @app.get("/health")
-async def health(mongo: MongoDBManager = Depends(get_mongo_client)):
-    return {"status": "ok" if await mongo.health() else "down"}
+async def health(request: Request):
+    return {"status": "ok", "mongodb": await _mongo_state(request)}
 
 @app.get("/ready")
-async def ready(mongo: MongoDBManager = Depends(get_mongo_client)):
-    return {"ready": await mongo.readiness()}
+async def ready(request: Request):
+    return {"ready": True, "mongodb": await _mongo_state(request)}
+
+
+@app.exception_handler(CollectionWasNotInitialized)
+async def mongo_not_initialised(request: Request, exc: CollectionWasNotInitialized):
+    # A Beanie document used while MongoDB is off (not configured, or down at boot).
+    return JSONResponse(status_code=503, content={"detail": "MongoDB is not available."})
 
 
 def main() -> None:

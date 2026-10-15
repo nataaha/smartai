@@ -61,7 +61,7 @@ no `pip install` or `requirements*.txt`.
 
 ```bash
 cd ui && pnpm install
-pnpm dev           # app; proxies /forms, /connections, /bi and /auth to http://localhost:5000 (VITE_API_PROXY overrides)
+pnpm dev           # app; proxies /forms, /connections, /bi, /auth and /site to http://localhost:5000 (VITE_API_PROXY overrides)
 pnpm test          # vitest
 pnpm build         # tsc --noEmit + vite build
 ```
@@ -92,7 +92,7 @@ There is no configured linter/formatter (no ruff/black/mypy config) — match ex
 The app reads a single YAML config file at startup via `smartai/utils/config.py`
 (`init_config`/`sync_init_config`), from the path `/opt/smartai/config.ini` (YAML despite the `.ini`
 extension; overridable by passing a path). `docker/config.conf` is the reference/sample layout — it
-defines `auth` (Casdoor), `broker` (Kafka), `temporal`, `database` (MongoDB), `postgres` (forms), `forms`, `opensearch`, `cache` (Valkey), `ai`/`ai_server`
+defines `auth` (Casdoor), `broker` (Kafka), `temporal`, `database` (MongoDB, optional: absent = not connected), `postgres` (forms), `forms`, `opensearch`, `cache` (Valkey), `ai`/`ai_server`
 (Ollama), `smtp_settings`, `dhis2`, `http_connectors`, `connections` (the shared ClickHouse tables,
 lookups), and CORS `origins`. `smartai/core/settings.py` (`Settings`, a `pydantic-settings` model with one sub-model per
 section) loads it through `Settings.from_yaml` / the cached `get_base_settings()` (which
@@ -110,7 +110,7 @@ CORS/Session/Audit middleware, mounts a `FastApiMCP` server, and includes one `A
 module (schemas, uischemas, metadata, alkuistore, integration, uploads, email, analytics, gateways,
 lakehouse, tasks, forms, connections, bi, auth/users, auth/admin). The `lifespan` context manager does most of the heavy startup work: bootstraps an
 Iceberg REST catalog via Gravitino (`smartai/core/bootstrap_gravitino.py`), creates the observation table
-if missing, connects Mongo/Valkey/ClickHouse/Typesense/S3 clients (Milvus on first use) and stashes them directly on
+if missing, connects Mongo (only when `database:` is configured; a failure does not block boot, `app.db_client` stays None, `get_mongo_client` and unconfigured Beanie documents answer 503)/Valkey/ClickHouse/Typesense/S3 clients (Milvus on first use) and stashes them directly on
 `app.<name>_client` attributes, and kicks off the audit buffer flush task. It does not wait on Temporal: the
 `/tasks` router (`smartai/server/tasks/`) connects to it lazily.
 
@@ -351,6 +351,15 @@ per transition).
   `ui/**/*.ts` is re-included, and don't name a folder `lib`.
 - Tests: `tests/test_forms_*.py` run the router on SQLite (`aiosqlite`, dev dependency) with fakes
   for S3 and Kafka.
+
+### Site settings (`smartai/server/site/` + `ui/src/site/`)
+
+Platform-wide, public texts: `GET /site/settings` (no auth; the web app reads it before sign-in),
+`PUT /site/settings` only for `manages_all_organizations` (never a tenant admin), one
+`site_settings` row (key `site`, JSONB). `SiteSettings` is plain text only (bounded lengths,
+`extra="forbid"`, no control/format characters); the UI renders it as text — never add HTML,
+URLs or images to it. `landing_page: login` makes `#/` go to `#/login` (`App.tsx` `Home`).
+UI: Administration → Platform settings (`ui/src/app/admin/SiteSettingsPage.tsx`, `#/admin/settings`).
 
 ### Users & access (`smartai/auth/admin/` + `ui/src/admin/`, `ui/src/app/admin/`)
 

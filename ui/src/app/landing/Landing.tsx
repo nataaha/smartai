@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useSession } from "../../auth/session";
+import { useSite } from "../../site";
 import { overviewHref, loginHref } from "../router";
 import { InfraMap, SITE_LEGEND } from "./InfraMap";
 
@@ -53,8 +54,8 @@ const FEATURES: { icon: keyof typeof ICONS; title: string; body: string }[] = [
   },
 ];
 
-const STEPS = [
-  { title: "Connect", body: "Point SmartAI at DHIS2, registries and field forms. Data lands in the lakehouse, deduplicated and validated." },
+const steps = (name: string) => [
+  { title: "Connect", body: `Point ${name} at DHIS2, registries and field forms. Data lands in the lakehouse, deduplicated and validated.` },
   { title: "Map", body: "Every asset and indicator becomes a layer. Filter by district, status or condition and spot the gaps." },
   { title: "Plan", body: "Draft interventions, route them through review and approval, and track delivery against the plan." },
 ];
@@ -78,6 +79,7 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 }
 
 export function Brand({ dark = false }: { dark?: boolean }) {
+  const { site } = useSite();
   return (
     <a href="#/" className={`flex items-center gap-2 font-semibold ${dark ? "text-white" : "text-slate-900"}`}>
       <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-emerald-400 text-white shadow-sm">
@@ -86,7 +88,7 @@ export function Brand({ dark = false }: { dark?: boolean }) {
           <circle cx="9" cy="9" r="1.5" fill="currentColor" />
         </svg>
       </span>
-      SmartAI
+      <span className="truncate">{site.platform_name}</span>
     </a>
   );
 }
@@ -129,6 +131,10 @@ const scrollTo = (id: string) => (event: { preventDefault: () => void }) => {
 
 function Hero() {
   const session = useSession();
+  const { site } = useSite();
+  // Empty settings keep the built-in texts; a custom headline without a highlight shows alone.
+  const title = site.hero_title || "Map your infrastructure.";
+  const highlight = site.hero_title ? site.hero_highlight : site.hero_highlight || "Plan what comes next.";
   return (
     <section className="relative overflow-hidden bg-slate-950 pt-28 pb-20 sm:pt-36">
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[60rem] -translate-x-1/2 rounded-full bg-indigo-600/20 blur-3xl" />
@@ -136,15 +142,20 @@ function Hero() {
         <div>
           <p className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-400/10 px-3 py-1 text-xs font-medium text-indigo-200">
             <span className="size-1.5 rounded-full bg-emerald-400" />
-            Bombeke Beyond Data platform
+            {site.tagline || "Bombeke Beyond Data platform"}
           </p>
           <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl lg:text-6xl">
-            Map your infrastructure.{" "}
-            <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">Plan what comes next.</span>
+            {title}
+            {highlight && (
+              <>
+                {" "}
+                <span className="bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">{highlight}</span>
+              </>
+            )}
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-pretty text-slate-300">
-            SmartAI brings facility registries, field assessments and service data onto one live map — so planners can see the gaps,
-            weigh the options and move projects from proposal to approval in one place.
+          <p className="mt-6 max-w-xl text-lg whitespace-pre-line text-pretty text-slate-300">
+            {site.hero_text ||
+              `${site.platform_name} brings facility registries, field assessments and service data onto one live map — so planners can see the gaps, weigh the options and move projects from proposal to approval in one place.`}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a
@@ -259,12 +270,13 @@ function Features() {
 }
 
 function HowItWorks() {
+  const { site } = useSite();
   return (
     <section id="how" className="scroll-mt-8 bg-slate-50 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading eyebrow="How it works" title="From scattered spreadsheets to an approved plan" />
         <ol className="mt-14 grid gap-6 md:grid-cols-3">
-          {STEPS.map((step, index) => (
+          {steps(site.platform_name).map((step, index) => (
             <li key={step.title} className="relative rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
               <span className="text-sm font-semibold text-indigo-600">0{index + 1}</span>
               <h3 className="mt-2 text-lg font-semibold text-slate-900">{step.title}</h3>
@@ -325,6 +337,7 @@ function CallToAction() {
 }
 
 export function Landing() {
+  const { site } = useSite();
   return (
     <div className="bg-white">
       <Nav />
@@ -339,7 +352,7 @@ export function Landing() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:px-6">
           <Brand />
-          <p>© {new Date().getFullYear()} SmartAI · Bombeke Beyond Data</p>
+          <p>© {new Date().getFullYear()} {site.platform_name} · Bombeke Beyond Data</p>
         </div>
       </footer>
     </div>

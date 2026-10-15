@@ -30,6 +30,7 @@ from smartai.auth.casdoor_client import CasdoorClient, CasdoorRejected, CasdoorU
 from smartai.auth.casdoor_models import CasdoorGroup, CasdoorPermission, CasdoorRole
 from smartai.auth.permissions import ResourceKey, slug
 from smartai.core.settings import AccessSettings
+from smartai.server.site.service import SETTINGS_RESOURCE, SETTINGS_ROLE
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +148,7 @@ def organization_blueprint(organization: str, application: str, settings: Access
             role("user-admin", "User administrator"),
             role("form-designer", "Form designer"),
             role("workflow-admin", "Integration administrator"),
+            role(SETTINGS_ROLE, "Platform settings administrator"),
         ],
         groups=[group(settings.default_group, "Everyone"), group("report-recipients", "Report recipients")],
         permissions=[
@@ -157,6 +159,12 @@ def organization_blueprint(organization: str, application: str, settings: Access
             ),
             permission("form-designer", "Design forms", [key("forms")], ["read", "write", "update", "design"], roles=["form-designer"]),
             permission("workflow-admin", "Manage integrations", [key("integrations")], ["manage"], roles=["workflow-admin"]),
+            # The landing page and public texts are shared by every organisation: this is
+            # the one organisation permission that reaches beyond it (`site/service.py`).
+            permission(
+                SETTINGS_ROLE, "Change the platform settings (landing page, public texts)",
+                [key(SETTINGS_RESOURCE)], ["update"], roles=[SETTINGS_ROLE],
+            ),
             permission("report-recipients", "Receive emailed reports", [key("dashboards")], ["read", "notify"], groups=["report-recipients"]),
         ],
     )

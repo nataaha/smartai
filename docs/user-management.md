@@ -98,7 +98,8 @@ connections created earlier are set up from **Resources → Set up access**.
 **Overview → Set up defaults** (`POST /auth/admin/bootstrap`) creates, once per
 organisation: the default group, a `report-recipients` group (read and `notify`
 on dashboards), and the roles `org-admin` (everything), `user-admin` (users,
-roles, groups, permissions), `form-designer` and `workflow-admin`.
+roles, groups, permissions), `form-designer`, `workflow-admin` and `settings-admin`
+(the platform settings, see the [user guide](user-guide.md#platform-settings)).
 
 ## Who can manage users
 

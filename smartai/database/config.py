@@ -66,6 +66,8 @@ async def init_vector_db():
 async def get_config_mongodb():
     # Database Settings
     db_settings = get_base_settings().database
+    if db_settings is None:
+        raise RuntimeError("MongoDB is not configured (no `database:` section)")
     db_name = db_settings.db_name
     db_options = db_settings.options or {}
     db_username = db_settings.user or 'admin'

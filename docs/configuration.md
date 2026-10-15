@@ -12,7 +12,7 @@ mount your own over it.
 | `origins` | CORS | Origins allowed to call the API — the web app's address(es). |
 | <span id="auth"></span>`auth` | Sign-in | Casdoor `server`, `client_id`, `client_secret`, `org_name`, `application_name`, `certificate`; `mobile:` token lifetimes, `role_map`, `area_field`, `redirect_uris`, `verify_email_url`; `access:` permission keys' `application`, `default_group`, `auto_provision`, `cache_seconds`, `admin_roles`. See [Authentication](authentication.md) and [Users & access](user-management.md). |
 | `auth_hmac_secret` | Sign-in | Secret for signing OAuth state. |
-| `database` | MongoDB | `url`, credentials. Sign-in state, audit log, schema modules (and the watermarks of the earlier DHIS2 ingestion, read once on import). |
+| `database` | MongoDB (optional) | `url`, credentials. Schema modules, uploads, request audit log (and the watermarks of the earlier DHIS2 ingestion, read once on import). Absent: the app runs without MongoDB and those routes answer 503. |
 | `postgres` | Forms, HTTP connections | `host`, `port`, `username`, `password`, `db_name`, or a full SQLAlchemy `url`. The database and its tables are created (and upgraded) at startup. |
 | `forms` | Forms | `events_topic`, `publish_events`, `relay_interval`, `max_files_per_request`, ClickHouse `events_table`. |
 | `cache` | Valkey/Redis | `host`, port, credentials. Cache and mobile sessions. |

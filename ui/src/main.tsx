@@ -8,6 +8,7 @@ import { setSession } from "./auth/session";
 import { BiProvider, createBiClient } from "./bi";
 import { ConnectionsProvider, createConnectionsClient } from "./connections";
 import { ApiError, createFormsClient, FormsProvider } from "./forms";
+import { createSiteClient, SiteProvider } from "./site";
 import "./index.css";
 
 // A 401 means the session is gone (expired, revoked): sign out, and the workspace shows the sign-in page.
@@ -21,11 +22,12 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-// Same origin by default: `pnpm dev` proxies /forms, /connections, /bi and /auth to the FastAPI app.
+// Same origin by default: `pnpm dev` proxies /forms, /connections, /bi, /auth and /site to the FastAPI app.
 const client = createFormsClient({ baseUrl: import.meta.env.VITE_API_URL ?? "", getToken });
 const connections = createConnectionsClient({ baseUrl: import.meta.env.VITE_API_URL ?? "", getToken });
 const admin = createAdminClient({ baseUrl: import.meta.env.VITE_API_URL ?? "", getToken });
 const bi = createBiClient({ baseUrl: import.meta.env.VITE_API_URL ?? "", getToken });
+const site = createSiteClient({ baseUrl: import.meta.env.VITE_API_URL ?? "", getToken });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -34,7 +36,9 @@ createRoot(document.getElementById("root")!).render(
         <ConnectionsProvider client={connections}>
           <AdminProvider client={admin}>
             <BiProvider client={bi}>
-              <App />
+              <SiteProvider client={site}>
+                <App />
+              </SiteProvider>
             </BiProvider>
           </AdminProvider>
         </ConnectionsProvider>

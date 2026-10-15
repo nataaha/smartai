@@ -22,11 +22,13 @@ import { useBiMe, useDashboards } from "../../bi";
 import { displayName, useSession } from "../../auth/session";
 import { CONNECTION_TYPE_LABELS, useConnectionsMe, type ConnectionType } from "../../connections";
 import { useForms, useInbox, useMe, type FormSummary } from "../../forms";
+import { useSiteMe } from "../../site";
 import { Brand } from "../landing/Landing";
 import { SECTION_INFO } from "../admin/AdminPage";
 import {
   ADMIN_SECTIONS,
   adminHref,
+  siteSettingsHref,
   biSetupHref,
   builderHref,
   connectionEditHref,
@@ -90,6 +92,8 @@ function activeKey(route: Route): string {
       return route.connectionId ? "connections" : `connections:new:${route.connectionType ?? "http"}`;
     case "admin":
       return `admin:${route.section}`;
+    case "site-settings":
+      return "site-settings";
     case "dashboards":
       return `dashboard:${route.slug ?? ""}`;
     case "bi-setup":
@@ -318,6 +322,7 @@ function Sidebar({ route, onSwitch }: { route: Route; onSwitch: () => void }) {
   const bi = useBiMe().data?.capabilities;
   const dashboards = useDashboards(false, Boolean(bi?.view)).data ?? [];
   const admin = useAdminMe().data;
+  const canEditSite = useSiteMe().data?.can_edit ?? false;
   const organization = me.data?.user.organization;
 
   const pending = useMemo(() => {
@@ -424,20 +429,25 @@ function Sidebar({ route, onSwitch }: { route: Route; onSwitch: () => void }) {
           </NavSection>
         )}
 
-        {adminSections.length > 0 && (
+        {(adminSections.length > 0 || canEditSite) && (
           <NavSection id="administration" title="Administration">
-            <NavGroup icon={ICON.users} label="Users & access" active={active.startsWith("admin:")} defaultOpen={active.startsWith("admin:")}>
-              {adminSections.map((section) => (
-                <NavLink
-                  key={section}
-                  small
-                  href={adminHref(section)}
-                  icon={SECTION_INFO[section].icon}
-                  label={SECTION_INFO[section].label}
-                  active={active === `admin:${section}`}
-                />
-              ))}
-            </NavGroup>
+            <div className="space-y-0.5">
+              {canEditSite && <NavLink href={siteSettingsHref} icon={ICON.settings} label="Platform settings" active={active === "site-settings"} />}
+              {adminSections.length > 0 && (
+                <NavGroup icon={ICON.users} label="Users & access" active={active.startsWith("admin:")} defaultOpen={active.startsWith("admin:")}>
+                  {adminSections.map((section) => (
+                    <NavLink
+                      key={section}
+                      small
+                      href={adminHref(section)}
+                      icon={SECTION_INFO[section].icon}
+                      label={SECTION_INFO[section].label}
+                      active={active === `admin:${section}`}
+                    />
+                  ))}
+                </NavGroup>
+              )}
+            </div>
           </NavSection>
         )}
       </nav>
@@ -454,6 +464,7 @@ function useSwitchItems(): SwitchItem[] {
   const bi = useBiMe().data?.capabilities;
   const dashboards = useDashboards(false, Boolean(bi?.view)).data;
   const admin = useAdminMe().data;
+  const canEditSite = useSiteMe().data?.can_edit ?? false;
   return useMemo(() => {
     const items: SwitchItem[] = [
       { id: "overview", label: "Overview", href: overviewHref, group: "Workspace", icon: ICON.home },
@@ -490,8 +501,9 @@ function useSwitchItems(): SwitchItem[] {
       if (admin.capabilities.users.write) items.push({ id: "admin:new-user", label: "New user", href: adminHref("users", "new"), group: "Users & access", icon: ICON.plus });
       if (admin.capabilities.roles.write) items.push({ id: "admin:new-role", label: "New role", href: adminHref("roles", "new"), group: "Users & access", icon: ICON.plus });
     }
+    if (canEditSite) items.push({ id: "site-settings", label: "Platform settings", href: siteSettingsHref, group: "Administration", icon: ICON.settings });
     return items;
-  }, [me.data, forms.data, connections, bi, dashboards, admin]);
+  }, [me.data, forms.data, connections, bi, dashboards, admin, canEditSite]);
 }
 
 export function Shell({ route, children }: { route: Route; children: ReactNode }) {

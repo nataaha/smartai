@@ -56,7 +56,9 @@ class LegacyStateStore:
         return f"{source_id}:{stream}"
 
     async def watermarks(self, source_id: str) -> dict[str, str]:
-        """`{stream: watermark}` of the streams the source had synced."""
+        """`{stream: watermark}` of the streams the source had synced (none without MongoDB)."""
+        if self._collection is None and get_base_settings().database is None:
+            return {}
         found: dict[str, str] = {}
         for stream in STREAMS:
             document = await self._get_collection().find_one({"_id": self.key(source_id, stream)})
