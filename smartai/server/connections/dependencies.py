@@ -4,7 +4,7 @@ from fastapi import Depends, Request
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from smartai.core.dependencies import SettingsDepends
-from smartai.core.security.secrets import get_secret_box
+from smartai.core.security.secrets import secret_box_for
 from smartai.orchestration.client import get_temporal_client
 from smartai.orchestration.schedules import ConnectionScheduler
 from smartai.server.connections.lookup import LookupService
@@ -28,7 +28,7 @@ def get_connection_service(
         # Connected on first use, so the API boots while Temporal is down.
         return ConnectionScheduler(await get_temporal_client(), settings.temporal.task_queue)
 
-    return ConnectionService(session, settings, get_secret_box(), scheduler, warehouse=warehouse)
+    return ConnectionService(session, settings, secret_box_for(settings), scheduler, warehouse=warehouse)
 
 
 def get_lookup_service(
@@ -38,7 +38,7 @@ def get_lookup_service(
     warehouse: Annotated[ConnectionWarehouse, Depends(get_connection_warehouse)],
 ) -> LookupService:
     cache: Any = getattr(request.app, "cache_client", None)
-    return LookupService(session, settings, get_secret_box(), warehouse, cache)
+    return LookupService(session, settings, secret_box_for(settings), warehouse, cache)
 
 
 ConnectionServiceDep = Annotated[ConnectionService, Depends(get_connection_service)]

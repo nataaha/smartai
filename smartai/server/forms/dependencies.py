@@ -7,7 +7,7 @@ from smartai.auth.admin.dependencies import resolver_of
 from smartai.auth.userModel import User
 from smartai.auth.utils import get_current_user
 from smartai.core.dependencies import SettingsDepends
-from smartai.core.security.secrets import get_secret_box
+from smartai.core.security.secrets import secret_box_for
 from smartai.server.connections.lookup import LookupService
 from smartai.server.connections.warehouse import get_warehouse
 from smartai.server.forms.schemas import UserContext
@@ -57,7 +57,7 @@ def get_form_service(
 ) -> FormService:
     # Values backed by a connection are checked against it on save.
     lookups = LookupService(
-        session, settings, get_secret_box(), get_warehouse(settings), getattr(request.app, "cache_client", None)
+        session, settings, secret_box_for(settings), get_warehouse(settings), getattr(request.app, "cache_client", None)
     )
     return FormService(
         session, files=files, notify=notify, max_image_bytes=settings.max_image_bytes, lookups=lookups

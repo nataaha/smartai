@@ -1,6 +1,6 @@
 [project]
 name = "smartai"
-version = "1.0.141"
+version = "1.0.142"
 readme = "README.md"
 requires-python = ">=3.13"
 description = "ALKIP Smart AI system"

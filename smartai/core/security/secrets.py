@@ -21,7 +21,7 @@ from smartai.core.settings import Settings, get_base_settings
 
 logger = logging.getLogger(__name__)
 
-__all__ = ("SecretBox", "SecretDecryptionError", "get_secret_box")
+__all__ = ("SecretBox", "SecretDecryptionError", "get_secret_box", "secret_box_for")
 
 
 class SecretDecryptionError(ValueError):
@@ -42,10 +42,7 @@ class SecretBox:
     @classmethod
     def from_settings(cls, settings: Optional[Settings] = None) -> "SecretBox":
         s = settings or get_base_settings()
-        if s.http_connectors.secret_key:
-            return cls(s.http_connectors.secret_key)
-        logger.warning("http_connectors.secret_key is not set; deriving it from auth_hmac_secret")
-        return cls(_derive_key(s.auth_hmac_secret))
+        return _box(s.http_connectors.secret_key, s.auth_hmac_secret)
 
     def encrypt(self, value: str) -> str:
         return self._fernet.encrypt(value.encode()).decode()
@@ -60,3 +57,20 @@ class SecretBox:
 @lru_cache
 def get_secret_box() -> SecretBox:
     return SecretBox.from_settings()
+
+
+@lru_cache(maxsize=8)
+def _box_for_keys(secret_key: Optional[str], hmac_secret: str) -> SecretBox:
+    return _box(secret_key, hmac_secret)
+
+
+def _box(secret_key: Optional[str], hmac_secret: str) -> SecretBox:
+    if secret_key:
+        return SecretBox(secret_key)
+    logger.warning("http_connectors.secret_key is not set; deriving it from auth_hmac_secret")
+    return SecretBox(_derive_key(hmac_secret))
+
+
+def secret_box_for(settings: Settings) -> SecretBox:
+    """The box for these settings (route dependencies: the injected, possibly overridden, settings)."""
+    return _box_for_keys(settings.http_connectors.secret_key, settings.auth_hmac_secret)

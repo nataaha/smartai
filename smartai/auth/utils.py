@@ -1,3 +1,4 @@
+import inspect
 from typing import Optional
 from fastapi import HTTPException, Request, Depends, status
 
@@ -68,7 +69,7 @@ def authRequired(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
     
 
-async def get_current_user(req: Request, mobile: MobileAuthService = Depends(get_mobile_auth)):
+async def get_current_user(req: Request):
     """The caller, from a bearer token.
 
     Tokens this API issued to the mobile app (recognised by their `kid`) are
@@ -86,6 +87,11 @@ async def get_current_user(req: Request, mobile: MobileAuthService = Depends(get
             },
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Built only once there is a token to check, so an anonymous request needs no config.
+    get_mobile = req.app.dependency_overrides.get(get_mobile_auth, get_mobile_auth)
+    mobile = get_mobile(req)
+    if inspect.isawaitable(mobile):
+        mobile = await mobile
     if mobile.issued_here(param):
         try:
             return User(**await mobile.verify_access(param))

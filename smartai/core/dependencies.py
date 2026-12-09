@@ -175,8 +175,10 @@ async def get_mobile_auth(request: Request) -> MobileAuthService:
     """
     service = getattr(request.app, "mobile_auth", None)
     if service is None:
+        # Read only when the service is built, honouring `dependency_overrides` (tests).
+        settings = request.app.dependency_overrides.get(get_app_settings, get_app_settings)()
         service = MobileAuthService.from_settings(
-            get_app_settings().auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
+            settings.auth, ValkeyStateStore.from_config(prefix="smartai:auth:")
         )
         request.app.mobile_auth = service
     try:
