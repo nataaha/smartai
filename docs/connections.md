@@ -281,17 +281,24 @@ flowchart LR
 | Section | What to fill in |
 |---|---|
 | **Connection** | A name, whether to index its patients in Typesense, and whether to accept messages now. An HL7 v2 connection receives data, so it cannot be *forms only*. |
-| **Sender** | The **sending application** (MSH-3) and/or **sending facility** (MSH-4) its messages carry — at least one; the allowed **addresses** (`10.1.2.3`, `10.1.0.0/16`; empty: any); the accepted **message types** (`ADT`, `ORU^R01`; empty: every type); whether to keep each message as received. Two connections cannot claim the same sender. |
+| **Sender** | The **sending application** (MSH-3) and/or **sending facility** (MSH-4) its messages carry — leave both empty to receive from any application, site or device (a catch-all); the allowed **addresses** (`10.1.2.3`, `10.1.0.0/16`; empty: any); the accepted **message types** (`ADT`, `ORU^R01`; empty: every type); whether to keep each message as received. Two connections cannot claim the same sender from the same addresses. |
 | **Test with a message** | Paste a message the sender would send: the test says whether the listener would accept it and shows the rows it would give. Nothing is stored. |
 
 For each framed message the listener:
 
 1. parses it — an unparsable message gets `AR`;
 2. finds its connection by MSH-3 / MSH-4 (a connection naming both wins over one naming
-   either) and the sender's address — an unknown sender, an address not allowed, a stopped
+   either, which wins over a catch-all; at the same level one restricted to addresses wins)
+   and the sender's address — an unknown sender, an address not allowed, a stopped
    connection or a message type not accepted gets `AR`;
 3. puts it on Kafka as received and only then answers `AA`. If Kafka does not take it, the
    sender gets `AE` and sends it again.
+
+The connection page's **Device setup** lists what to enter in the sending device or
+interface engine: host / domain and the IP addresses it resolves to (from
+`hl7.public_address`; without it the web app's own host name is shown), port, TLS, MLLP
+framing, the MSH-3 / MSH-4 values to send, message types, allowed addresses, ACK mode,
+character set and limits.
 
 ACKs are original-mode: sender and receiver swapped, MSA-2 the message's control id, an ERR
 segment with the reason. **Stop** on the connection page refuses the sender's messages (`AR`);
@@ -432,7 +439,7 @@ secret key apply to every type that pulls. The `hl7:` section configures the lis
 hl7:
   host: 0.0.0.0
   port: 2575
-  public_address: mllp://hl7.example.org:2575   # shown to users in the web app
+  public_address: mllp://hl7.example.org:2575   # shown to users in the web app (mllps:// = TLS, e.g. at a proxy)
   tls_cert: ""                  # PEM certificate and key; unset: plain TCP
   tls_key: ""
   refresh_seconds: 30           # re-read the senders, write back their last message

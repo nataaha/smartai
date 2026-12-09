@@ -1,7 +1,9 @@
 /**
  * The HL7 v2 connection editor's form model: zod validation for UX (the server
  * validates again) and conversion between the editor's values and the API's
- * `Hl7Spec`. Allowed addresses and message types are edited as lines.
+ * `Hl7Spec`. Allowed addresses and message types are edited as lines. Sending
+ * application and facility are both optional: left empty, the connection receives
+ * from any application, site or device.
  */
 import { z } from "zod";
 import type { ConnectionCreate, ConnectionUpdate, Hl7Connection, Hl7Spec } from "./types";
@@ -29,9 +31,6 @@ export const hl7FormSchema = z
     store_raw: z.boolean(),
   })
   .superRefine((values, ctx) => {
-    if (!values.sending_application && !values.sending_facility) {
-      ctx.addIssue({ code: "custom", path: ["sending_facility"], message: "Give the sending application or facility" });
-    }
     const badPeer = lines(values.allowed_peers).find((item) => !NETWORK.test(item));
     if (badPeer) ctx.addIssue({ code: "custom", path: ["allowed_peers"], message: `${badPeer} is not an address or network` });
     const badType = lines(values.message_types).find((item) => !MESSAGE_TYPE.test(item.toUpperCase()));

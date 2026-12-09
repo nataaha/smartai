@@ -17,7 +17,7 @@ import re
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 #: `ADT`, `ADT^A01` or `ORU^R01`.
 MESSAGE_TYPE = re.compile(r"^[A-Z0-9]{3}(\^[A-Z0-9]{3})?$")
@@ -32,7 +32,7 @@ class Hl7ConnectionSpec(SpecModel):
 
     #: MSH-3 (first component) the sender's messages carry; empty: any.
     sending_application: Optional[str] = None
-    #: MSH-4 (first component); empty: any. At least one of the two is required.
+    #: MSH-4 (first component); empty: any. Both empty: any sender (a catch-all).
     sending_facility: Optional[str] = None
     #: Addresses or networks (`10.1.2.3`, `10.1.0.0/16`) it may connect from; empty: any.
     allowed_peers: list[str] = Field(default_factory=list)
@@ -69,12 +69,6 @@ class Hl7ConnectionSpec(SpecModel):
                 raise ValueError(f"{item!r} is not a message type (ADT or ADT^A01)")
         return types
 
-    @model_validator(mode="after")
-    def _identified(self) -> "Hl7ConnectionSpec":
-        if not self.sending_application and not self.sending_facility:
-            raise ValueError("give the sending application or the sending facility (MSH-3 / MSH-4)")
-        return self
-
     # ── matching ─────────────────────────────────────────────────────────────
 
     def matches(self, application: str, facility: str) -> bool:
@@ -82,9 +76,18 @@ class Hl7ConnectionSpec(SpecModel):
         same = lambda mine, theirs: mine is None or mine.lower() == (theirs or "").strip().lower()  # noqa: E731
         return same(self.sending_application, application) and same(self.sending_facility, facility)
 
-    def specificity(self) -> int:
-        """Connections naming both application and facility win over those naming one."""
-        return int(bool(self.sending_application)) + int(bool(self.sending_facility))
+    def specificity(self) -> tuple[int, int]:
+        """Connections naming both application and facility win over those naming one,
+        which win over a catch-all; at the same level, one restricted to addresses wins."""
+        return int(bool(self.sending_application)) + int(bool(self.sending_facility)), int(bool(self.allowed_peers))
+
+    def identity(self) -> tuple[str, str, tuple[str, ...]]:
+        """What tells two connections apart for the listener (MSH-3, MSH-4, addresses)."""
+        return (
+            (self.sending_application or "").lower(),
+            (self.sending_facility or "").lower(),
+            tuple(sorted(self.allowed_peers)),
+        )
 
     def allows_peer(self, address: Optional[str]) -> bool:
         if not self.allowed_peers:

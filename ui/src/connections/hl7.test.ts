@@ -15,7 +15,7 @@ const errors = (values: Hl7FormValues) => {
 describe("HL7 v2 connection form", () => {
   it("validates the sender", () => {
     expect(errors(valid())).toEqual([]);
-    expect(errors(valid((v) => (v.sending_facility = "")))).toContain("sending_facility");
+    expect(errors(valid((v) => (v.sending_facility = "")))).toEqual([]);
     expect(errors(valid((v) => (v.allowed_peers = "10.1.0.0/16\nnot an ip")))).toContain("allowed_peers");
     expect(errors(valid((v) => (v.message_types = "ORU-R01")))).toContain("message_types");
     expect(errors(valid((v) => (v.usage = "forms")))).toContain("usage");

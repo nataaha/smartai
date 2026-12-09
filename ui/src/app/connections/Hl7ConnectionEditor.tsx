@@ -101,7 +101,10 @@ export function Hl7Editor({ connection, canTest }: { connection?: Hl7Connection;
         )}
       </Section>
 
-      <Section title="Sender" description="Messages are matched to this connection by their MSH header; others are rejected (AR).">
+      <Section
+        title="Sender"
+        description="Messages are matched to this connection by their MSH header; others are rejected (AR). Leave application and facility empty to receive from any application, site or device."
+      >
         <Field form={form} name="sending_application" label="Sending application (MSH-3)" hint="Empty: any application.">
           <input className={inputClass} placeholder="LABSYS" {...register("sending_application")} />
         </Field>

@@ -14,6 +14,7 @@ import {
   type Dhis2Stream,
   type FhirConnection,
   type Hl7Connection,
+  type Hl7Endpoint,
   type HttpConnection,
 } from "../../connections";
 import { buttonClass, inputClass, primaryButtonClass } from "../../forms/context";
@@ -201,6 +202,110 @@ function Hl7Summary({ connection, listener }: { connection: Hl7Connection; liste
         {connection.organization && <Fact label="Organisation">{connection.organization}</Fact>}
       </dl>
     </Card>
+  );
+}
+
+function CopyValue({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <code className="font-mono text-xs">{value}</code>
+      {typeof navigator !== "undefined" && navigator.clipboard && (
+        <button
+          type="button"
+          className="text-xs text-indigo-600 hover:underline"
+          onClick={() => {
+            void navigator.clipboard.writeText(value).then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 1500);
+            });
+          }}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+      )}
+    </span>
+  );
+}
+
+function bytesLabel(bytes: number) {
+  return bytes >= 1024 * 1024 ? `${Math.round(bytes / (1024 * 1024))} MB` : `${Math.round(bytes / 1024)} KB`;
+}
+
+/** What to enter in the sending device or system (its HL7 / LIS / interface-engine settings). */
+function Hl7DeviceSetup({ connection, endpoint }: { connection: Hl7Connection; endpoint?: Hl7Endpoint | null }) {
+  const { spec } = connection;
+  // Without hl7.public_address the server does not know its public name: show the one the app is served from.
+  const fallbackHost = typeof window !== "undefined" ? window.location.hostname : "";
+  const host = endpoint?.domain || endpoint?.ip_addresses[0] || fallbackHost;
+  const configured = Boolean(endpoint?.domain || endpoint?.ip_addresses.length);
+  const port = endpoint?.port ?? 2575;
+  return (
+    <section>
+      <h2 className="mb-1 text-sm font-semibold text-slate-900">Device setup</h2>
+      <p className="mb-3 text-sm text-slate-600">
+        Enter these in the sending device, LIS or interface engine (its HL7 / MLLP / “LIS host” settings).
+      </p>
+      <Card className="p-5">
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Fact label="Server (host / domain)">
+            {host ? <CopyValue value={host} /> : "—"}
+            {!configured && (
+              <div className="mt-1 text-xs text-amber-700">
+                This web app’s host name — the listener may be reachable under another. An administrator sets it with{" "}
+                <code>hl7.public_address</code>.
+              </div>
+            )}
+          </Fact>
+          <Fact label="IP address">
+            {endpoint?.ip_addresses.length ? (
+              <span className="flex flex-col gap-1">
+                {endpoint.ip_addresses.map((ip) => (
+                  <CopyValue key={ip} value={ip} />
+                ))}
+              </span>
+            ) : (
+              "Not known — use the host name, or ask an administrator"
+            )}
+          </Fact>
+          <Fact label="Port">
+            <CopyValue value={String(port)} />
+          </Fact>
+          <Fact label="TLS / SSL">
+            {endpoint?.tls ? "Yes — enable TLS in the sender (no client certificate needed)" : "No — plain TCP (keep it on a private network or VPN)"}
+          </Fact>
+          <Fact label="Protocol">
+            {endpoint?.transport ?? "TCP"}, {endpoint?.framing ?? "MLLP"}; the sender connects (client mode)
+          </Fact>
+          <Fact label="HL7 version">Any 2.x (2.3, 2.3.1, 2.4, 2.5, 2.5.1 …), ER7 pipe-delimited</Fact>
+          <Fact label="Sending application (MSH-3)">
+            {spec.sending_application ? <CopyValue value={spec.sending_application} /> : "Any value"}
+          </Fact>
+          <Fact label="Sending facility (MSH-4)">
+            {spec.sending_facility ? <CopyValue value={spec.sending_facility} /> : "Any value"}
+          </Fact>
+          <Fact label="Receiving application / facility (MSH-5 / 6)">Any value — not checked</Fact>
+          <Fact label="Message types">{spec.message_types.length ? idList(spec.message_types, "") : "Every type"}</Fact>
+          <Fact label="Must connect from">{spec.allowed_peers.length ? idList(spec.allowed_peers, "") : "Any address"}</Fact>
+          <Fact label="Acknowledgement">{endpoint?.acknowledgement ?? "Original mode: AA accepted, AE resend, AR rejected"}</Fact>
+          <Fact label="Character set">{endpoint?.charset ?? "utf-8"} when MSH-18 is empty</Fact>
+          <Fact label="Limits">
+            {endpoint ? (
+              <>
+                {bytesLabel(endpoint.max_message_bytes)} per message; idle connections closed after{" "}
+                {Math.round(endpoint.idle_timeout_seconds / 60)} min (keep-alive or reconnect)
+              </>
+            ) : (
+              "—"
+            )}
+          </Fact>
+          <Fact label="Status">
+            <StateBadge state={connection.status} />
+            {connection.status !== "active" && <div className="mt-1 text-xs text-slate-500">Start the connection to accept messages.</div>}
+          </Fact>
+        </dl>
+      </Card>
+    </section>
   );
 }
 
@@ -441,7 +546,10 @@ export function ConnectionDetailPage({ connectionId }: { connectionId: string })
             )}
           </>
         ) : data.type === "hl7v2" ? (
-          <Hl7Summary connection={data} listener={me.data?.hl7_listener} />
+          <>
+            <Hl7Summary connection={data} listener={me.data?.hl7_listener} />
+            <Hl7DeviceSetup connection={data} endpoint={me.data?.hl7_endpoint} />
+          </>
         ) : data.type === "fhir" ? (
           <FhirSummary connection={data} />
         ) : (

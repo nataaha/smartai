@@ -52,11 +52,35 @@ class ConnectionCapabilities(BaseModel):
     manage_all_organizations: bool = False
 
 
+class Hl7Endpoint(BaseModel):
+    """What a device or system needs to send HL7 v2 messages to the MLLP listener."""
+
+    #: `hl7.public_address` as configured (`mllp://hl7.example.org:2575`).
+    address: Optional[str] = None
+    #: The host name senders connect to, when `hl7.public_address` names one.
+    domain: Optional[str] = None
+    #: The IP addresses senders connect to: the address given, or what the domain resolves to.
+    ip_addresses: list[str] = Field(default_factory=list)
+    #: The port senders connect to (the public one, else `hl7.port`).
+    port: int
+    #: Whether the listener (or the proxy in front of it) speaks TLS.
+    tls: bool = False
+    transport: str = "TCP"
+    framing: str = "MLLP (0x0B … 0x1C 0x0D)"
+    acknowledgement: str = "Original mode (MSH-15/16 not used): AA accepted, AE resend, AR rejected"
+    #: Character set assumed when a message declares none.
+    charset: str = "utf-8"
+    max_message_bytes: int
+    idle_timeout_seconds: float
+
+
 class ConnectionsMe(BaseModel):
     organization: Optional[str] = None
     capabilities: ConnectionCapabilities
     #: Where HL7 v2 senders connect (`hl7.public_address`), when configured.
     hl7_listener: Optional[str] = None
+    #: The listener's connection details, for setting up a sender.
+    hl7_endpoint: Optional[Hl7Endpoint] = None
 
 
 class ConnectionCreate(BaseModel):

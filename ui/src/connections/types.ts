@@ -247,9 +247,26 @@ export type ConnectionCapabilities = {
   manage_all_organizations: boolean;
 };
 
+/** What a device or system needs to send HL7 v2 messages to the MLLP listener. */
+export type Hl7Endpoint = {
+  address?: string | null;
+  domain?: string | null;
+  ip_addresses: string[];
+  port: number;
+  tls: boolean;
+  transport: string;
+  framing: string;
+  acknowledgement: string;
+  charset: string;
+  max_message_bytes: number;
+  idle_timeout_seconds: number;
+};
+
 export type ConnectionsMe = {
   organization?: string | null;
   capabilities: ConnectionCapabilities;
   /** Where HL7 v2 senders connect, when configured (`hl7.public_address`). */
   hl7_listener?: string | null;
+  /** The listener's connection details, for setting up a sender. */
+  hl7_endpoint?: Hl7Endpoint | null;
 };

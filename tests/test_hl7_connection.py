@@ -104,8 +104,8 @@ def test_spec_matching():
     assert spec.allows_type("ORU^R01") and spec.allows_type("ADT^A08") and not spec.allows_type("ORM^O01")
     assert spec.source() == "hl7v2://labsys@GULU-RRH"
     assert Hl7ConnectionSpec(sending_facility="X").matches("anything", "x")
-    with pytest.raises(ValidationError):
-        Hl7ConnectionSpec()
+    catch_all = Hl7ConnectionSpec(sending_application=" ", sending_facility="")
+    assert catch_all.matches("ANY", "") and catch_all.matches("", "") and catch_all.source() == "hl7v2://*@*"
     with pytest.raises(ValidationError):
         Hl7ConnectionSpec(sending_facility="X", allowed_peers=["not-an-ip"])
     with pytest.raises(ValidationError):
@@ -278,3 +278,25 @@ def test_the_store_lists_senders_and_records_their_activity(tmp_path):
     key, senders, saved = run(go())
     assert [(s.id, s.organization, s.spec.sending_facility) for s in senders] == [(key, "moh", "GULU-RRH")]
     assert (saved.last_status, saved.last_records, saved.last_error) == ("received", 4, "bad type")
+
+
+# ── what senders are told ─────────────────────────────────────────────────────
+
+
+def test_endpoint_details():
+    from smartai.server.connections.hl7_endpoint import hl7_endpoint
+
+    plain = run(hl7_endpoint(Hl7Settings(port=2600)))
+    assert (plain.domain, plain.ip_addresses, plain.port, plain.tls) == (None, [], 2600, False)
+    ip = run(hl7_endpoint(Hl7Settings(public_address="mllps://10.2.3.4:6661")))
+    assert (ip.domain, ip.ip_addresses, ip.port, ip.tls) == (None, ["10.2.3.4"], 6661, True)
+    named = run(hl7_endpoint(Hl7Settings(public_address="localhost:2575", tls_cert="/x.crt")))
+    assert named.domain == "localhost" and named.port == 2575 and named.tls
+
+
+def test_catch_all_loses_to_named_senders():
+    anyone = Sender(id="h9", spec=Hl7ConnectionSpec())
+    registry = SenderRegistry([anyone, LAB, ANY_GULU])
+    assert registry.match("LABSYS", "GULU-RRH", "192.168.1.5")[0] is LAB
+    assert registry.match("OTHER", "GULU-RRH", "10.1.1.1")[0] is ANY_GULU
+    assert registry.match("DEVICE", "", "192.168.1.5")[0] is anyone

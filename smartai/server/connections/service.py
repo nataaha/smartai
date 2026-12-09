@@ -56,6 +56,7 @@ from smartai.server.connections.constants import (
     RUN_HISTORY_LIMIT,
     WORKFLOW_ADMIN_ROLES,
 )
+from smartai.server.connections.hl7_endpoint import hl7_endpoint
 from smartai.server.connections.exceptions import (
     ConnectionConflictError,
     ConnectionInvalidError,
@@ -338,15 +339,17 @@ class ConnectionService:
             await self._check_table(spec.mapping.table, organization, own_id)
 
     async def _check_sender(self, spec: Hl7ConnectionSpec, own_id: Optional[uuid.UUID]) -> None:
-        """Two connections may not claim the same sender: the listener could not tell them apart."""
-        mine = ((spec.sending_application or "").lower(), (spec.sending_facility or "").lower())
+        """Two connections may not claim the same sender from the same addresses: the listener
+        could not tell them apart."""
+        mine = spec.identity()
         others = await self._session.exec(select(DataConnection).where(DataConnection.type == TYPE_HL7))
         for other in others.all():
             if other.id == own_id:
                 continue
             theirs = Hl7ConnectionSpec.model_validate(other.spec)
-            if ((theirs.sending_application or "").lower(), (theirs.sending_facility or "").lower()) == mine:
-                raise ConnectionConflictError(f"Connection {other.name} already receives from {spec.source()}.")
+            if theirs.identity() == mine:
+                where = f" ({', '.join(spec.allowed_peers)})" if spec.allowed_peers else ""
+                raise ConnectionConflictError(f"Connection {other.name} already receives from {spec.source()}{where}.")
 
     async def _check_source_id(self, source_id: str, own_id: Optional[uuid.UUID]) -> None:
         """The source id tags every row in the shared DHIS2 tables, so it is unique across organisations."""
@@ -384,11 +387,13 @@ class ConnectionService:
 
     # ── queries ──────────────────────────────────────────────────────────────
 
-    def me(self, user: UserContext) -> ConnectionsMe:
+    async def me(self, user: UserContext) -> ConnectionsMe:
+        caps = capabilities(user)
         return ConnectionsMe(
             organization=user.organization,
-            capabilities=capabilities(user),
+            capabilities=caps,
             hl7_listener=self._settings.hl7.public_address,
+            hl7_endpoint=await hl7_endpoint(self._settings.hl7) if caps.view else None,
         )
 
     async def list(self, user: UserContext) -> list[ConnectionOut]:

@@ -74,7 +74,7 @@ def _http_error(exc: ConnectionsError) -> HTTPException:
 
 @router.get("/me", response_model=ConnectionsMe)
 async def me(service: ConnectionServiceDep, user: ConnectionUserDep) -> ConnectionsMe:
-    return service.me(user)
+    return await service.me(user)
 
 
 @router.get("/lookups", response_model=list[FormConnection])

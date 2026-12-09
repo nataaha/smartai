@@ -377,6 +377,7 @@ class Hl7Settings(BaseModel):
     #: 2575 is the port registered for HL7 over MLLP.
     port: int = 2575
     #: What senders are told to connect to (shown in the web app), e.g. `mllp://hl7.example.org:2575`.
+    #: `mllps://` (or `tls://`) says TLS is spoken there, e.g. by a proxy in front of the listener.
     public_address: Optional[str] = None
     #: TLS: PEM certificate and key; unset: plain TCP (keep the port on a private network then).
     tls_cert: Optional[str] = None

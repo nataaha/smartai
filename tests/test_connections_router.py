@@ -782,3 +782,20 @@ def test_an_hl7_connection_is_a_sender_with_no_schedule(api):
     adt = ORU_SAMPLE.replace("ORU^R01", "ADT^A01")
     assert "not accepted" in api.post(f"/connections/{cid}/test", json={"sample_message": adt}).json()["error"]
     assert not api.post(f"/connections/{cid}/test", json={}).json()["ok"]
+
+
+def test_an_hl7_connection_may_receive_from_any_sender(api):
+    anyone = {"type": "hl7v2", "name": "Any device", "spec": {"sending_application": "", "sending_facility": ""}}
+    response = api.post("/connections", json=anyone)
+    assert response.status_code == 201, response.text
+    created = response.json()
+    assert created["source"] == "hl7v2://*@*"
+    tested = api.post(f"/connections/{created['id']}/test", json={"sample_message": ORU_SAMPLE.replace("GULU-RRH", "LIRA")})
+    assert tested.json()["ok"]
+    # One catch-all per set of addresses.
+    assert api.post("/connections", json={**anyone, "name": "Again"}).status_code == 409
+    fenced = {**anyone, "name": "Ward devices", "spec": {"allowed_peers": ["10.9.0.0/16"]}}
+    assert api.post("/connections", json=fenced).status_code == 201
+
+    endpoint = api.get("/connections/me").json()["hl7_endpoint"]
+    assert endpoint["port"] == 2575 and endpoint["tls"] is False and "MLLP" in endpoint["framing"]
